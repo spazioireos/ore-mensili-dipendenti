@@ -43,7 +43,8 @@ const avanza = (page, ms) => page.evaluate(ms => { window.__dt += ms; }, ms);
   /* ---------- ver210 ---------- */
   const ctx = await K.contesto(browser, { seed: seed('v210-new') }); await ctx.addInitScript(tempo);
   const d = await K.pagina(ctx); await entra(d, 'dip'); await K.dipMese(d, 'Nov');
-  chk('V01', 'Dipendenti', 'targhetta', 'ver210', 'ver210', await d.evaluate(() => APP_VER), (await d.evaluate(() => APP_VER)) === 'ver210');
+  const VERF = (require('fs').readFileSync(__dirname + '/../index.html', 'utf8').match(/APP_VER = "(ver\d+)"/) || [])[1];   /* la targhetta si legge dal file (dalla ver211) */
+  chk('V01', 'Dipendenti', 'targhetta', VERF, VERF, await d.evaluate(() => APP_VER), (await d.evaluate(() => APP_VER)) === VERF);
   let p = await pill(d);
   chk('V02', 'Fogli ore → Dipendenti', 'pastiglia iniziale', 'mese non ancora chiuso', '«Mese non ancora chiuso in Fogli ore»', p, /non ancora chiuso/.test(p));
   const casi = [[TS(true, 'si'), /Chiede ferie\/permessi/], [TS(true, 'no'), /Lascia così/], [TS(false), /non ancora chiuso/]];
