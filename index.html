@@ -557,8 +557,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver210";
-const APP_DATA = "23nov26";
+const APP_VER = "ver211";
+const APP_DATA = "29nov26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -859,7 +859,9 @@ function pasqua(anno){
 function festivitaSet(anno){
   const s = {};
   /* ver79: aggiunto il 7 dicembre (Sant'Ambrogio), richiesta di Christian del 03/11/2026. */
-  [[1,1],[1,6],[4,25],[5,1],[6,2],[8,15],[10,4],[11,1],[12,7],[12,8],[12,25],[12,26]].forEach(function(f){ s[f[0]+"-"+f[1]] = true; });
+  [[1,1],[1,6],[4,25],[5,1],[6,2],[8,15],[11,1],[12,7],[12,8],[12,25],[12,26]].forEach(function(f){ s[f[0]+"-"+f[1]] = true; });
+  /* ver211 (29/11/2026, Christian: «Il 4 ottobre e' festivo solo dal 2026, memorizza»): San Francesco e' festivita' nazionale dal 2026; negli anni prima il 4 ottobre e' un giorno normale. */
+  if (anno >= 2026) s["10-4"] = true;
   /* ver124 (06/11/2026, Christian: «togli pasqua»): la DOMENICA DI PASQUA non e' una festivita'
      infrasettimanale — e' una domenica per definizione. La festivita' e' il LUNEDI' DELL'ANGELO,
      che resta qui sotto. Prima la domenica di Pasqua era nell'elenco e, cadendo di domenica,

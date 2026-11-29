@@ -19,7 +19,7 @@ Banca ore, tetto annuo, contratti e export.
   quel campo deve passare da **`parseHour`**, che fa `parseFloat(s.replace(",","."))` e torna 0
   sui codici: `Number(v)` secco darebbe **NaN** su metà dei dati.
 - **Numero di revisione**: costanti `APP_VER` e `APP_DATA` in cima al codice, mostrate nella
-  targhetta `.app-rev` della testata. **Attuale: ver210 · 23nov26 — approvata da Christian e portata su `main` il 23/11/2026 («main»)** (prima su `main` la ver209, approvata da Christian il 23/11/2026: «Main»; prima su `main` la ver208, approvata da Christian il 22/11/2026 («Main»); prima su `main` la ver207, approvata da Christian il 22/11/2026 («Main») insieme alla ver206; prima su `main` la ver205, approvata da Christian il 21/11/2026 («Main») insieme alla ver204; prima su `main` la ver203, approvata il 21/11/2026: «main»; prima la ver202, approvata lo stesso giorno insieme alle ver199, ver200 e ver201: «MAIN»). ⚠️ La **ver198** fu fatta e **annullata** il 21/11/2026 («stai fermo alla ver197»: Christian aveva solo fatto una domanda); i suoi tre totali E/F/G e la sigla «NON ER» sono poi stati **chiesti esplicitamente** e stanno nella ver199. `APP_VER` finisce anche nei
+  targhetta `.app-rev` della testata. **Attuale sul ramo di lavoro: ver211 · 29nov26 — in attesa del Nu\* di Christian per `main`** (su `main` la ver210 · 23nov26, approvata da Christian il 23/11/2026: «main») (prima su `main` la ver209, approvata da Christian il 23/11/2026: «Main»; prima su `main` la ver208, approvata da Christian il 22/11/2026 («Main»); prima su `main` la ver207, approvata da Christian il 22/11/2026 («Main») insieme alla ver206; prima su `main` la ver205, approvata da Christian il 21/11/2026 («Main») insieme alla ver204; prima su `main` la ver203, approvata il 21/11/2026: «main»; prima la ver202, approvata lo stesso giorno insieme alle ver199, ver200 e ver201: «MAIN»). ⚠️ La **ver198** fu fatta e **annullata** il 21/11/2026 («stai fermo alla ver197»: Christian aveva solo fatto una domanda); i suoi tre totali E/F/G e la sigla «NON ER» sono poi stati **chiesti esplicitamente** e stanno nella ver199. `APP_VER` finisce anche nei
   nomi dei file esportati: incrementarla, non affiancarle un secondo numero.
 - 📌 **PROMEMORIA PERMANENTE (Christian, 25/11/2026: «È perfetto così e ricordamelo ogni volta»)**: ogni volta che si parla
   delle ore di USOINT, del Riepilogo operatori, dei Riepiloghi o del cedolino, **ricordare a Christian** che per i **mensilizzati
@@ -44,6 +44,13 @@ Banca ore, tetto annuo, contratti e export.
   Corretto anche un difetto **preesistente** che la nuova navigazione rendeva visibile: nella
   testata, in vista Anagrafica, compariva "📅 undefined 2026" (perché `mese` è `null` fuori dalle
   viste mensili); ora mostra "📇 Anagrafica".
+- 📅 **REGOLA DI CHRISTIAN (29/11/2026: «Il 4 ottobre e' festivo solo dal 2026, memorizza»)**: San Francesco (4 ottobre) è festività nazionale
+  **solo dal 2026**; negli anni prima il 4 ottobre è un giorno normale. Vale per tutte le app con un calendario (Dipendenti, Fogli ore).
+  **ver211 (29/11/2026, sul ramo, in attesa del Nu\*)**: `festivitaSet(anno)` mette il 4/10 solo se `anno >= 2026`. Sui dati veri cambiano solo
+  le schede di **ottobre 2025** di chi era in forza (il 4/10/2025 era sabato, prima contato come festività goduta): Risultato del mese, F, G e H
+  scendono di una quota del giorno (7 schede); il Costo orario 2025 scende di poco (6 schede, da 34 a 79 €, €/h al più −0,18); il 2026, le ore a
+  cedolino (`cedOre`) e i residui non cambiano. Due celle con ore scritte sul 4/10/2025 tornano a essere giorni normali. **Provato**:
+  `collaudo/ver211.cjs` **7/0** (confronto con la ver210 in `/dip210/`).
 - 🔁 **ver210 (23/11/2026, analisi delle interconnessioni chiesta da Christian; su `main` dal 23/11/2026: «main»)**: l'elenco degli operatori e i
   dati di un mese letti da Fogli ore (confronto, pastiglia della chiusura del mese, aggancio, 📤) restavano in memoria **fino al
   ricaricamento**: un mese chiuso in Fogli ore mentre Dipendenti era aperto non si vedeva (misurato sulla ver209: pastiglia
@@ -3797,7 +3804,7 @@ Banca ore, tetto annuo, contratti e export.
     domenica, la Pasqua risultava **ogni anno** fra le «festività NON godute» (`J12`) e faceva
     pagare **un 1/26 del mensile fisso non dovuto**, a ogni persona.
   - **La correzione**: una riga sola. `pasqua(anno)` si calcola ancora, ma **serve solo** a
-    ricavare il Lunedì dell'Angelo. ⚠️ **Il 4 ottobre (San Francesco) RESTA**, decisione di
+    ricavare il Lunedì dell'Angelo. ⚠️ **Il 4 ottobre (San Francesco) RESTA, ma SOLO DAL 2026** (Christian, 29/11/2026, ver211), decisione di
     Christian del 06/11/2026: «e' festivo e va tenuto». Nel 2026 cade di domenica, quindi resta
     fra le non godute, ed è giusto così.
   - ⚠️ **Il TABELLONE non cambia di un millesimo**: il 5 aprile 2026 è domenica, quindi era ed è
