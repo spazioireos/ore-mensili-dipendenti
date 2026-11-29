@@ -44,6 +44,9 @@ Banca ore, tetto annuo, contratti e export.
   Corretto anche un difetto **preesistente** che la nuova navigazione rendeva visibile: nella
   testata, in vista Anagrafica, compariva "📅 undefined 2026" (perché `mese` è `null` fuori dalle
   viste mensili); ora mostra "📇 Anagrafica".
+- 🟨 **DECISIONE DI CHRISTIAN (29/11/2026: «Lasciale così»)**: nel Costo orario le caselle **«Scatti di anzianità €»** e **«Superminimo €»**
+  restano **gialle e scrivibili** (forzature a mano, con l'avviso giallo che dice che il numero scritto vince sull'automatico), come le caselle
+  della «🧪 Simulazione» e i valori comuni. **Non renderle grigie e non riproporlo.**
 - 📅 **REGOLA DI CHRISTIAN (29/11/2026: «Il 4 ottobre e' festivo solo dal 2026, memorizza»)**: San Francesco (4 ottobre) è festività nazionale
   **solo dal 2026**; negli anni prima il 4 ottobre è un giorno normale. Vale per tutte le app con un calendario (Dipendenti, Fogli ore).
   **ver211 (29/11/2026, sul ramo, in attesa del Nu\*)**: `festivitaSet(anno)` mette il 4/10 solo se `anno >= 2026`. Sui dati veri cambiano solo
