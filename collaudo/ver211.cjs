@@ -29,7 +29,7 @@ const misura = (page) => page.evaluate(() => {
   const c0 = await K.contesto(browser, { seed: seed('v211-old') }); const d0 = await K.pagina(c0); await entra(d0, 'dip210'); const a = await misura(d0); await c0.close();
   chk('F00', 'ver210 (confronto)', '4/10/2025', 'festivo e rosso in tutti gli anni', 'festivo 2025', `festivo 2025 ${a.f25} · rosso ${a.r25}`, a.f25 && a.r25);
   const c1 = await K.contesto(browser, { seed: seed('v211-new') }); const d = await K.pagina(c1); await entra(d, 'dip'); const b = await misura(d);
-  chk('F01', 'Dipendenti', 'targhetta', 'ver211', 'ver211', b.ver, b.ver === 'ver211');
+  { const V = (require('fs').readFileSync(__dirname + '/../index.html', 'utf8').match(/const APP_VER = "(ver\d+)"/) || [])[1]; chk('F01', 'Dipendenti', 'targhetta', V + ' (letta dal file)', V, b.ver, b.ver === V); }
   chk('F02', 'Dipendenti', '4/10/2025', 'giorno normale (non festivo, non rosso)', 'non festivo', `festivo ${b.f25} · rosso ${b.r25}`, !b.f25 && !b.r25);
   chk('F03', 'Dipendenti', '4/10/2026 e 4/10/2027', 'festivo', 'festivo', `2026 ${b.f26} · 2027 ${b.f27} · rosso 2026 ${b.r26}`, b.f26 && b.f27 && b.r26);
   chk('F04', 'Costo orario', 'festività del 2025 (calendario)', 'una in meno della ver210 (il 4/10/2025 era sabato: goduta)', a.c25, b.c25, a.c25 !== b.c25);

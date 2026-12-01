@@ -96,3 +96,5 @@ Esito **13/0**. `ver187.cjs 8340` 32/0.
 
 - `ver211.cjs` (ver211, 29/11/2026, banco comune 8340): il 4 ottobre festivo solo dal 2026 (festivitaSet, isRosso, festività del 2025 una in meno nel Costo orario, 2026 identico). Confronto con la ver210 in `/dip210/`. **7/0**.
 - **ver212** (01/12/2026): la pastiglia «Chiede ferie/permessi a completamento» col «+» blu elettrico invece della busta. `ver187.cjs 8340` **32/0** (V01 ora pretende «+ Chiede…» e il «+» `rgb(0, 51, 255)`).
+
+**01/12/2026, collaudo integrato (ver212)**: `a01` 32/0 · `a02` 50/0 · `a03` 27/0 · `a04` 30/0 · `a05` 28/0 · `a06` 23/0 · `a07` **64/0** · `a08` 10/0 · `ver203` 19/0 · `ver204` 24/0 · `ver206` 23/0 · `ver208` 29/0 · `ver209` 17/0 · `ver210` 13/0 · `ver211` **7/0** · `ver187` 32/0. ⚠️ Attese invecchiate aggiornate, non aggirate: in `a07` (A07) la data della targhetta ora vale per qualunque mese (prima solo «nov26»); in `ver211` (F01) la versione si legge dal file.
