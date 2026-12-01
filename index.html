@@ -524,6 +524,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
      Fuori dalla griglia: nessuna scritta sotto i 12,5px. */
   .emp-head .chiu-pill { border-radius:20px; padding:3px 11px; font-size:13px; font-weight:800; white-space:nowrap; }
   .emp-head .chiu-pill.chiu-si { background:#fbbf24; color:#451a03; border:2px solid #b45309; font-size:14px; }
+  .emp-head .chiu-pill .chiu-piu { color:#0033ff; font-weight:900; font-size:18px; line-height:1; }   /* ver212: «+» blu elettrico al posto della busta */
   .emp-head .chiu-pill.chiu-no { background:rgba(255,255,255,.85); color:#334155; border:1px solid #94a3b8; font-weight:700; }
   .emp-head .chiu-pill.chiu-aperto { background:#e2e8f0; color:#475569; border:1px solid #cbd5e1; font-size:12.5px; font-weight:600; }
 </style>
@@ -557,8 +558,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver211";
-const APP_DATA = "29nov26";
+const APP_VER = "ver212";
+const APP_DATA = "01dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -3660,7 +3661,7 @@ function EmployeeCard(props){
           const fo = props.fogliOre; const ch = fo && fo.chiusura; if (!ch) return null;
           let quando = "";
           if (ch.at){ const dt = new Date(ch.at); quando = " il " + pad2(dt.getDate()) + "/" + pad2(dt.getMonth()+1) + "/" + dt.getFullYear(); }
-          if (ch.chiuso && ch.completamento === "si") return <span className="chiu-pill chiu-si" title={"Ha chiuso " + MONTH_LABEL[m-1] + " " + y + " in Fogli ore" + quando + " e, se le ore dichiarate non arrivano al dovuto contrattuale, chiede che siano assegnati ferie/permessi a completamento. Qui non cambia niente da solo: lo decidi tu nel Tabellone."}>📨 Chiede ferie/permessi a completamento</span>;
+          if (ch.chiuso && ch.completamento === "si") return <span className="chiu-pill chiu-si" title={"Ha chiuso " + MONTH_LABEL[m-1] + " " + y + " in Fogli ore" + quando + " e, se le ore dichiarate non arrivano al dovuto contrattuale, chiede che siano assegnati ferie/permessi a completamento. Qui non cambia niente da solo: lo decidi tu nel Tabellone."}><b className="chiu-piu">+</b> Chiede ferie/permessi a completamento</span>;
           if (ch.chiuso && ch.completamento === "no") return <span className="chiu-pill chiu-no" title={"Ha chiuso " + MONTH_LABEL[m-1] + " " + y + " in Fogli ore" + quando + " e, alla domanda su ferie/permessi a completamento delle ore dovute, ha risposto di lasciare così."}>Lascia così</span>;
           if (ch.chiuso) return <span className="chiu-pill chiu-no" title={"Ha chiuso " + MONTH_LABEL[m-1] + " " + y + " in Fogli ore" + quando + ", senza rispondere alla domanda su ferie/permessi a completamento."}>Mese chiuso in Fogli ore</span>;
           if (fo.haDatiFo) return <span className="chiu-pill chiu-aperto" title={"In Fogli ore ci sono ore o assenze di " + MONTH_LABEL[m-1] + " " + y + ", ma il mese non è ancora stato chiuso."}>Mese non ancora chiuso in Fogli ore</span>;

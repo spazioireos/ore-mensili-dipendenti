@@ -61,7 +61,7 @@ async function apriDip(br,cart,id,opz){ opz=opz||{};
   await pg.locator('.tabs .tab').nth(9).click(); await pg.waitForTimeout(1500);
   return {ctx,pg,E,D}; }
 const pastiglie=(pg)=>pg.evaluate(()=>{ const o={}; document.querySelectorAll('.emp-card').forEach(c=>{ const n=c.querySelector('.emp-head .nome'); if(!n) return;
-  const p=c.querySelector('.emp-head .chiu-pill'); o[n.textContent.trim()]=p?{t:p.textContent.trim(),cls:p.className,fs:getComputedStyle(p).fontSize,bg:getComputedStyle(p).backgroundColor,title:p.title}:null; }); return o; });
+  const p=c.querySelector('.emp-head .chiu-pill'); o[n.textContent.trim()]=p?{t:p.textContent.trim(),piu:(p.querySelector('.chiu-piu')?getComputedStyle(p.querySelector('.chiu-piu')).color:''),cls:p.className,fs:getComputedStyle(p).fontSize,bg:getComputedStyle(p).backgroundColor,title:p.title}:null; }); return o; });
 const residui=(pg)=>pg.evaluate(p=>{ const d=__fakefb.dump(p); const o={}; Object.keys(d).filter(k=>/^residui\//.test(k)).forEach(k=>o[k.slice(8)]=d[k]); return o; },FO);
 const scrittureFO=(pg)=>pg.evaluate(()=>__fakefb.log.filter(o=>/set|update|delete|add|batch|commit/i.test(o.op)).map(o=>o.op+' '+o.path));
 const motore=(pg)=>pg.evaluate(()=>{ const st=JSON.parse(JSON.stringify(__fakefb.get('spazio-ireos-foglio-ore','report-ore-mensile/ADMIN0001'))); ggComuneAggiorna(st);
@@ -78,7 +78,7 @@ async function pubblica(pg,D){ const n0=D.length; await pg.locator('button.btn-y
   { const V=(require('fs').readFileSync(__dirname+'/../index.html','utf8').match(/const APP_VER = "(ver\d+)"/)||[])[1]; T('V00 targhetta '+V+' (si legge dal file)', new RegExp(V).test(await A.pg.locator('.app-rev').innerText().catch(()=>''))); }
   await A.pg.waitForFunction(()=>document.querySelectorAll('.chiu-pill').length>=4,null,{timeout:15000}).catch(()=>{});
   const P=await pastiglie(A.pg);
-  T('V01 ALFA (due servizi chiusi, risposte «no» e «si»): «📨 Chiede ferie/permessi a completamento», ambra, ≥12,5px', P['ALFA PROVA']&&P['ALFA PROVA'].t==='📨 Chiede ferie/permessi a completamento'&&/chiu-si/.test(P['ALFA PROVA'].cls)&&parseFloat(P['ALFA PROVA'].fs)>=12.5&&/251, 191, 36/.test(P['ALFA PROVA'].bg), JSON.stringify(P['ALFA PROVA']));
+  T('V01 ALFA (due servizi chiusi, risposte «no» e «si»): «+ Chiede ferie/permessi a completamento» (ver212: + blu elettrico al posto della busta), ambra, ≥12,5px', P['ALFA PROVA']&&P['ALFA PROVA'].t==='+ Chiede ferie/permessi a completamento'&&P['ALFA PROVA'].piu==='rgb(0, 51, 255)'&&/chiu-si/.test(P['ALFA PROVA'].cls)&&parseFloat(P['ALFA PROVA'].fs)>=12.5&&/251, 191, 36/.test(P['ALFA PROVA'].bg), JSON.stringify(P['ALFA PROVA']));
   T('V02 la data di chiusura sta nel suggerimento (03/11/2026)', P['ALFA PROVA']&&/03\/11\/2026/.test(P['ALFA PROVA'].title), P['ALFA PROVA']&&P['ALFA PROVA'].title);
   T('V03 EPSILON (chiuso, «no»): «Lascia così», sobria', P['EPSILON PROVA']&&P['EPSILON PROVA'].t==='Lascia così'&&/chiu-no/.test(P['EPSILON PROVA'].cls), JSON.stringify(P['EPSILON PROVA']));
   T('V04 BETA (ore in Fogli ore, mese non chiuso): «Mese non ancora chiuso in Fogli ore», grigia ≥12,5px', P['BETA PROVA']&&P['BETA PROVA'].t==='Mese non ancora chiuso in Fogli ore'&&/chiu-aperto/.test(P['BETA PROVA'].cls)&&parseFloat(P['BETA PROVA'].fs)>=12.5, JSON.stringify(P['BETA PROVA']));

@@ -95,3 +95,4 @@ Esito **13/0**. `ver187.cjs 8340` 32/0.
 **25/11/2026, collaudo integrale** — `rigenera.py <verN>` prende ora l'**ultimo** commit che contiene quella versione (la stesura finale), non il primo che la introduce: la ver208 ha due commit e con il primo («in prova») `ver209.cjs` S05 falliva per un confronto sbagliato (16/1 → 17/0 con la copia giusta). `ver187.cjs` gira sul banco comune passando la porta: `node collaudo/ver187.cjs 8340` (32/0).
 
 - `ver211.cjs` (ver211, 29/11/2026, banco comune 8340): il 4 ottobre festivo solo dal 2026 (festivitaSet, isRosso, festività del 2025 una in meno nel Costo orario, 2026 identico). Confronto con la ver210 in `/dip210/`. **7/0**.
+- **ver212** (01/12/2026): la pastiglia «Chiede ferie/permessi a completamento» col «+» blu elettrico invece della busta. `ver187.cjs 8340` **32/0** (V01 ora pretende «+ Chiede…» e il «+» `rgb(0, 51, 255)`).
