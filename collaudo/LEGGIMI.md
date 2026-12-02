@@ -105,7 +105,7 @@ Esito **13/0**. `ver187.cjs 8340` 32/0.
 **01/12/2026, collaudo integrato (ver212)**: `a01` 32/0 · `a02` 50/0 · `a03` 27/0 · `a04` 30/0 · `a05` 28/0 · `a06` 23/0 · `a07` **64/0** · `a08` 10/0 · `ver203` 19/0 · `ver204` 24/0 · `ver206` 23/0 · `ver208` 29/0 · `ver209` 17/0 · `ver210` 13/0 · `ver211` **7/0** · `ver187` 32/0. ⚠️ Attese invecchiate aggiornate, non aggirate: in `a07` (A07) la data della targhetta ora vale per qualunque mese (prima solo «nov26»); in `ver211` (F01) la versione si legge dal file.
 
 **02/12/2026, ver218** (verdetto «torna / non torna» col conguaglio dei mesi prima, pastiglia del conguaglio sulla riga di E): `ver218.cjs` **17/0** (`python3 collaudo/rigenera.py ver217`; argomento facoltativo: cartella per le anteprime PNG). `a07` aggiornato: la pastiglia «Conguaglio: …» si toglie prima del confronto dei testi.
-**02/12/2026, ver221** (giornate EXF e permessi orari EXF in una sola riga «di cui EXF» nello schema del report paghe e nel riquadro «Da inserire a cedolino»): `ver221.cjs` **20/0** (`python3 collaudo/rigenera.py ver220`; argomento facoltativo: cartella per il PNG).
+**02/12/2026, ver221** (giornate EXF e permessi orari EXF in una sola riga «di cui EXF» nello schema del report paghe e nel riquadro «Da inserire a cedolino»): `ver221.cjs` **20/0** (`python3 collaudo/rigenera.py ver220`; argomento facoltativo: cartella per il PNG). Batteria a zero falliti; `ver209` S06 (ottobre) fallisce di proposito: stesse ore, cambia solo l'ordine delle righe (EXF orario fra le assenze, prima di MAL).
 
 **02/12/2026, ver220** («⤢ Adatta larghezza» che resta acceso, intestazione avorio e verde): `ver220.cjs` **22/0** (`python3 collaudo/rigenera.py ver219`; argomento facoltativo: cartella per i PNG).
 
