@@ -40,7 +40,7 @@ async function misura(pg,nome){ return K.carta(pg,nome).evaluate(c=>{ const h=c.
     const t2=await testoCarta(pg,'ALFA PROVA'); v13.G2=num(t2,/G\) Tot teorico con ER: ([\d.,]+)/); v13.H2=num(t2,/H\) Ore che paga il finanziatore \(cedolino \+ erosive\): ([\d.,]+)/); await ctx.close(); }
   { const {ctx,pg,E}=await K.apri(br,{w:1280,h:900}); await K.annoA(pg,2026); await K.vai(pg,'Ott');
     const A=K.carta(pg,'ALFA PROVA');
-    const ord=await A.evaluate(c=>[...c.querySelectorAll('.tot-righe > *')].map(x=>x.innerText.trim().match(/^([A-Z]\d?)\)/)).map(m=>m?m[1]:'?').join(' '));
+    const ord=await A.evaluate(c=>[...c.querySelectorAll('.tot-righe > *:not(.f-riga), .tot-righe > .f-riga > *')].map(x=>x.innerText.trim().match(/^([A-Z]\d?)\)/)).map(m=>m?m[1]:'?').join(' '));
     T('L01 in fondo, in ordine: E F F1 F2 G', ord==='E F F1 F2 G', ord);
     const t=await testoCarta(pg,'ALFA PROVA'); const v={E:num(t,/E\) Tot ore inserite a mano: ([\d.,]+)/),F:num(t,/F\) Totale di tutto ciò che è stato inserito, incluse le assenze retribuite: ([\d.,]+)/),
       F1:num(t,/F1\) Senza ER: ([\d.,]+)/),F2:num(t,/F2\) Totale con erosioni: ([\d.,]+)/),G:num(t,/G\) Ore che paga il finanziatore \(cedolino \+ erosive\): ([\d.,]+)/)};

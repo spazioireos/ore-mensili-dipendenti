@@ -156,6 +156,10 @@
   .cosa-e-val { font-size:18px; font-weight:800; background:#fff; color:#1f4e82; border:1px solid #b9d5f1; padding:0 10px; }
   .cosa-e-sp { font-size:12.5px; font-weight:600; color:#475569; }
   .foot-line .tot-righe { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+  /* ver219: F, F1, F2 su una riga sola, compatti (vanno a capo solo se lo schermo è stretto) */
+  .foot-line .f-riga { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+  .foot-line .f-riga .foot-teor { padding:1px 7px; line-height:1.3; white-space:nowrap; }
+  @media (max-width:900px){ .foot-line .f-riga .foot-teor { white-space:normal; } }
   .foot-line .foot-teor.foot-noner { color:#1f4e82; background:#eef5fc; border-color:#5a9ce2; }
   .foot-line .foot-teor.foot-noner b { color:#1f4e82; }
   /* ver202: riga H, ben visibile (giallo con bordo ambra) */
@@ -613,7 +617,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver218";
+const APP_VER = "ver219";
 const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -4000,9 +4004,12 @@ function EmployeeCard(props){
           {/* ver214 (02/12/2026, Christian): «E, che sono le ore inserite a mano, F che diviene il Totale di tutto ciò che è stato inserito
               incluse assenze retribuite, F1 … Senza ER e F2 diviene il totale con erosioni». Numeri: F = il «con NON ER» di prima,
               F2 = il «con ER» di prima (stesso conto), F1 nuovo. */}
+          {/* ver219 (02/12/2026, Christian: «questa parte mettila su un unica riga e compatta»): F, F1 e F2 sulla stessa riga. */}
+          <div className="f-riga">
           <span className="foot-teor foot-noner" title={TEOR_NONER_TITLE}>F) Totale di tutto ciò che è stato inserito, incluse le assenze retribuite: <b>{fmt3(totConNonEr)}</b></span>
           <span className="foot-teor foot-f1" title={SENZAER_TITLE}>F1) Senza ER: <b>{fmt3(totSenzaEr)}</b></span>
           <span className="foot-teor" title={TEOR_TITLE}>F2) Totale con erosioni: <b>{fmt3(totTeor)}</b></span>
+          </div>
           {/* ver202 (21/11/2026, Christian: «è GIUSTA LA VER 174 … me lo descrivi meglio in didascalia ben visibile?» → «H deve comparire
               anche se uguale a G»): H = quello che scende dal massimale (prodottoMese), sempre visibile quando il mese ha dati. */}
           {(function(){ const H = props.oreFin; if (H == null) return null; const Bx = props.cedBox; const dG = R2(H - totTeor, 3);
