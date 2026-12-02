@@ -135,6 +135,15 @@
   .cosa-e-lbl { font-size:18px; font-weight:900; letter-spacing:.3px; }
   .cosa-e-val { font-size:30px; font-weight:900; line-height:1.05; background:#fff; color:#1f4e82; border-radius:8px; padding:2px 14px; }
   .cosa-e-sp { font-size:13px; font-weight:700; color:#dbeafe; }
+  /* ver214 (02/12/2026, Christian): «nome molto più grande, subito sotto il mese»; «COSA DEVE RISULTARE IN E» più piccola e più tenue */
+  .emp-head .nome-blocco { display:inline-flex; flex-direction:column; line-height:1.05; gap:2px; }
+  .emp-head .nome-blocco .nome { font-size:32px; font-weight:900; letter-spacing:.3px; }
+  .emp-head .nome-blocco .mese-sotto { font-size:17px; font-weight:800; letter-spacing:.3px; }
+  @media (max-width:900px){ .emp-head .nome-blocco .nome { font-size:25px; } }
+  .cosa-e { padding:4px 10px; gap:4px 10px; background:#eaf2fb; color:#1f4e82; border:1px solid #b9d5f1; box-shadow:none; }
+  .cosa-e-lbl { font-size:13px; font-weight:800; }
+  .cosa-e-val { font-size:18px; font-weight:800; background:#fff; color:#1f4e82; border:1px solid #b9d5f1; padding:0 10px; }
+  .cosa-e-sp { font-size:12.5px; font-weight:600; color:#475569; }
   .foot-line .tot-righe { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
   .foot-line .foot-teor.foot-noner { color:#1f4e82; background:#eef5fc; border-color:#5a9ce2; }
   .foot-line .foot-teor.foot-noner b { color:#1f4e82; }
@@ -587,7 +596,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver213";
+const APP_VER = "ver214";
 const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -3684,7 +3693,9 @@ function EmployeeCard(props){
   return (
     <div className="emp-card" style={{ borderColor: dp.colore || "#00B0F0", borderWidth:"8px" }}>
       <div className="emp-head" style={{ background: dp.colore || "#00B0F0" }}>
-        <span className="nome" style={{ color:"#08344a" }}>{dp.nome}</span>
+        {/* ver214 (02/12/2026, Christian): «il nome del dipendente deve essere molto più grande, subito sotto fai comparire il mese» */}
+        <span className="nome-blocco"><span className="nome" style={{ color:"#08344a" }}>{dp.nome}</span>
+          <span className="mese-ref mese-sotto" style={{ color:"#08344a" }}>{MONTH_LABEL[m-1]} {y}</span></span>
         {(function(){   /* ver187 (19/11/2026): chiusura del mese in Fogli ore e risposta sul completamento. Solo lettura.
                            ⚠ Diciture nuove, scritte da Claude. */
           const fo = props.fogliOre; const ch = fo && fo.chiusura; if (!ch) return null;
@@ -3709,7 +3720,6 @@ function EmployeeCard(props){
         {orarioTempAt(dp,y,m)!=null ? <span className="pill" style={{ background:"#fde68a", color:"#78350f" }}>⏱ orario temp. {fmtH(orarioTempAt(dp,y,m))}h</span> : null}
         {(function(){ const ce=cessEffStr(dp); if(!ce) return null; const now=new Date(); const tInt=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate(); const ceInt=ymdIt(ce); return (ceInt && ceInt < tInt) ? <span className="pill cess">CESSATO {ce}</span> : <span className="pill" style={{ background:"#fbe0ec", color:"#8A2358" }}>fino al {ce}</span>; })()}
         <div className="spacer"></div>
-        <span className="mese-ref" style={{ color:"#08344a" }}>{MONTH_LABEL[m-1]} {y}</span>
         {!mLocked ? <button className="edit-mini qf" title="Compila velocemente il mese (ore o codice sui giorni scelti)" onClick={function(){ props.onQuickFill(dp); }}>⚡ Compila</button> : null}
         {!mLocked ? <button className="edit-mini svuota" title="Svuota tutto il mese per questo dipendente (con conferma)" onClick={function(){ props.onSvuotaMese(dp.id); }}>🗑 Svuota mese</button> : null}
         <button className="edit-mini" title="Modifica anagrafica" onClick={function(){ props.onEditDip(dp); }}>✎</button>
