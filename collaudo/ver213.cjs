@@ -19,7 +19,7 @@ const g=(t,re)=>(t.match(re)||[,null])[1];
     T('Y02 ver212: clic sulla linguetta della MAL del 6 → G e H', R.rif.G==='168,667' && R.rif.H==='168,667', JSON.stringify(R.rif)); await ctx.close(); }
   // ---- ver213, computer
   { const {ctx,pg,E}=await K.apri(br,{w:1280,h:900}); await K.annoA(pg,2026); await K.vai(pg,'Ott');
-    T('V00 targhetta', await pg.locator('.app-rev').innerText().then(x=>x.includes('ver21')));
+    T('V00 targhetta', await pg.locator('.app-rev').innerText().then(x=>x.includes((require('fs').readFileSync(__dirname+'/../index.html','utf8').match(/const APP_VER = "(ver\d+)"/)||[])[1])));
     const t=await testoCarta(pg,'ALFA PROVA');
     T('V01 capsula «Devi riempire ancora per» tolta', !/Devi riempire ancora per/.test(t) && await pg.locator('.foot-ancora').count()===0);
     const A=K.carta(pg,'ALFA PROVA'), B=K.carta(pg,'BETA PROVA'), G=K.carta(pg,'GAMMA PROVA');
