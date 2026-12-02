@@ -15,7 +15,7 @@ async function misura(pg,nome){ return K.carta(pg,nome).evaluate(c=>{ const h=c.
     rif=await misura(pg,'ALFA PROVA'); T('Y00 ver213: nome 19px, mese a destra, riquadro E blu pieno', rif.nfs==='19px' && rif.mesi===1 && rif.ceBg==='rgb(31, 78, 130)', JSON.stringify(rif));
     await K.carta(pg,'ALFA PROVA').screenshot({path:OUT+'/v213-1280.png'}); await ctx.close(); }
   { const {ctx,pg,E}=await K.apri(br,{w:1280,h:900}); await K.annoA(pg,2026); await K.vai(pg,'Ott');
-    T('V00 targhetta ver214', await pg.locator('.app-rev').innerText().then(x=>x.includes('ver214')));
+    T('V00 targhetta ver214', await pg.locator('.app-rev').innerText().then(x=>x.includes(K.APPV)));
     const m=await misura(pg,'ALFA PROVA');
     T('V01 nome a 32px', m.nfs==='32px', m.nfs);
     T('V02 il mese compare una volta sola, subito sotto il nome (17px, allineato a sinistra)', m.mesi===1 && m.mtxt[0]==='Ottobre 2026' && m.mT>=m.nB-2 && m.mT-m.nB<8 && Math.abs(m.mL-m.nL)<2 && m.mfs==='17px', JSON.stringify(m));
