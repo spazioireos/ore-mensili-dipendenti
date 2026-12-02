@@ -24,7 +24,12 @@ Banca ore, tetto annuo, contratti e export.
 - 🔴 **ver213 (02/12/2026, IN ANTEPRIMA sul ramo, NON su `main`, in attesa del Nu\* di Christian)**: (1) tolta dalla scheda del mese la capsula
   «Devi riempire ancora per» della ver197 (Christian: «eliminala»); (2) accanto a «Ore dichiarate (uso interno)», se non tornano col «E) Tot ore
   inserite a mano», badge **rosso** (`.badge.nonTorna`) «✗ non torna: mancano X h nel Tabellone» oppure «✗ non torna: nel Tabellone ci sono X h in
-  più» (prima «Δ … (mancano ore)/(ore in più)» in ambra); etichetta, casella e verdetto stanno insieme (`.dich-grp`); «✓ torna» grande come «non torna» (`.badge.torna`, bordo verde); la casella delle ore dichiarate a 19px (era 14px; Christian: «aumenta i pt del font della cella con le ore dichiarate»). Nessun calcolo cambia.
+  più» (prima «Δ … (mancano ore)/(ore in più)» in ambra); etichetta, casella e verdetto stanno insieme (`.dich-grp`); «✓ torna» grande come «non torna» (`.badge.torna`, bordo verde); la casella delle ore dichiarate a 19px (era 14px; Christian: «aumenta i pt del font della cella con le ore dichiarate»).; il riquadro delle ore dichiarate sta **sulla riga di E)** (Christian: «Metti quanto chiesto ben visibile a livello del punto E»,
+  `.e-riga`, riquadro ambra, etichetta 15px); (3) al posto della riga «🎯 Erosione del massimale» della ver197 una **guida a passi** `.ero-guida`
+  «🎯 Ore che NON erodono il massimale: dove si segnano» (le ore lavorate erodono sempre; non erodono solo assenze retribuite, festività godute e
+  permessi orari dei giorni a servizio chiuso; 1 scrivi l'assenza, 2 clicca la linguetta E → NON ER, 3 permesso: spunta «Quel giorno il servizio
+  era chiuso», 4 💾, si vede in F), **sempre visibile per chi ha un massimale** (per gli altri come prima, nei mesi con assenze o festività)
+  (Christian: «non mi ricordo ancora dove io debba inserire le ore che non erodono»). Nessun calcolo cambia. ⚠️ Diciture della guida scritte da Claude.
   ⚠️ Diciture nuove, scritte da Claude: le due frasi del badge rosso. In attesa anche della scelta A/B/C sulle linguette dei mesi.
 - ➕ **ver212 (01/12/2026, Christian: «La busta icona non mi piace. Metti un + blu elettrico»; su `main` dal 01/12/2026: «Nu\*»)**: nella pastiglia della chiusura del mese (ver187)
   «📨 Chiede ferie/permessi a completamento» diventa «**+** Chiede ferie/permessi a completamento», col «+» blu elettrico `#0033ff` (classe `chiu-piu`,

@@ -160,6 +160,12 @@
   table.cal .teor-abs.no-ero, table.cal .teor-fest.no-ero { border:1.5px dashed #94a3b8; background:#f1f5f9; color:#64748b; box-shadow:none; }
   .ero-tag { font-weight:900; margin-right:2px; }
   table.cal .ero-tag.lungo { display:block; margin:0; line-height:1.05; }   /* ver198: «NON ER» sopra il numero, così la colonna non si allarga */
+  .ero-guida { font-size:13.5px; color:#7c2d12; background:#fff7ed; border:2px solid #ea580c; border-radius:10px; padding:7px 12px; margin:6px 14px 0; line-height:1.4; }
+  .ero-guida-t { font-size:16px; font-weight:900; margin-bottom:3px; }
+  .ero-guida ol { margin:4px 0 0; padding-left:22px; }
+  .ero-guida li { margin:2px 0; }
+  .ero-guida .e { display:inline-block; font-weight:900; border:1.5px solid #ea580c; background:#ffedd5; color:#7c2d12; border-radius:4px; padding:0 5px; }
+  .ero-guida .ne { display:inline-block; font-weight:900; border:1.5px dashed #94a3b8; background:#f1f5f9; color:#64748b; border-radius:4px; padding:0 5px; }
   .ero-legenda { font-size:12.5px; color:#7c2d12; background:#fff7ed; border:1px solid #fdba74; border-radius:6px; padding:4px 9px; margin:4px 14px 0; line-height:1.35; }
   .ero-legenda .e { display:inline-block; font-size:12.5px; font-weight:900; border:1.5px solid #ea580c; background:#ffedd5; color:#7c2d12; border-radius:4px; padding:0 4px; }
   .ero-legenda .ne { display:inline-block; font-size:12.5px; font-weight:900; border:1.5px dashed #94a3b8; background:#f1f5f9; color:#64748b; border-radius:4px; padding:0 4px; }
@@ -226,7 +232,9 @@
   .badge.ko { background:#fef3c7; color:#b45309; }
   .badge.nonTorna { background:#fee2e2; color:#991b1b; border:2px solid #dc2626; font-size:14px; }   /* ver213: ore dichiarate che non tornano, in rosso */
   .badge.nonTorna b { font-size:16px; font-weight:900; }
-  .dich-grp { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; max-width:100%; }
+  .dich-grp { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; max-width:100%; border:2px solid #f59e0b; background:#fffbeb; border-radius:10px; padding:5px 10px; }
+  .e-riga { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; }
+  .foot-line .dich-grp label { font-size:15px !important; color:#1f4e82; font-weight:800; }   /* ver213: ben visibile accanto a E (vince sul minimo dei 12,5px, che qui alza) */
   .badge.torna { background:#dcfce7; color:#14532d; border:2px solid #15803d; font-size:14px; }   /* ver213: «torna» grande come «non torna» */
   .dich-grp .dich-in { width:104px; font-size:19px; font-weight:900; padding:5px 6px; }   /* ver213 (Christian: «aumenta i pt del font della cella con le ore dichiarate») */
   .sost-box { margin:4px 14px 10px; background:#fafafa; border:1px dashed #cbd5e1; border-radius:8px; padding:8px 10px; }
@@ -3850,13 +3858,44 @@ function EmployeeCard(props){
           </tr>
         </tbody></table>
       </div>
-      {(oreErose > 0 || Object.keys(rec.giorni || {}).some(function(k){ const v = String(rec.giorni[k]||"").trim(); return CODE_SET[v] && v !== "--" && v !== "AN" && (copreOre(v) || CODE_SET[v].ero === true); }) || (props.festQuota > 0 && (props.festGG||0) > 0))
-        ? <div className="ero-legenda">🎯 <b>Erosione del massimale:</b> sotto ogni assenza retribuita, festività goduta e sciopero (SCIOP, non pagato ma erosivo) c'è la linguetta <span className="e">E</span> = erosiva (consuma il massimale). <b>Cliccala</b> se quel giorno il servizio era chiuso: diventa <span className="ne">NON ER</span> = non erosiva. Per un permesso orario: nella sua finestra, spunta «Quel giorno il servizio era chiuso». Serve 💾 per salvare.</div>
+      {/* ver213 (02/12/2026, Christian: «La scelta dell'erosività delle ore mi sia più chiara, perché non mi ricordo ancora dove io debba
+          inserire le ore che non erodono»): al posto della riga della ver197 una guida a passi, sempre visibile per chi ha un massimale
+          (per gli altri compare come prima, solo nei mesi con assenze o festività). Nessun calcolo cambia. Diciture nuove, scritte da Claude. */}
+      {(tettiList(dp).length > 0 || (oreErose > 0 || Object.keys(rec.giorni || {}).some(function(k){ const v = String(rec.giorni[k]||"").trim(); return CODE_SET[v] && v !== "--" && v !== "AN" && (copreOre(v) || CODE_SET[v].ero === true); }) || (props.festQuota > 0 && (props.festGG||0) > 0)))
+        ? <div className="ero-guida">
+            <div className="ero-guida-t">🎯 Ore che NON erodono il massimale: dove si segnano</div>
+            <div>Le <b>ore lavorate</b> scritte nelle caselle <b>erodono sempre</b>. Possono non erodere solo le <b>assenze retribuite</b> (ferie, malattia…), le <b>festività godute</b> e i <b>permessi orari</b> dei giorni in cui <b>il servizio era chiuso</b>.</div>
+            <ol>
+              <li>Scrivi l'assenza nella casella del giorno (per esempio <b>FERIE</b>). Le festività godute ci sono già.</li>
+              <li>Sotto la casella compare la linguetta <span className="e">E</span> (erosiva): <b>cliccala</b> e diventa <span className="ne">NON ER</span> (non erosiva). Un altro clic la rimette <span className="e">E</span>.</li>
+              <li>Per un <b>permesso orario</b>: aprilo e spunta «Quel giorno il servizio era chiuso».</li>
+              <li>Premi <b>💾 Salva</b>. Le ore non erosive si vedono in <b>F) Tot teorico con NON ER</b> e non scendono dal massimale (H).</li>
+            </ol>
+          </div>
         : null}
       <div className="foot-line">
         {/* ver198 (21/11/2026, Christian): i tre totali su tre righe, coi nomi suoi: E) F) G) */}
         <div className="tot-righe">
-          <span className="foot-tot">E) Tot ore inserite a mano: <b>{fmtH(tot)}</b></span>
+          <div className="e-riga">
+            <span className="foot-tot">E) Tot ore inserite a mano: <b>{fmtH(tot)}</b></span>
+            <span className="dich-grp">{/* ver213 (Christian: «Metti quanto chiesto ben visibile a livello del punto E»): etichetta, casella e verdetto insieme, sulla riga di E */}
+            <label>Ore dichiarate (uso interno):</label>
+            <input className="dich-in" value={rec.dich || ""} placeholder="—" disabled={mLocked}
+              onFocus={selTuttoFocus} onMouseDown={selTuttoMouseDown} onMouseUp={selTuttoMouseUp}
+              onChange={function(e){ props.onDich(dp.id, e.target.value); }} title="Ore dichiarate dal lavoratore. Se sono diverse dal totale calcolato, la differenza resta nel Conguaglio ore e te la ritrovi nei mesi dopo, finché non la sistemi." />
+            {(function(){
+              const s = String(rec.dich === undefined ? "" : rec.dich).trim();
+              if (s === "") return null;
+              const dn = parseFloat(s.replace(",", "."));
+              if (isNaN(dn)) return <span className="badge ko">valore non valido</span>;
+              const diff = R2(tot - dn, 3);
+              if (Math.abs(diff) <= 0.01) return <span className="badge torna">✓ torna</span>;
+              /* ver213 (02/12/2026, Christian: «vorrei anche che tu mi dicessi se non tornano, evidenziandolo in rosso ed indicandomi quanto manca»):
+                 in rosso, con le ore che mancano (o che sono in più) nel Tabellone rispetto alle dichiarate. Dicitura nuova, scritta da Claude. */
+              return <span className="badge nonTorna" title={"Ore dichiarate " + fmtH(dn) + " · ore inserite nel Tabellone (E) " + fmtH(tot)}>✗ non torna: {diff < 0 ? <span>mancano <b>{fmtH(-diff)} h</b> nel Tabellone</span> : <span>nel Tabellone ci sono <b>{fmtH(diff)} h</b> in più</span>}</span>;
+            })()}
+            </span>
+          </div>
           <span className="foot-teor foot-noner" title={TEOR_NONER_TITLE}>F) Tot teorico con NON ER: <b>{fmt3(totConNonEr)}</b></span>
           <span className="foot-teor" title={TEOR_TITLE}>G) Tot teorico con ER: <b>{fmt3(totTeor)}</b></span>
           {/* ver202 (21/11/2026, Christian: «è GIUSTA LA VER 174 … me lo descrivi meglio in didascalia ben visibile?» → «H deve comparire
@@ -3874,23 +3913,6 @@ function EmployeeCard(props){
             </div>; })()}
         </div>
         {/* ver213 (02/12/2026, Christian: «compare l'etichetta "Devi riempire ancora per": eliminala»): tolta la capsula della ver197. */}
-        <span className="dich-grp">{/* ver213: etichetta, casella e verdetto restano insieme */}
-        <label>Ore dichiarate (uso interno):</label>
-        <input className="dich-in" value={rec.dich || ""} placeholder="—" disabled={mLocked}
-          onFocus={selTuttoFocus} onMouseDown={selTuttoMouseDown} onMouseUp={selTuttoMouseUp}
-          onChange={function(e){ props.onDich(dp.id, e.target.value); }} title="Ore dichiarate dal lavoratore. Se sono diverse dal totale calcolato, la differenza resta nel Conguaglio ore e te la ritrovi nei mesi dopo, finché non la sistemi." />
-        {(function(){
-          const s = String(rec.dich === undefined ? "" : rec.dich).trim();
-          if (s === "") return null;
-          const dn = parseFloat(s.replace(",", "."));
-          if (isNaN(dn)) return <span className="badge ko">valore non valido</span>;
-          const diff = R2(tot - dn, 3);
-          if (Math.abs(diff) <= 0.01) return <span className="badge torna">✓ torna</span>;
-          /* ver213 (02/12/2026, Christian: «vorrei anche che tu mi dicessi se non tornano, evidenziandolo in rosso ed indicandomi quanto manca»):
-             in rosso, con le ore che mancano (o che sono in più) nel Tabellone rispetto alle dichiarate. Dicitura nuova, scritta da Claude. */
-          return <span className="badge nonTorna" title={"Ore dichiarate " + fmtH(dn) + " · ore inserite nel Tabellone (E) " + fmtH(tot)}>✗ non torna: {diff < 0 ? <span>mancano <b>{fmtH(-diff)} h</b> nel Tabellone</span> : <span>nel Tabellone ci sono <b>{fmtH(diff)} h</b> in più</span>}</span>;
-        })()}
-        </span>
         {/* ver152 (11/11/2026, richiesta di Christian: «devo vedere per ognuno sul tabellone ore
              ordinarie effettivamente rese, ore di assenza retribuita (suddivise per voce), ore di
              assenza non retribuita, riposi domenicali, supplementari»).
