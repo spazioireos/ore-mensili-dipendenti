@@ -628,7 +628,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver220";
+const APP_VER = "ver221";
 const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -1473,6 +1473,29 @@ function tsMese(state, dp, y, m){
    dettagliare meglio è»). Solo LEGGE. null quando il box non ha senso (non mensilizzato, prima di
    ottobre 2026, mese vuoto).
    ver184: i numeri sono quelli del TS (tsMese), al passo ammesso; ORE MESE restano quelle del contratto. */
+/* ver221: unisce le ore dei permessi orari EXF alla voce EXF delle giornate (o la crea). Torna altre/altreTot/perm/permTipi
+   riordinati; i totali (altre + permessi) restano identici a quelli del TS. */
+/* ver221: «2 gg + 3,000 h a ore», «3,000 h a ore» o «2 gg» (box «Da inserire a cedolino») */
+function exfQuanto(a){
+  if (!(a.oreOra > 0.0005)) return a.gg + " gg";
+  return (a.gg ? a.gg + " gg + " : "") + fmtH(a.oreOra) + " h a ore";
+}
+function exfUnisci(T){
+  const pe = (T.permTipi || []).filter(function(v){ return v.cod === "EXF"; })[0];
+  if (!pe || !(pe.ore > 0.0005)) return { altre:T.altre, altreTot:T.altreTot, perm:T.perm, permTipi:T.permTipi || [], exfOra:0 };
+  let trovata = false;
+  const altre = T.altre.map(function(a){
+    if (a.cod !== "EXF") return a;
+    trovata = true;
+    return Object.assign({}, a, { ore:a.ore + pe.ore, oreE:a.oreE + pe.oreE, oreNE:a.oreNE + pe.oreNE, oreOra:pe.ore, oreGG:a.ore });
+  });
+  if (!trovata){ altre.push({ cod:"EXF", gg:0, ggE:0, giorni:[], ore:pe.ore, oreE:pe.oreE, oreNE:pe.oreNE, oreOra:pe.ore, oreGG:0 });
+    altre.sort(function(a, b){ return a.cod < b.cod ? -1 : (a.cod > b.cod ? 1 : 0); }); }
+  const altreTot = { gg:T.altreTot.gg, ore:T.altreTot.ore + pe.ore, oreE:T.altreTot.oreE + pe.oreE, oreNE:T.altreTot.oreNE + pe.oreNE };
+  const permTipi = (T.permTipi || []).filter(function(v){ return v.cod !== "EXF"; });
+  const perm = { ore:Math.max(0, T.perm.ore - pe.ore), oreE:Math.max(0, T.perm.oreE - pe.oreE), oreNE:Math.max(0, T.perm.oreNE - pe.oreNE), altre:T.perm.altre };
+  return { altre:altre, altreTot:altreTot, perm:perm, permTipi:permTipi, exfOra:pe.ore };
+}
 function cedolinoBox(state, dp, y, m){
   const T = tsMese(state, dp, y, m);
   if (!T) return null;
@@ -1481,13 +1504,17 @@ function cedolinoBox(state, dp, y, m){
   const inMeno = Math.min(0, R2(r.rese - r.lav, 3));
   const v2 = function(x){ return R2(x, 3); };   /* ver185: il box mostra tre decimali, quindi tiene i millesimi (7,667 e non 7,670): numeri del TS identici */
   const vv = function(o){ return { gg:o.gg, ore:v2(o.ore), ggE:o.ggE, oreE:v2(o.oreE), oreNE:v2(o.oreNE) }; };
+  /* ver221 (Christian, 02/12/2026: «A»): le giornate EXF e i permessi orari EXF sono lo stesso istituto, quindi stanno
+     in UNA sola voce «EXF» fra le altre assenze retribuite (giorni + ore a ore); i permessi retribuiti restano gli altri tipi.
+     Solo come si raggruppa: nessun numero cambia, i totali sono gli stessi. */
+  const X = exfUnisci(T);
   return {
     monte: T.monte, parziale: T.parziale, fr: T.fr, q: T.q, qF: T.qF,
     ferie: vv(T.ferie),
-    altre: T.altre.map(function(a){ return Object.assign({ cod:a.cod }, vv(a)); }),
-    altreTot: { gg:T.altreTot.gg, ore:v2(T.altreTot.ore), oreE:v2(T.altreTot.oreE), oreNE:v2(T.altreTot.oreNE) },
+    altre: X.altre.map(function(a){ return Object.assign({ cod:a.cod, oreOra:v2(a.oreOra || 0) }, vv(a)); }),
+    altreTot: { gg:X.altreTot.gg, ore:v2(X.altreTot.ore), oreE:v2(X.altreTot.oreE), oreNE:v2(X.altreTot.oreNE) },
     fest: Object.assign(vv(T.fest), { giorni:T.fest.giorni }),
-    perm: { ore:v2(T.perm.ore), oreE:v2(T.perm.oreE), oreNE:v2(T.perm.oreNE), altre:v2(T.perm.altre) },
+    perm: { ore:v2(X.perm.ore), oreE:v2(X.perm.oreE), oreNE:v2(X.perm.oreNE), altre:v2(T.perm.altre) },
     ordC: v2(T.ordC), tratt: v2(T.tratt), trattNR: v2(T.trattNR), trattNL: v2(T.trattNL), sotto: v2(T.sotto), previste: oreRetribuibili(dp, y, m, rec),   /* ver203: trattenute = ASS.ING / ASP 0h + ore non lavorate sotto le ore mensili */
     supp: v2(T.supp), risultato: (T.supp > 0.0005) ? R2(T.supp,3) : R2(inMeno,3),
     nonGod: { gg:T.nonGod.gg, ore:v2(T.nonGod.ore), giorni:T.nonGod.giorni },
@@ -2588,7 +2615,7 @@ function esportaPDF(state, pairs, opz){
               const body = [
                 ["ORE MENSILI" + (B.parziale ? " (mese parziale)" : ""), h(B.monte), B.parziale ? "contratto in piedi per " + fmt2(B.fr*100) + "% del mese" : "le ore fisse della mensilizzazione"],
                 ["   di cui ferie", h(B.ferie.ore), B.ferie.gg + " gg × " + fmt3(B.q) + " h"],
-                ["   di cui altre assenze retribuite", h(B.altreTot.ore), B.altre.length ? B.altre.map(function(a){ return a.cod + " " + a.gg + " gg = " + fmt2(a.ore) + " h"; }).join(" · ") : "nessuna"],
+                ["   di cui altre assenze retribuite", h(B.altreTot.ore), B.altre.length ? B.altre.map(function(a){ return a.cod + " " + exfQuanto(a) + " = " + fmt2(a.ore) + " h"; }).join(" · ") : "nessuna"],
                 ["   di cui festività godute", h(B.fest.ore), B.fest.gg ? B.fest.gg + " gg × " + fmt3(B.qF) + " h (" + gl(B.fest.giorni) + ")" : "nessuna"],
                 ["   di cui permessi retribuiti", h(B.perm.ore), B.perm.ore > 0.004 ? "" : "nessuno"],
                 ["   di cui ore lavorate ordinarie", h(B.ordC), "ore mensili meno le assenze pagate" + (B.tratt > 0.004 ? " e le ore da trattenere" : "")]
@@ -3232,8 +3259,15 @@ function esportaPDFPaghe(state, pairs){
       sch.push(["   di cui ore lavorate ordinarie", ft(TS.ordC), TS.supp > 0.004 ? "fino alle ore dovute (le altre sono supplementari, qui sotto)" : ""]);
       sch.push(["   di cui ferie", ft(TS.ferie.ore), TS.ferie.gg ? TS.ferie.gg + " gg" : ""]);
       sch.push(["   di cui festività godute", ft(TS.fest.ore), TS.fest.gg ? TS.fest.gg + " gg (" + TS.fest.giorni.join(", ") + ")" : ""]);
-      TS.altre.forEach(function(a){ sch.push(["   di cui " + codP(a.cod), ft(a.ore), a.gg + " gg"]); });
-      if (TS.perm.ore > 0.004) sch.push(["   di cui permessi retribuiti", ft(TS.perm.ore), TS.permTipi.map(function(v){ return v.cod; }).join(", ")]);
+      /* ver221 (Christian, 02/12/2026: «A»): giornate EXF e permessi orari EXF in UNA riga «di cui EXF (N gg + X h a ore)»;
+         «di cui permessi retribuiti» resta per gli altri tipi. Nessun numero cambia. */
+      const XS = exfUnisci(TS);
+      const exfEtic = function(a){
+        if (a.cod !== "EXF" || !(a.oreOra > 0.0005)) return codP(a.cod);
+        return "EXF (" + (a.gg ? a.gg + " gg + " : "") + pdfHMparole(R2(a.oreOra, 3)) + " a ore)";
+      };
+      XS.altre.forEach(function(a){ sch.push(["   di cui " + exfEtic(a), ft(a.ore), a.gg + " gg"]); });
+      if (XS.perm.ore > 0.004) sch.push(["   di cui permessi retribuiti", ft(XS.perm.ore), XS.permTipi.map(function(v){ return v.cod; }).join(", ")]);
       if (TS.trattNR > 0.004) sch.push(["   di cui da TRATTENERE: ASS.ING / ASP 0h / SCIOP", ft(TS.trattNR), TS.nonRetr.map(function(z){ return z.cod + " " + z.gg + " gg"; }).join(" · ")]);
       if (TS.trattNL > 0.004) sch.push(["   di cui da TRATTENERE: ore non lavorate", ft(TS.trattNL), "mancano alle ore dovute"]);
       sch.push(["ORE SUPPLEMENTARI, straordinarie/extra", ft(TS.supp), TS.supp > 0.004 ? "da pagare in più: ore oltre le ore dovute" : "nessuna"]);
@@ -3243,8 +3277,8 @@ function esportaPDFPaghe(state, pairs){
          scarto delle ore mensili (le ore non lavorate trattenute, se ci sono, altrimenti le ore lavorate) */
       (function(){ const idx = []; sch.forEach(function(r, i){ if (/^ {3}di cui/.test(r[0])) idx.push(i); });
         const val = { }; const v2 = function(x){ return Math.round(R2(x, 3) * 100) / 100; };
-        const raw = [TS.ordC, TS.ferie.ore, TS.fest.ore].concat(TS.altre.map(function(a){ return a.ore; }))
-          .concat(TS.perm.ore > 0.004 ? [TS.perm.ore] : []).concat(TS.trattNR > 0.004 ? [TS.trattNR] : []).concat(TS.trattNL > 0.004 ? [TS.trattNL] : []);
+        const raw = [TS.ordC, TS.ferie.ore, TS.fest.ore].concat(XS.altre.map(function(a){ return a.ore; }))
+          .concat(XS.perm.ore > 0.004 ? [XS.perm.ore] : []).concat(TS.trattNR > 0.004 ? [TS.trattNR] : []).concat(TS.trattNL > 0.004 ? [TS.trattNL] : []);
         if (raw.length !== idx.length) return;
         const r2 = raw.map(v2); const diff = Math.round((v2(TS.monte) - r2.reduce(function(a, b){ return a + b; }, 0)) * 100) / 100;
         if (Math.abs(diff) > 0 && Math.abs(diff) <= 0.05){ const k = (TS.trattNL > 0.004) ? r2.length - 1 : 0; r2[k] = Math.round((r2[k] + diff) * 100) / 100; }
@@ -4133,7 +4167,7 @@ function EmployeeCard(props){
             <table className="ced-tab"><tbody>
               <tr className="top"><td className="l">ORE MENSILI{B.parziale ? " (mese parziale)" : ""}</td><td className="n">{h(B.monte)}</td><td className="d">{B.parziale ? "contratto in piedi per " + fmt2(B.fr*100) + "% del mese" : "le ore fisse della mensilizzazione"}</td></tr>
               <tr className="sub"><td className="l">di cui ferie</td><td className="n">{h(B.ferie.ore)}</td><td className="d">{B.ferie.gg} gg × {fmt3(B.q)} h — {ene(B.ferie.oreE, B.ferie.oreNE)}</td></tr>
-              <tr className="sub"><td className="l">di cui altre assenze retribuite</td><td className="n">{h(B.altreTot.ore)}</td><td className="d">{B.altre.length ? B.altre.map(function(a){ return a.cod + " " + a.gg + " gg (erosive " + fmtH(a.oreE) + " · non erosive " + fmtH(a.oreNE) + ")"; }).join(" · ") : "nessuna"}{B.altre.length > 1 ? " — in tutto " + ene(B.altreTot.oreE, B.altreTot.oreNE) : ""}</td></tr>
+              <tr className="sub"><td className="l">di cui altre assenze retribuite</td><td className="n">{h(B.altreTot.ore)}</td><td className="d">{B.altre.length ? B.altre.map(function(a){ return a.cod + " " + exfQuanto(a) + " (erosive " + fmtH(a.oreE) + " · non erosive " + fmtH(a.oreNE) + ")"; }).join(" · ") : "nessuna"}{B.altre.length > 1 ? " — in tutto " + ene(B.altreTot.oreE, B.altreTot.oreNE) : ""}</td></tr>
               <tr className="sub"><td className="l">di cui festività godute</td><td className="n">{h(B.fest.ore)}</td><td className="d">{B.fest.gg ? B.fest.gg + " gg × " + fmt3(B.qF) + " h (" + gl(B.fest.giorni) + ") — " + ene(B.fest.oreE, B.fest.oreNE) : "nessuna"}</td></tr>
               <tr className="sub"><td className="l">di cui permessi retribuiti</td><td className="n">{h(B.perm.ore)}</td><td className="d">{B.perm.ore > 0.004 ? ene(B.perm.oreE, B.perm.oreNE) : "nessuno"}</td></tr>
               <tr className="sub"><td className="l">di cui ore lavorate ordinarie</td><td className="n">{h(B.ordC)}</td><td className="d">ore mensili meno le assenze pagate{B.tratt > 0.004 ? " e le ore da trattenere" : ""}</td></tr>
