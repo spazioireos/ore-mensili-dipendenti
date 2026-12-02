@@ -607,7 +607,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver215";
+const APP_VER = "ver216";
 const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -3127,6 +3127,7 @@ function esportaPDFPaghe(state, pairs){
          con distPassi, così OGNI cella è un valore ammesso e ogni colonna somma esatta alla sua voce. */
       const TS = tsMese(state, dp, anno, m);
       if (!TS) return;
+      const codP = function(c){ return c === "MAL 0h" ? "MAL 0h (non pagare)" : c; };   /* ver216 */
       const r = TS.riga;
       const q = quotaGiorno(dp, anno, m);
       const gs = Math.max(1, Math.round(ggSettPersona(dp)));
@@ -3191,7 +3192,7 @@ function esportaPDFPaghe(state, pairs){
       rows.forEach(function(x, i){ x.nrH = nDist[i]; });
       const vuoto = "";
       const body = rows.map(function(x){
-        const retT = x.ret.map(function(a, j){ return a + " " + fh(x.retH[j] || 0); }).join(" · ");
+        const retT = x.ret.map(function(a, j){ return codP(a) + " " + fh(x.retH[j] || 0); }).join(" · ");
         const nrT = x.nr ? (x.nr + " " + fh(x.nrH)) : vuoto;
         return [ x.label + (x.nota ? "  " + x.nota : ""), x.o > 0.004 ? fh(x.o) : vuoto, x.s > 0.004 ? fh(x.s) : vuoto, retT, nrT ];
       });
@@ -3202,17 +3203,19 @@ function esportaPDFPaghe(state, pairs){
          mese; niente legende, niente riquadro «DA INSERIRE A CEDOLINO», niente segni † e *. I numeri non cambiano. */
       /* ver194 (Christian, 20/11/2026: «Per intero ovunque»): con le ore scritte anche a parole UNA persona per pagina,
          colonne larghe e carattere più grande. Il resto (intestazione, colonne, numeri) è quello della ver188. */
-      const magg = (oreSettAt(dp, anno, m) >= 38) ? "15% sul minimo" : "27%";
+      /* ver216 (Christian, 02/12/2026): nel report paghe «di cui ore lavorate» → «di cui ore lavorate ordinarie», «maggiorate del 27%»
+         → «straordinarie/extra», «Assenze retribuite» → «Assenze giustificate», «MAL 0h» → «MAL 0h (non pagare)», AN in grassetto
+         dentro una pastiglia grigiolina. Nessun numero cambia. */
       const sch = [];
       sch.push(["ORE DOVUTE (ore mensili del contratto)", ft(TS.monte), TS.parziale ? "mese parziale: contratto in piedi per " + fmt2(TS.fr*100) + "% del mese" : "lo stipendio fisso del mese"]);
-      sch.push(["   di cui ore lavorate", ft(TS.ordC), TS.supp > 0.004 ? "fino alle ore dovute (le altre sono supplementari, qui sotto)" : ""]);
+      sch.push(["   di cui ore lavorate ordinarie", ft(TS.ordC), TS.supp > 0.004 ? "fino alle ore dovute (le altre sono supplementari, qui sotto)" : ""]);
       sch.push(["   di cui ferie", ft(TS.ferie.ore), TS.ferie.gg ? TS.ferie.gg + " gg" : ""]);
       sch.push(["   di cui festività godute", ft(TS.fest.ore), TS.fest.gg ? TS.fest.gg + " gg (" + TS.fest.giorni.join(", ") + ")" : ""]);
-      TS.altre.forEach(function(a){ sch.push(["   di cui " + a.cod, ft(a.ore), a.gg + " gg"]); });
+      TS.altre.forEach(function(a){ sch.push(["   di cui " + codP(a.cod), ft(a.ore), a.gg + " gg"]); });
       if (TS.perm.ore > 0.004) sch.push(["   di cui permessi retribuiti", ft(TS.perm.ore), TS.permTipi.map(function(v){ return v.cod; }).join(", ")]);
       if (TS.trattNR > 0.004) sch.push(["   di cui da TRATTENERE: ASS.ING / ASP 0h / SCIOP", ft(TS.trattNR), TS.nonRetr.map(function(z){ return z.cod + " " + z.gg + " gg"; }).join(" · ")]);
       if (TS.trattNL > 0.004) sch.push(["   di cui da TRATTENERE: ore non lavorate", ft(TS.trattNL), "mancano alle ore dovute"]);
-      sch.push(["ORE SUPPLEMENTARI, maggiorate del " + magg, ft(TS.supp), TS.supp > 0.004 ? "da pagare in più: ore oltre le ore dovute" : "nessuna"]);
+      sch.push(["ORE SUPPLEMENTARI, straordinarie/extra", ft(TS.supp), TS.supp > 0.004 ? "da pagare in più: ore oltre le ore dovute" : "nessuna"]);
       /* ver209 (Christian, 23/11/2026: «Nel report paghe, in legenda, togli le note e togli l'ultima riga sulle festività»):
          tolta la riga «FESTIVITÀ NON GODUTE, a parte» e, più sotto, la colonna «Note» dello schema. Nessun numero cambia. */
       /* i «di cui» devono sommare ESATTI alle ore dovute anche al centesimo: il centesimo che resta va sulla riga che assorbe lo
@@ -3242,7 +3245,7 @@ function esportaPDFPaghe(state, pairs){
       const colS = function(W){ return (W < 200) ? [94.5, 44] : [206, 75]; };   /* ver209: due colonne, senza «Note» */
       const optT = function(fs, pad, x, W){ const c = colT(W); return {
         startY: Y_T,
-        head: [["Giorno", "Ordinarie", "Supplementari", "Assenze retribuite", "Non retribuite (ASS.ING / ASP 0h / SCIOP)"]],
+        head: [["Giorno", "Ordinarie", "Supplementari", "Assenze giustificate", "Non retribuite (ASS.ING / ASP 0h / SCIOP)"]],
         body: body,
         foot: [["TOTALE", ft(tO), ft(tS), ft(tR), ft(tN)]],
         styles:{ fontSize:fs, cellPadding:pad, valign:"middle", lineColor:[214,214,214], lineWidth:0.1, overflow:"linebreak" },
@@ -3252,8 +3255,23 @@ function esportaPDFPaghe(state, pairs){
         tableWidth: W,
         margin:{ left:x, right: 297 - x - W, top: Y_T, bottom: 6 },
         pageBreak: "avoid",
+        didDrawCell: function(data){
+          /* ver216: «AN» in grassetto dentro una pastiglia grigiolina, subito dopo il giorno */
+          if (data.section !== "body" || data.column.index !== 0 || !doc.roundedRect) return;
+          const x = rows[data.row.index]; if (!x || x.nota !== "AN") return;
+          const fsz = data.cell.styles.fontSize, k = 0.3528;
+          doc.setFont(undefined, "normal"); doc.setFontSize(fsz);
+          const xL = data.cell.x + data.cell.padding("left") + doc.getTextWidth(x.label) + 1.2;
+          doc.setFont(undefined, "bold");
+          const wT = doc.getTextWidth("AN"), hP = fsz * k * 1.15, wP = wT + 2.2, yC = data.cell.y + data.cell.height / 2;
+          doc.setFillColor(226,228,232); doc.setDrawColor(190,194,200); doc.setLineWidth(0.15);
+          doc.roundedRect(xL, yC - hP / 2, wP, hP, hP / 2, hP / 2, "FD");
+          doc.setTextColor(31,41,55); doc.text("AN", xL + 1.1, yC, { baseline:"middle" });
+          doc.setFont(undefined, "normal");
+        },
         didParseCell: function(data){
           if (data.section === "body" && rosse.indexOf(data.row.index) !== -1) data.cell.styles.fillColor = [252,238,238];
+          if (data.section === "body" && data.column.index === 0 && rows[data.row.index] && rows[data.row.index].nota === "AN" && doc.roundedRect) data.cell.text = [rows[data.row.index].label];
           if (data.section === "body" && data.column.index === 2 && String(data.cell.raw || "") !== "") data.cell.styles.textColor = [176,42,42];
           if (data.section === "body" && data.column.index === 4 && String(data.cell.raw || "") !== "") data.cell.styles.textColor = [154,52,18];
         }
