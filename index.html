@@ -224,6 +224,9 @@
   .badge { border-radius:20px; padding:3px 12px; font-size:12px; font-weight:800; }
   .badge.ok { background:#dcfce7; color:#166534; }
   .badge.ko { background:#fef3c7; color:#b45309; }
+  .badge.nonTorna { background:#fee2e2; color:#991b1b; border:2px solid #dc2626; font-size:14px; }   /* ver213: ore dichiarate che non tornano, in rosso */
+  .badge.nonTorna b { font-size:16px; font-weight:900; }
+  .dich-grp { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; max-width:100%; }
   .sost-box { margin:4px 14px 10px; background:#fafafa; border:1px dashed #cbd5e1; border-radius:8px; padding:8px 10px; }
   .sost-head { font-size:11px; font-weight:800; color:#64748b; margin-bottom:6px; }
   .sost-row { display:flex; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap; }
@@ -558,8 +561,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver212";
-const APP_DATA = "01dic26";
+const APP_VER = "ver213";
+const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -3868,10 +3871,8 @@ function EmployeeCard(props){
                 : <span>Qui il cedolino paga le ore fatte (non è un mese a busta mensilizzata), quindi H = G.</span>}</div>
             </div>; })()}
         </div>
-        {/* ver197 (20/11/2026, Christian): «aggiungi la capsula "Devi riempire ancora per" e ci scrivi il risultato positivo o
-            negativo dato da ORE CHE DEVONO RISULTARE NEL TOTALE TEORICO MENSILE PER AVERE LE ORE CONTRATTUALI meno quel TOT teorico» */}
-        {(function(){ const dov = oreRetribuibili(dp, y, m, rec); if (!(dov > 0)) return null; const r = R2(dov - totTeor, 3);
-          return <span className={"foot-ancora" + (r > 0.0005 ? "" : " fatto")} title={"Ore che devono risultare nel totale teorico mensile per avere le ore contrattuali (" + fmt3(dov) + ") meno il TOT teorico (" + fmt3(totTeor) + "). Positivo = ore ancora da riempire; negativo = già oltre."}>Devi riempire ancora per: <b>{(r > 0.0005 ? "+" : "") + fmt3(r)}</b></span>; })()}
+        {/* ver213 (02/12/2026, Christian: «compare l'etichetta "Devi riempire ancora per": eliminala»): tolta la capsula della ver197. */}
+        <span className="dich-grp">{/* ver213: etichetta, casella e verdetto restano insieme */}
         <label>Ore dichiarate (uso interno):</label>
         <input className="dich-in" value={rec.dich || ""} placeholder="—" disabled={mLocked}
           onFocus={selTuttoFocus} onMouseDown={selTuttoMouseDown} onMouseUp={selTuttoMouseUp}
@@ -3881,10 +3882,13 @@ function EmployeeCard(props){
           if (s === "") return null;
           const dn = parseFloat(s.replace(",", "."));
           if (isNaN(dn)) return <span className="badge ko">valore non valido</span>;
-          const diff = Math.round((tot - dn) * 100) / 100;
+          const diff = R2(tot - dn, 3);
           if (Math.abs(diff) <= 0.01) return <span className="badge ok">✓ torna</span>;
-          return <span className="badge ko">Δ {(diff>0?"+":"")}{fmtH(diff)} {diff<0?"(mancano ore)":"(ore in più)"}</span>;
+          /* ver213 (02/12/2026, Christian: «vorrei anche che tu mi dicessi se non tornano, evidenziandolo in rosso ed indicandomi quanto manca»):
+             in rosso, con le ore che mancano (o che sono in più) nel Tabellone rispetto alle dichiarate. Dicitura nuova, scritta da Claude. */
+          return <span className="badge nonTorna" title={"Ore dichiarate " + fmtH(dn) + " · ore inserite nel Tabellone (E) " + fmtH(tot)}>✗ non torna: {diff < 0 ? <span>mancano <b>{fmtH(-diff)} h</b> nel Tabellone</span> : <span>nel Tabellone ci sono <b>{fmtH(diff)} h</b> in più</span>}</span>;
         })()}
+        </span>
         {/* ver152 (11/11/2026, richiesta di Christian: «devo vedere per ognuno sul tabellone ore
              ordinarie effettivamente rese, ore di assenza retribuita (suddivise per voce), ore di
              assenza non retribuita, riposi domenicali, supplementari»).
