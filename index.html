@@ -272,6 +272,12 @@
   .e-riga { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; }
   .foot-line .dich-grp label { font-size:15px !important; color:#1f4e82; font-weight:800; }   /* ver213: ben visibile accanto a E (vince sul minimo dei 12,5px, che qui alza) */
   .badge.torna { background:#dcfce7; color:#14532d; border:2px solid #15803d; font-size:14px; }   /* ver213: «torna» grande come «non torna» */
+  .cong-pill { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:4px 12px; font-size:14px; font-weight:800; white-space:nowrap; border:2px solid; }   /* ver218 */
+  .cong-pill b { font-size:16px; font-weight:900; }
+  .cong-pill.credito { background:#fde8e8; border-color:#f19999; color:#7f1d1d; }   /* rosso tenue: a credito del lavoratore */
+  .cong-pill.debito { background:#5b2a6b; border-color:#3f1a4c; color:#ffffff; }    /* viola morello: a debito del lavoratore */
+  .cong-pill.nessuno { background:#e5e7eb; border-color:#9ca3af; color:#374151; }   /* grigio: nessun conguaglio */
+  @media (min-width:1260px){ .e-riga, .dich-grp { flex-wrap:nowrap; } .e-riga .foot-tot, .dich-grp .badge { white-space:nowrap; } }   /* ver218: tutto sulla stessa riga dove c'è posto; sotto va a capo per restare visibile */
   .dich-grp .dich-in { width:104px; font-size:19px; font-weight:900; padding:5px 6px; }   /* ver213 (Christian: «aumenta i pt del font della cella con le ore dichiarate») */
   .sost-box { margin:4px 14px 10px; background:#fafafa; border:1px dashed #cbd5e1; border-radius:8px; padding:8px 10px; }
   .sost-head { font-size:11px; font-weight:800; color:#64748b; margin-bottom:6px; }
@@ -607,7 +613,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver217";
+const APP_VER = "ver218";
 const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -3966,15 +3972,28 @@ function EmployeeCard(props){
               onFocus={selTuttoFocus} onMouseDown={selTuttoMouseDown} onMouseUp={selTuttoMouseUp}
               onChange={function(e){ props.onDich(dp.id, e.target.value); }} title="Ore dichiarate dal lavoratore. Se sono diverse dal totale calcolato, la differenza resta nel Conguaglio ore e te la ritrovi nei mesi dopo, finché non la sistemi." />
             {(function(){
+              /* ver218 (02/12/2026, Christian: «Metti tutto sulla stessa linea-riga … Il conguaglio, se c'è, lo metti con sfondo rosso tenue se
+                 positivo per il lavoratore, viola morello se negativo per il lavoratore e grigio se non esiste»). Dicitura scritta da Claude. */
+              const Sg = Math.round((props.saldoPrec || 0) * 100) / 100;
+              if (Math.abs(Sg) <= 0.005) return <span className="cong-pill nessuno" title="Nessun credito né debito di ore dai mesi prima">Conguaglio: nessuno</span>;
+              return Sg > 0
+                ? <span className="cong-pill credito" title="Dai mesi prima il lavoratore ha ore a credito: vanno aggiunte a quelle dichiarate">Conguaglio: <b>+{fmtH(Sg)} h</b> a credito del lavoratore</span>
+                : <span className="cong-pill debito" title="Dai mesi prima il lavoratore ha ore a debito: vanno tolte da quelle dichiarate">Conguaglio: <b>−{fmtH(-Sg)} h</b> a debito del lavoratore</span>;
+            })()}
+            {(function(){
               const s = String(rec.dich === undefined ? "" : rec.dich).trim();
               if (s === "") return null;
               const dn = parseFloat(s.replace(",", "."));
               if (isNaN(dn)) return <span className="badge ko">valore non valido</span>;
-              const diff = R2(tot - dn, 3);
-              if (Math.abs(diff) <= 0.01) return <span className="badge torna">✓ torna</span>;
+              /* ver218 (02/12/2026, Christian: «se l'operatore ha un credito o un debito dal mese precedente … questo tuo conto che mi dice
+                 torna o non torna non va bene»): si confronta con lo stesso «Da pagare» del Conguaglio ore = conguaglio del mese prima + dichiarate. */
+              const Sg = Math.round((props.saldoPrec || 0) * 100) / 100;
+              const daPagB = R2(Sg + dn, 3);
+              const diff = R2(tot - daPagB, 3);
+              if (Math.abs(diff) <= 0.01) return <span className="badge torna" title={"Ore inserite nel Tabellone (E) " + fmtH(tot) + " = dichiarate " + fmtH(dn) + (Math.abs(Sg) > 0.005 ? " " + (Sg > 0 ? "+ " : "− ") + fmtH(Math.abs(Sg)) + " di conguaglio del mese prima" : "")}>✓ torna</span>;
               /* ver213 (02/12/2026, Christian: «vorrei anche che tu mi dicessi se non tornano, evidenziandolo in rosso ed indicandomi quanto manca»):
                  in rosso, con le ore che mancano (o che sono in più) nel Tabellone rispetto alle dichiarate. Dicitura nuova, scritta da Claude. */
-              return <span className="badge nonTorna" title={"Ore dichiarate " + fmtH(dn) + " · ore inserite nel Tabellone (E) " + fmtH(tot)}>✗ non torna: {diff < 0 ? <span>mancano <b>{fmtH(-diff)} h</b> nel Tabellone</span> : <span>nel Tabellone ci sono <b>{fmtH(diff)} h</b> in più</span>}</span>;
+              return <span className="badge nonTorna" title={"Da pagare " + fmtH(daPagB) + " (dichiarate " + fmtH(dn) + (Math.abs(Sg) > 0.005 ? (Sg > 0 ? " + " : " − ") + fmtH(Math.abs(Sg)) + " di conguaglio del mese prima" : "") + ") · ore inserite nel Tabellone (E) " + fmtH(tot)}>✗ non torna: {diff < 0 ? <span>mancano <b>{fmtH(-diff)} h</b> nel Tabellone</span> : <span>nel Tabellone ci sono <b>{fmtH(diff)} h</b> in più</span>}</span>;
             })()}
             </span>
           </div>
