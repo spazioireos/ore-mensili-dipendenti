@@ -57,7 +57,10 @@ const schema=(t)=>{ const o={}; t.split('\n').forEach(r=>{ const m=/^\s*((?:ORE 
     const ore=(t,senzaFest)=>t.split('\f').map(h=>{ const i=h.indexOf('ORE DOVUTE (ore mensili'); if(i<0) return null; let z=h.slice(i);
       if(senzaFest){ const j=z.search(/FESTIVIT. NON GODUTE/); if(j>=0) z=z.slice(0,j); }
       return [...z.matchAll(/(\d+,\d{2}) \(/g)].map(x=>x[1]).join(' '); }).filter(x=>x!==null);
-    const oa=ore(ta,true), ob=ore(tb,false);
+    /* ver221 (02/12/2026): giornate EXF e permessi orari EXF stanno in una sola riga «di cui EXF», quindi l'ORDINE delle righe
+       dello schema può cambiare: si confrontano i numeri di ogni schema ordinati (stessi numeri, stesse quantità). Attesa aggiornata, non aggirata. */
+    const ord=v=>v.map(x=>x.split(' ').sort().join(' '));
+    const oa=ord(ore(ta,true)), ob=ord(ore(tb,false));
     T('S06 '+mese+': lo schema di ogni persona ha le stesse ore della ver208, tolte le festività non godute', oa.length>0 && JSON.stringify(oa)===JSON.stringify(ob), oa.length+' schemi');
     T('S07 '+mese+': ORE DOVUTE e ORE SUPPLEMENTARI ci sono ancora', /ORE DOVUTE/.test(tb) && /ORE SUPPLEMENTARI/.test(tb));
     T('S08 '+mese+': pagine non aumentate ('+A.pagine+' → '+B.pagine+')', B.pagine<=A.pagine);

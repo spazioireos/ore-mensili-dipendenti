@@ -40,7 +40,11 @@ const numeri=t=>[...t.matchAll(/(\d+,\d{2}) \(/g)].map(x=>x[1]).join(' ');
   /* le righe vanno a capo diversamente («MAL 0h (non pagare) …» è più lungo): si confrontano i numeri di ogni mezza pagina, ordinati */
   const PM=require('./paghe-meta.cjs'); const per=f=>PM.testoPaghe(f).txt.split('\f').map(t=>[...t.matchAll(/(\d+,\d{2})/g)].map(x=>x[1]).sort().join(' '));
   const na=per(R.v215.out), nb=per(R.v216.out);
-  T('V09 tutti i numeri identici alla ver215, persona per persona', JSON.stringify(na)===JSON.stringify(nb) && na.filter(x=>x).length===2 && na[0].length>20, na.map(x=>x.split(' ').length).join(' + ')+' numeri');
+  /* ver217 (02/12/2026): nelle celle MAL 0h non si scrivono più le ore («MAL 0h (non pagare)» senza numero). Quindi rispetto alla ver215
+     mancano ESATTAMENTE i numeri di quelle tre celle (giorni 5, 6, 7) e nessun numero è in più o cambiato. Attesa aggiornata, non aggirata. */
+  const togli=(A,B)=>{ const r=A.split(' ').filter(x=>x); for(const x of B.split(' ').filter(x=>x)){ const i=r.indexOf(x); if(i<0) return null; r.splice(i,1); } return r; };
+  const dif=na.map((x,i)=>togli(x,nb[i]||''));
+  T('V09 numeri identici alla ver215 persona per persona, tolti solo i 3 numeri delle celle MAL 0h (ver217)', na.filter(x=>x).length===2 && na[0].length>20 && dif.every(d=>d!==null) && dif.map(d=>d.length).reduce((s,n)=>s+n,0)===3 && dif.filter(d=>d.length).length===1, na.map(x=>x.split(' ').length).join(' + ')+' numeri; mancano '+dif.map(d=>d?d.join('/')||'—':'ERR').join(' | '));
   const pa=+(/^Pages:\s+(\d+)/m.exec(sh('pdfinfo '+JSON.stringify(R.v215.out)))||[0,0])[1], pb=+(/^Pages:\s+(\d+)/m.exec(sh('pdfinfo '+JSON.stringify(R.v216.out)))||[0,0])[1];
   T('V10 stesse pagine ('+pa+' → '+pb+')', pa===pb);
   /* la pastiglia: nel disegno del PDF ci sono rettangoli arrotondati grigi solo nella ver216 */
