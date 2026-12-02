@@ -21,7 +21,7 @@ async function leggi(br,dir,S,anno,mese,w){ const ctx=await br.newContext({viewp
     return { C:pc?(pc.innerText.match(/([\d.,]+)\s*$/)||[])[1]:null, Ctit:pc?pc.title:'', ris:(c.innerText.match(/Risultato del mese: ([+\-−]?[\d.,]+) h/)||[])[1],
       anc:t('.foot-ancora'), cosaE:t('.cosa-e'), base:(c.innerText.match(/Base = [^\n]*/)||[''])[0], chip:[...c.querySelectorAll('.cong-chip')].map(x=>x.innerText.replace(/\s+/g,' ')).filter(x=>/a cedolino/.test(x)).join(' | '),
       rossi:c.querySelectorAll('.cell-in.ignota').length, numerini:c.querySelectorAll('.teor-abs').length, ced12:(c.querySelector('.ced-box')||{}).innerText||'',
-      H:h?(h.querySelector('.foot-fin-r b')||{}).innerText:null, Htxt:h?h.innerText.replace(/\s+/g,' '):'', G:t('.foot-teor:not(.foot-noner) > b'), tetto:(c.innerText.match(/Già usate[^\d]*([\d.,]+)/)||[])[1], box:t('.ced-box'), ced:JSON.stringify(ced), pw:document.documentElement.scrollWidth }; });
+      H:h?(h.querySelector('.foot-fin-r b')||{}).innerText:null, Htxt:h?h.innerText.replace(/\s+/g,' '):'', G:t('.foot-teor:not(.foot-noner):not(.foot-f1) > b'), tetto:(c.innerText.match(/Già usate[^\d]*([\d.,]+)/)||[])[1], box:t('.ced-box'), ced:JSON.stringify(ced), pw:document.documentElement.scrollWidth }; });
   r.err=E.length; r.errs=E; await ctx.close(); return r; }
 (async()=>{ const br=await chromium.launch({args:['--no-sandbox']});
   let j=0; const A=seme(2026,10,lunSab(2026,10,d=>(j++===0)?'MAL':'3,25'),{oreLav:'85'});      // ottobre 27 gg, 84,5 rese + 1 MAL

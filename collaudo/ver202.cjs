@@ -15,9 +15,9 @@ async function leggi(br,dir,S,anno,mese,w){ const ctx=await br.newContext({viewp
   await pg.locator('.tabs .tab').nth(tabs.findIndex(t=>t.trim().toUpperCase().startsWith(L))).click(); await pg.waitForTimeout(1000);
   const r=await pg.evaluate(()=>{ const c=document.querySelector('.emp-card'); const q=s=>c.querySelector(s); const t=s=>(q(s)||{}).innerText||'';
     const h=q('.foot-fin'); const cs=h?getComputedStyle(h):null;
-    return { G:(t('.foot-teor:not(.foot-noner) > b')), H:h?(h.querySelector('.foot-fin-r b')||{}).innerText:null, Htxt:h?h.innerText.replace(/\s+/g,' '):'', tetto:(c.innerText.match(/Già usate[^\d]*([\d.,]+)/)||[])[1],
+    return { G:(t('.foot-teor:not(.foot-noner):not(.foot-f1) > b')), H:h?(h.querySelector('.foot-fin-r b')||{}).innerText:null, Htxt:h?h.innerText.replace(/\s+/g,' '):'', tetto:(c.innerText.match(/Già usate[^\d]*([\d.,]+)/)||[])[1],
       rend:t('.ced-rend'), bg:cs?cs.backgroundColor+' '+cs.borderTopColor:'', minFs:h?Math.min(...[...h.querySelectorAll('*')].map(x=>parseFloat(getComputedStyle(x).fontSize))):0,
-      ordine:[...c.querySelectorAll('.tot-righe > *')].map(x=>x.innerText.trim().slice(0,2)).join(''), pw:document.documentElement.scrollWidth, sotto:h?(h.getBoundingClientRect().top>q('.foot-teor:not(.foot-noner)').getBoundingClientRect().top):false }; });
+      ordine:[...c.querySelectorAll('.tot-righe > *')].map(x=>x.innerText.trim().slice(0,2)).join(''), pw:document.documentElement.scrollWidth, sotto:h?(h.getBoundingClientRect().top>q('.foot-teor:not(.foot-noner):not(.foot-f1)').getBoundingClientRect().top):false }; });
   r.err=E.length; await ctx.close(); return r; }
 (async()=>{ const br=await chromium.launch({args:['--no-sandbox']});
   let k=0; const A=seme(2027,1,lunSab(2027,1,d=>(d===1||d===6)?null:((k++<22)?'3,5':'2,75')),{6:false});

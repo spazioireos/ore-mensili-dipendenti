@@ -1,5 +1,6 @@
 /* Collaudo ver214 (02/12/2026, dati INVENTATI): nome del dipendente molto più grande col mese subito sotto (il mese a destra
-   tolto); riquadro «COSA DEVE RISULTARE IN E» più piccolo e più tenue. Confronto con la ver213 congelata.
+   tolto); riquadro «COSA DEVE RISULTARE IN E» più piccolo e più tenue; totali in fondo E · F · F1 Senza ER · F2 · G (ex H);
+   la riga di spunta si chiama «Senza ER». Confronto con la ver213 congelata.
    Prima: python3 collaudo/rigenera.py ver213. Poi: NODE_PATH=/opt/node-tools/node_modules node collaudo/ver214.cjs */
 const K=require('./a00-comune.cjs'); const R=K.contatore('ver214'); const T=R.T;
 const OUT=__dirname+'/out';
@@ -27,4 +28,33 @@ async function misura(pg,nome){ return K.carta(pg,nome).evaluate(c=>{ const h=c.
     const m=await misura(pg,'ALFA PROVA'); await K.carta(pg,'ALFA PROVA').locator('.emp-head').screenshot({path:OUT+'/v214-390.png'});
     const sw=await pg.evaluate(()=>document.documentElement.scrollWidth);
     T('T01 390px: nome 25px col mese sotto, niente scorrimento laterale, 0 errori', m.nfs==='25px' && m.mT>=m.nB-2 && sw<=390 && E.length===0, m.nfs+' '+sw+' '+E.join(' | ')); await ctx.close(); }
+
+  // ---- totali E F F1 F2 G e riga «Senza ER»: confronto con la ver213 (stessa scheda, stesso clic sulla MAL del 6 ottobre)
+  const num=(t,re)=>{ const x=g(t,re); return x==null?NaN:parseFloat(x.replace(/\./g,'').replace(',','.')); };
+  let v13;
+  { const {ctx,pg}=await K.apri(br,{w:1280,h:900,ver:'ver213'}); await K.annoA(pg,2026); await K.vai(pg,'Ott');
+    const t=await testoCarta(pg,'ALFA PROVA'); v13={E:num(t,/E\) Tot ore inserite a mano: ([\d.,]+)/),F:num(t,/F\) Tot teorico con NON ER: ([\d.,]+)/),G:num(t,/G\) Tot teorico con ER: ([\d.,]+)/),H:num(t,/H\) Ore che paga il finanziatore \(cedolino \+ erosive\): ([\d.,]+)/)};
+    await K.carta(pg,'ALFA PROVA').locator('tr.ero-row td').nth(5).locator('input').check(); await pg.waitForTimeout(300);
+    const t2=await testoCarta(pg,'ALFA PROVA'); v13.G2=num(t2,/G\) Tot teorico con ER: ([\d.,]+)/); v13.H2=num(t2,/H\) Ore che paga il finanziatore \(cedolino \+ erosive\): ([\d.,]+)/); await ctx.close(); }
+  { const {ctx,pg,E}=await K.apri(br,{w:1280,h:900}); await K.annoA(pg,2026); await K.vai(pg,'Ott');
+    const A=K.carta(pg,'ALFA PROVA');
+    const ord=await A.evaluate(c=>[...c.querySelectorAll('.tot-righe > *')].map(x=>x.innerText.trim().match(/^([A-Z]\d?)\)/)).map(m=>m?m[1]:'?').join(' '));
+    T('L01 in fondo, in ordine: E F F1 F2 G', ord==='E F F1 F2 G', ord);
+    const t=await testoCarta(pg,'ALFA PROVA'); const v={E:num(t,/E\) Tot ore inserite a mano: ([\d.,]+)/),F:num(t,/F\) Totale di tutto ciò che è stato inserito, incluse le assenze retribuite: ([\d.,]+)/),
+      F1:num(t,/F1\) Senza ER: ([\d.,]+)/),F2:num(t,/F2\) Totale con erosioni: ([\d.,]+)/),G:num(t,/G\) Ore che paga il finanziatore \(cedolino \+ erosive\): ([\d.,]+)/)};
+    T('L02 F = il «con NON ER» della ver213, F2 = il «con ER», G = la H', v.E===v13.E && v.F===v13.F && v.F2===v13.G && v.G===v13.H, JSON.stringify(v)+' | '+JSON.stringify(v13));
+    T('L03 F1 Senza ER = E + parti Senza ER (qui nessuna: F1 = E)', Math.abs(v.F1-(v.E+(v.F-v.F2)))<0.0015, JSON.stringify(v));
+    const row=A.locator('tr.ero-row'); const lbl=(await row.locator('td.ero-row-lbl').innerText()).replace(/\s+/g,' ');
+    T('L04 riga «🚫 Senza ER (spunta solo se non erode)», caselle «Senza ER», niente «chiuso»', /Senza ER \(spunta solo se non erode\)/.test(lbl) && /^Senza ER$/.test((await row.locator('td').nth(5).innerText()).trim()) && !/chiuso/i.test(await row.innerText()), lbl);
+    await row.locator('td').nth(5).locator('input').check(); await pg.waitForTimeout(300);
+    const t2=await testoCarta(pg,'ALFA PROVA'); const w={F:num(t2,/F\) Totale di tutto[^:]*: ([\d.,]+)/),F1:num(t2,/F1\) Senza ER: ([\d.,]+)/),F2:num(t2,/F2\) Totale con erosioni: ([\d.,]+)/),G:num(t2,/G\) Ore che paga[^:]*: ([\d.,]+)/)};
+    T('L05 spuntata la MAL del 6: F uguale, F2 e G come G e H della ver213, F1 sale della stessa quota', w.F===v.F && w.F2===v13.G2 && w.G===v13.H2 && Math.abs((w.F1-v.F1)-(v.F2-w.F2))<0.0015 && w.F2<v.F2, JSON.stringify(w)+' | '+JSON.stringify(v13));
+    T('L06 F = F1 + parti che erodono = F2 + parti Senza ER', Math.abs(w.F-(w.F2+(w.F1-v.E)))<0.0015, JSON.stringify(w));
+    const gd=(await A.locator('.ero-guida').innerText()).replace(/\s+/g,' ');
+    T('L07 guida: «Senza ER», «F1) Senza ER», massimale (G), senza «servizio chiuso»', /F1\) Senza ER/.test(gd) && /massimale \(G\)/.test(gd) && !/chiuso/i.test(gd), gd.slice(0,160));
+    await A.screenshot({path:OUT+'/v214-lettere.png'});
+    T('L08 0 errori', E.length===0, E.join(' | ')); await ctx.close(); }
+  { const src=require('fs').readFileSync(__dirname+'/../index.html','utf8');
+    T('L09 Riepiloghi e Query: «Totale (G)» e «riga G»; nessun «Totale (H)»; finestra del permesso «Senza ER: non erode il massimale»',
+      src.includes('>Totale (G)</th>') && !src.includes('Totale (H)') && src.includes('Insieme fanno la riga <b>G</b>') && src.includes('Senza ER: non erode il massimale') && !src.includes('Quel giorno il servizio era chiuso')); }
   await br.close(); R.fine(); })().catch(e=>{ console.error('ERRORE SCRIPT',e); process.exit(1); });

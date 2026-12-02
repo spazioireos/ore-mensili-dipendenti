@@ -19,7 +19,7 @@ const g=(t,re)=>(t.match(re)||[,null])[1];
     T('Y02 ver212: clic sulla linguetta della MAL del 6 → G e H', R.rif.G==='168,667' && R.rif.H==='168,667', JSON.stringify(R.rif)); await ctx.close(); }
   // ---- ver213, computer
   { const {ctx,pg,E}=await K.apri(br,{w:1280,h:900}); await K.annoA(pg,2026); await K.vai(pg,'Ott');
-    T('V00 targhetta', await pg.locator('.app-rev').innerText().then(x=>x.includes('ver213')));
+    T('V00 targhetta', await pg.locator('.app-rev').innerText().then(x=>x.includes('ver21')));
     const t=await testoCarta(pg,'ALFA PROVA');
     T('V01 capsula «Devi riempire ancora per» tolta', !/Devi riempire ancora per/.test(t) && await pg.locator('.foot-ancora').count()===0);
     const A=K.carta(pg,'ALFA PROVA'), B=K.carta(pg,'BETA PROVA'), G=K.carta(pg,'GAMMA PROVA');
@@ -36,18 +36,18 @@ const g=(t,re)=>(t.match(re)||[,null])[1];
     T('V07 casella delle ore dichiarate a 19px, etichetta 15px', pos.fs==='19px' && pos.lfs==='15px', pos.fs+' '+pos.lfs);
     // guida e riga «Servizio chiuso»
     const gt=(await A.locator('.ero-guida').innerText()).replace(/\s+/g,' ');
-    T('V08 guida «Ore che NON erodono il massimale: dove si segnano»', /Ore che NON erodono il massimale: dove si segnano/.test(gt) && /ore lavorate.*erodono sempre/.test(gt) && /Servizio chiuso/.test(gt), gt.slice(0,120));
+    T('V08 guida «Ore che NON erodono il massimale: dove si segnano»', /Ore che NON erodono il massimale: dove si segnano/.test(gt) && /ore lavorate.*erodono sempre/.test(gt) && /Senza ER/.test(gt), gt.slice(0,120));
     const row=A.locator('tr.ero-row'); const caselle=await row.locator('input[type=checkbox]').count();
     T('V09 riga «Servizio chiuso»: caselle solo sotto FERIE 5 e MAL 6, 7', caselle===3 && await row.locator('td').nth(4).locator('input').count()===1 && await row.locator('td').nth(7).locator('input').count()===0, caselle);
     T('V10 numerino non più cliccabile', await A.locator('.teor-abs').first().getAttribute('role')===null);
     await row.locator('td').nth(5).locator('input').check(); await pg.waitForTimeout(300);
-    const t3=await testoCarta(pg,'ALFA PROVA'); const nuovo={G:g(t3,/G\) Tot teorico con ER: ([\d.,]+)/),H:g(t3,/H\) Ore che paga il finanziatore \(cedolino \+ erosive\): ([\d.,]+)/)};
+    const t3=await testoCarta(pg,'ALFA PROVA'); const nuovo={G:g(t3,/(?:G\) Tot teorico con ER|F2\) Totale con erosioni): ([\d.,]+)/),H:g(t3,/[GH]\) Ore che paga il finanziatore \(cedolino \+ erosive\): ([\d.,]+)/)};
     T('V11 spunta della MAL del 6: G e H come col clic della ver212', nuovo.G===R.rif.G && nuovo.H===R.rif.H, JSON.stringify(nuovo));
-    T('V12 il numerino diventa barrato e la casella dice «NON ER»', /no-ero/.test(await A.locator('.teor-abs').nth(1).getAttribute('class')) && /NON ER/.test(await row.locator('td').nth(5).innerText()));
+    T('V12 il numerino diventa barrato e la casella dice «NON ER»', /no-ero/.test(await A.locator('.teor-abs').nth(1).getAttribute('class')) && /Senza ER/.test(await row.locator('td').nth(5).innerText()));
     await pg.locator('.btn-save').click(); await pg.waitForTimeout(700); const st=await K.statoLS(pg);
     T('V13 col 💾 il dato è lo stesso di prima (rec.ero[6] = false)', st.dati['2026-10'].a.ero && st.dati['2026-10'].a.ero['6']===false, JSON.stringify(st.dati['2026-10'].a.ero));
     await row.locator('td').nth(5).locator('input').uncheck(); await pg.waitForTimeout(300);
-    T('V14 spunta tolta: G torna 175,000', g(await testoCarta(pg,'ALFA PROVA'),/G\) Tot teorico con ER: ([\d.,]+)/)==='175,000');
+    T('V14 spunta tolta: G torna 175,000', g(await testoCarta(pg,'ALFA PROVA'),/(?:G\) Tot teorico con ER|F2\) Totale con erosioni): ([\d.,]+)/)==='175,000');
     // linguette
     const tb=await pg.evaluate(()=>{ const a=document.querySelector('.tab.active'); const cs=getComputedStyle(a); return [cs.backgroundColor,cs.fontSize,document.querySelectorAll('.tabs .tab').length]; });
     T('V15 linguette: 14px, mese aperto giallo', tb[0]==='rgb(253, 224, 71)' && tb[1]==='14px' && tb[2]===16, tb.join(' '));
@@ -64,8 +64,8 @@ const g=(t,re)=>(t.match(re)||[,null])[1];
   { const {ctx,pg,E}=await K.apri(br,{w:1280,h:900}); await K.annoA(pg,2025); await K.vai(pg,'Dic');
     const row=K.carta(pg,'ALFA PROVA').locator('tr.ero-row');
     T('F01 dicembre 2025: casella sotto la festività dell\'8', await row.count()===1 && await row.locator('td').nth(7).locator('input').count()===1);
-    const prima=g(await testoCarta(pg,'ALFA PROVA'),/G\) Tot teorico con ER: ([\d.,]+)/); await row.locator('td').nth(7).locator('input').check(); await pg.waitForTimeout(300);
-    const dopo=g(await testoCarta(pg,'ALFA PROVA'),/G\) Tot teorico con ER: ([\d.,]+)/);
+    const prima=g(await testoCarta(pg,'ALFA PROVA'),/(?:G\) Tot teorico con ER|F2\) Totale con erosioni): ([\d.,]+)/); await row.locator('td').nth(7).locator('input').check(); await pg.waitForTimeout(300);
+    const dopo=g(await testoCarta(pg,'ALFA PROVA'),/(?:G\) Tot teorico con ER|F2\) Totale con erosioni): ([\d.,]+)/);
     T('F02 spuntata: G scende della quota della festività (38/6 = 6,333)', Math.abs(n(prima)-n(dopo)-6.333)<0.002, prima+' → '+dopo);
     T('F03 0 errori', E.length===0, E.join(' | ')); await ctx.close(); }
   // ---- telefono

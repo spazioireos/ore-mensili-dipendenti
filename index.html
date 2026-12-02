@@ -135,6 +135,7 @@
   .cosa-e-lbl { font-size:18px; font-weight:900; letter-spacing:.3px; }
   .cosa-e-val { font-size:30px; font-weight:900; line-height:1.05; background:#fff; color:#1f4e82; border-radius:8px; padding:2px 14px; }
   .cosa-e-sp { font-size:13px; font-weight:700; color:#dbeafe; }
+  .foot-teor.foot-f1 { color:#0f766e; }   /* ver214: F1) Senza ER, verde acqua per distinguerlo da F (blu) e F2 */
   /* ver214 (02/12/2026, Christian): «nome molto più grande, subito sotto il mese»; «COSA DEVE RISULTARE IN E» più piccola e più tenue */
   .emp-head .nome-blocco { display:inline-flex; flex-direction:column; line-height:1.05; gap:2px; }
   .emp-head .nome-blocco .nome { font-size:32px; font-weight:900; letter-spacing:.3px; }
@@ -3666,8 +3667,12 @@ function EmployeeCard(props){
   const totTeor = R2(tot + oreErose + permPag + festErose, 3);      /* ver98: dentro anche i permessi retribuiti; ver173: e le festività godute erosive */
   /* ver198 (21/11/2026, Christian: «Lasciamo come era, ma aggiungi un ulteriore riga con anche le ore» NON ER): il totale con TUTTO */
   const totConNonEr = R2(totTeor + nonEr, 3);
+  /* ver214 (02/12/2026, Christian): «F1 che diviene senza erosioni ("Non er" lo chiamiamo Senza ER)» → scelta «Ore a mano + Senza ER»:
+     F1 = ore inserite a mano (E) + le ore Senza ER (assenze retribuite, festività godute e permessi dei giorni spuntati). Solo a video. */
+  const totSenzaEr = R2(tot + nonEr, 3);
   const TEOR_TITLE = "Totale teorico = ore effettive + ore delle giornate di assenza EROSIVE (ferie, malattia e simili non barrate col clic) + ore delle FESTIVITÀ GODUTE erosive (non barrate col clic) + ore di permesso retribuito (i cinque tipi della tendina). Fino a settembre 2026, o per chi non è mensilizzato, è lo stesso numero che consuma il Tetto annuo; per i mensilizzati da ottobre 2026 il Tetto scende invece delle ore pagate a cedolino (vedi il riquadro del Tetto annuo). I permessi con il tipo scritto a mano non sono compresi.";
-  const TEOR_NONER_TITLE = "Totale teorico con NON ER = come il totale con ER, più le ore delle assenze retribuite, delle festività godute e dei permessi retribuiti dei giorni NON ER (non erosivi: spenti col clic, servizio chiuso). Il Tetto annuo non le conta.";
+  const TEOR_NONER_TITLE = "Totale di tutto ciò che è stato inserito = ore inserite a mano (E) + tutte le assenze retribuite, le festività godute e i permessi retribuiti, sia quelli che erodono sia quelli Senza ER. È F1 + le parti che erodono, cioè F2 + le parti Senza ER.";
+  const SENZAER_TITLE = "Senza ER = ore inserite a mano (E) + le ore delle assenze retribuite, delle festività godute e dei permessi retribuiti dei giorni spuntati nella riga «Senza ER» (non erodono il massimale).";
 
   const mLocked = props.mLocked;
   const cellStyle = function(val, festivo, blocked){
@@ -3826,7 +3831,7 @@ function EmployeeCard(props){
                       onClick={function(){ props.onOpenPerm(dp.id, d); }}></button> : null}
                   </div>
                   {perm ? <div className={"perm-lbl" + (eroOn(rec,d) ? "" : " no-ero")} role="button" tabIndex={0}
-                      title={"Permesso orario " + fmtH(perm.ore) + " h (" + perm.tipo + ") — clic per modificare" + (eroOn(rec,d) ? "" : " — giornata NON erosiva: il servizio era chiuso, non consuma il massimale")}
+                      title={"Permesso orario " + fmtH(perm.ore) + " h (" + perm.tipo + ") — clic per modificare" + (eroOn(rec,d) ? "" : " — giornata Senza ER: non consuma il massimale")}
                       onClick={function(){ if(!nonScriv) props.onOpenPerm(dp.id, d); }}
                       onKeyDown={function(e){ if(!nonScriv && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); props.onOpenPerm(dp.id, d); } }}
                       >+{fmtH(perm.ore)} h {perm.tipo}</div> : null}
@@ -3852,8 +3857,8 @@ function EmployeeCard(props){
                        del giorno, ver77/ver172) ma non si clicca più: erosiva / non erosiva si sceglie nella riga «Servizio chiuso» qui sotto. */
                     const ero = eroOn(rec, d);
                     return <div className={"teor-abs" + (ero ? "" : " no-ero")}
-                      title={ero ? ("Giornata EROSIVA: brucia " + fmt3(quotaDay) + " h dal massimale. Se quel giorno il servizio era chiuso, spunta la casella nella riga «Servizio chiuso» qui sotto.")
-                        : ("Giornata NON erosiva (servizio chiuso): non brucia niente. Si cambia nella riga «Servizio chiuso» qui sotto.")}
+                      title={ero ? ("Giornata EROSIVA: brucia " + fmt3(quotaDay) + " h dal massimale. Se non erode, spunta la casella nella riga «Senza ER» qui sotto.")
+                        : ("Giornata Senza ER: non brucia niente. Si cambia nella riga «Senza ER» qui sotto.")}
                       >{fmt3(quotaDay)}</div>;
                   })() : null}
                   {/* ver172 (15/11/2026, Christian: «scrivi sempre le ore in piccolo sotto le assenze retribuite perché
@@ -3868,8 +3873,8 @@ function EmployeeCard(props){
                     ? (function(){
                         const ero = eroOn(rec, d);
                         return <div className={"teor-fest" + (ero ? "" : " no-ero")}
-                          title={ero ? ("Festività goduta EROSIVA: vale " + fmt3(props.festQuota) + " h, concorre alle ore dovute del mese e brucia " + fmt3(props.festQuota) + " h dal Tetto annuo. Se quel giorno il servizio era chiuso, spunta la casella nella riga «Servizio chiuso» qui sotto.")
-                            : ("Festività goduta NON erosiva (servizio chiuso): concorre alle ore dovute del mese ma non brucia niente dal Tetto annuo. Si cambia nella riga «Servizio chiuso» qui sotto.")}
+                          title={ero ? ("Festività goduta EROSIVA: vale " + fmt3(props.festQuota) + " h, concorre alle ore dovute del mese e brucia " + fmt3(props.festQuota) + " h dal Tetto annuo. Se non erode, spunta la casella nella riga «Senza ER» qui sotto.")
+                            : ("Festività goduta Senza ER: concorre alle ore dovute del mese ma non brucia niente dal Tetto annuo. Si cambia nella riga «Senza ER» qui sotto.")}
                           >{fmt3(props.festQuota)}</div>;
                       })()
                     : null}
@@ -3896,12 +3901,12 @@ function EmployeeCard(props){
                 if (!conta(d)) return <td key={"e"+d}></td>;
                 const ero = eroOn(rec, d), blocked = isBlockedDay(dp, y, m, d) || mLocked;
                 return <td key={"e"+d} className={ero ? "" : "chiuso"}>
-                  <label className="ero-chk" title={ero ? "Erode il massimale. Spunta se quel giorno il servizio era CHIUSO: non erode più." : "Servizio chiuso: questo giorno NON erode il massimale. Togli la spunta per farlo erodere."}>
+                  <label className="ero-chk" title={ero ? "Erode il massimale. Spunta solo se questo giorno NON erode: diventa Senza ER." : "Senza ER: questo giorno NON erode il massimale. Togli la spunta per farlo tornare erosivo."}>
                     <input type="checkbox" checked={!ero} disabled={blocked} onChange={function(){ props.onEro(dp.id, d, !ero); }} />
-                    <span>{ero ? "chiuso?" : "NON ER"}</span>
+                    <span>Senza ER</span>
                   </label></td>;
               })}
-              <td className="ero-row-lbl">🚫 Servizio chiuso<br/>(non erode)</td>
+              <td className="ero-row-lbl">🚫 Senza ER<br/>(spunta solo se non erode)</td>
             </tr>;
           })()}
         </tbody></table>
@@ -3912,12 +3917,12 @@ function EmployeeCard(props){
       {(tettiList(dp).length > 0 || (oreErose > 0 || Object.keys(rec.giorni || {}).some(function(k){ const v = String(rec.giorni[k]||"").trim(); return CODE_SET[v] && v !== "--" && v !== "AN" && (copreOre(v) || CODE_SET[v].ero === true); }) || (props.festQuota > 0 && (props.festGG||0) > 0)))
         ? <div className="ero-guida">
             <div className="ero-guida-t">🎯 Ore che NON erodono il massimale: dove si segnano</div>
-            <div>Le <b>ore lavorate</b> scritte nelle caselle <b>erodono sempre</b>. Possono non erodere solo le <b>assenze retribuite</b> (ferie, malattia…), le <b>festività godute</b> e i <b>permessi orari</b> dei giorni in cui <b>il servizio era chiuso</b>.</div>
+            <div>Le <b>ore lavorate</b> scritte nelle caselle <b>erodono sempre</b>. Possono non erodere solo le <b>assenze retribuite</b> (ferie, malattia…), le <b>festività godute</b> e i <b>permessi orari</b>: li segni tu, giorno per giorno, come <b>Senza ER</b>.</div>
             <ol>
               <li>Scrivi l'assenza nella casella del giorno (per esempio <b>FERIE</b>). Le festività godute ci sono già.</li>
-              <li>Nella riga <b>🚫 Servizio chiuso</b>, subito sotto le celle, <b>spunta la casella</b> di quel giorno: diventa <span className="ne">NON ER</span> (non erosiva). Togliendo la spunta torna erosiva.</li>
-              <li>Per un <b>permesso orario</b> vale la stessa casella (oppure, aprendo il permesso, «Quel giorno il servizio era chiuso»).</li>
-              <li>Premi <b>💾 Salva</b>. Le ore non erosive si vedono in <b>F) Tot teorico con NON ER</b> e non scendono dal massimale (H).</li>
+              <li>Nella riga <b>🚫 Senza ER</b>, subito sotto le celle, <b>spunta la casella</b> di quel giorno <b>solo se non erode</b>: diventa <span className="ne">Senza ER</span>. Togliendo la spunta torna erosiva.</li>
+              <li>Per un <b>permesso orario</b> vale la stessa casella (oppure, aprendo il permesso, «Senza ER: non erode il massimale»).</li>
+              <li>Premi <b>💾 Salva</b>. Le ore Senza ER si vedono in <b>F1) Senza ER</b> e non scendono dal massimale (G).</li>
             </ol>
           </div>
         : null}
@@ -3944,20 +3949,24 @@ function EmployeeCard(props){
             })()}
             </span>
           </div>
-          <span className="foot-teor foot-noner" title={TEOR_NONER_TITLE}>F) Tot teorico con NON ER: <b>{fmt3(totConNonEr)}</b></span>
-          <span className="foot-teor" title={TEOR_TITLE}>G) Tot teorico con ER: <b>{fmt3(totTeor)}</b></span>
+          {/* ver214 (02/12/2026, Christian): «E, che sono le ore inserite a mano, F che diviene il Totale di tutto ciò che è stato inserito
+              incluse assenze retribuite, F1 … Senza ER e F2 diviene il totale con erosioni». Numeri: F = il «con NON ER» di prima,
+              F2 = il «con ER» di prima (stesso conto), F1 nuovo. */}
+          <span className="foot-teor foot-noner" title={TEOR_NONER_TITLE}>F) Totale di tutto ciò che è stato inserito, incluse le assenze retribuite: <b>{fmt3(totConNonEr)}</b></span>
+          <span className="foot-teor foot-f1" title={SENZAER_TITLE}>F1) Senza ER: <b>{fmt3(totSenzaEr)}</b></span>
+          <span className="foot-teor" title={TEOR_TITLE}>F2) Totale con erosioni: <b>{fmt3(totTeor)}</b></span>
           {/* ver202 (21/11/2026, Christian: «è GIUSTA LA VER 174 … me lo descrivi meglio in didascalia ben visibile?» → «H deve comparire
               anche se uguale a G»): H = quello che scende dal massimale (prodottoMese), sempre visibile quando il mese ha dati. */}
           {(function(){ const H = props.oreFin; if (H == null) return null; const Bx = props.cedBox; const dG = R2(H - totTeor, 3);
             return <div className="foot-fin">
-              <div className="foot-fin-r">H) Ore che paga il finanziatore (cedolino + erosive): <b>{fmt3(H)}</b> <span className="foot-fin-m">← scendono dal massimale</span></div>
+              <div className="foot-fin-r">G) Ore che paga il finanziatore (cedolino + erosive): <b>{fmt3(H)}</b> <span className="foot-fin-m">← scendono dal massimale</span></div>
               <div className="foot-fin-d">{Bx
                 ? (function(){ const NE = R2(Bx.ferie.oreNE + Bx.altreTot.oreNE + Bx.fest.oreNE + Bx.perm.oreNE, 3);
                     /* ver203 (Christian: «il finanziatore prende in mano il cedolino, guarda la prima riga (retribuzione) e toglie le ore
                        trattenute eventualmente presenti a cedolino, poi guarda le assenze retribuite escludendo le festività non godute e
                        ciò che non è erosivo»): la didascalia dice il conto con le sue parole. */
-                    return <span>= prima riga del cedolino, ore mensili (B) <b>{fmtH(Bx.monte)}</b> − ore trattenute a cedolino <b>{fmtH(Bx.tratt)}</b> + supplementari <b>{fmtH(Bx.supp)}</b> − assenze retribuite non erosive <b>{fmtH(NE)}</b>{Bx.nrEro > 0.0005 ? <span> + scioperi (SCIOP, trattenuti ma erosivi) <b>{fmtH(Bx.nrEro)}</b></span> : null} (le festività non godute restano fuori). Il dettaglio è nel riquadro «🧾 DA INSERIRE A CEDOLINO» qui sotto.{Math.abs(dG) > 0.0005 ? <span> Differisce da G di <b>{(dG > 0 ? "+" : "") + fmt3(dG)}</b> perché a cedolino le ore si scrivono ai minuti ammessi.</span> : <span> Questo mese coincide con G.</span>}</span>; })()
-                : <span>Qui il cedolino paga le ore fatte (non è un mese a busta mensilizzata), quindi H = G.</span>}</div>
+                    return <span>= prima riga del cedolino, ore mensili (B) <b>{fmtH(Bx.monte)}</b> − ore trattenute a cedolino <b>{fmtH(Bx.tratt)}</b> + supplementari <b>{fmtH(Bx.supp)}</b> − assenze retribuite non erosive <b>{fmtH(NE)}</b>{Bx.nrEro > 0.0005 ? <span> + scioperi (SCIOP, trattenuti ma erosivi) <b>{fmtH(Bx.nrEro)}</b></span> : null} (le festività non godute restano fuori). Il dettaglio è nel riquadro «🧾 DA INSERIRE A CEDOLINO» qui sotto.{Math.abs(dG) > 0.0005 ? <span> Differisce da F2 di <b>{(dG > 0 ? "+" : "") + fmt3(dG)}</b> perché a cedolino le ore si scrivono ai minuti ammessi.</span> : <span> Questo mese coincide con F2.</span>}</span>; })()
+                : <span>Qui il cedolino paga le ore fatte (non è un mese a busta mensilizzata), quindi G = F2.</span>}</div>
             </div>; })()}
         </div>
         {/* ver213 (02/12/2026, Christian: «compare l'etichetta "Devi riempire ancora per": eliminala»): tolta la capsula della ver197. */}
@@ -7735,7 +7744,7 @@ function QueryPanel(props){
         let prog = 0;
         return <div>
           <div style={{ fontSize:"12px", color:"#334155", background:"#fff7ed", border:"1px dashed #fb923c", borderRadius:"8px", padding:"8px 12px", marginBottom:"12px", lineHeight:1.5 }}>
-            Il massimale di una persona, mese per mese: <b>a cedolino</b> (ore ordinarie e supplementari scritte a cedolino; prima di ottobre 2026, o per chi non è mensilizzato, le ore fatte) ed <b>erosive</b> (ore retribuite senza lavoro nei giorni in cui il servizio era aperto). Il <b>totale</b> è la riga H del Tabellone, cioè quanto scende dal massimale: i numeri sono gli stessi del riquadro 🎯 Tetto annuo.
+            Il massimale di una persona, mese per mese: <b>a cedolino</b> (ore ordinarie e supplementari scritte a cedolino; prima di ottobre 2026, o per chi non è mensilizzato, le ore fatte) ed <b>erosive</b> (ore retribuite senza lavoro nei giorni in cui il servizio era aperto). Il <b>totale</b> è la riga G del Tabellone, cioè quanto scende dal massimale: i numeri sono gli stessi del riquadro 🎯 Tetto annuo.
           </div>
           <div style={{ display:"flex", alignItems:"flex-end", gap:"10px", flexWrap:"wrap", marginBottom:"12px" }}>
             <div><div style={{ fontSize:"12px", fontWeight:700, marginBottom:"3px" }}>Dipendente</div><select value={dp.id} onChange={function(e){ setMDip(e.target.value); setMAnno(""); }} style={yInput}>{dipsMax.map(function(d){ return <option key={d.id} value={d.id}>{nomeOf(d)}</option>; })}</select></div>
@@ -7749,7 +7758,7 @@ function QueryPanel(props){
           {voci.length ? <div style={{ fontSize:"12.5px", color:"#475569", marginBottom:"8px" }}>Come è diviso: {voci.map(function(v){ return v.nome+" "+fmtH(v.ore)+" h"; }).join(" · ")} (assegnazione: il consumo per servizio l'app non lo sa)</div> : null}
           <div style={{ overflowX:"auto", border:"1px solid #e2e8f0", borderRadius:"8px" }}>
             <table style={{ borderCollapse:"collapse", width:"100%", minWidth:"560px" }}>
-              <thead><tr><th style={th}>Mese</th><th style={Object.assign({},th,{textAlign:"right"})}>A cedolino</th><th style={Object.assign({},th,{textAlign:"right"})}>Erosive</th><th style={Object.assign({},th,{textAlign:"right"})}>Totale (H)</th><th style={Object.assign({},th,{textAlign:"right"})}>Usate fin qui</th>{massimo>0 ? <th style={Object.assign({},th,{textAlign:"right"})}>Restano</th> : null}</tr></thead>
+              <thead><tr><th style={th}>Mese</th><th style={Object.assign({},th,{textAlign:"right"})}>A cedolino</th><th style={Object.assign({},th,{textAlign:"right"})}>Erosive</th><th style={Object.assign({},th,{textAlign:"right"})}>Totale (G)</th><th style={Object.assign({},th,{textAlign:"right"})}>Usate fin qui</th>{massimo>0 ? <th style={Object.assign({},th,{textAlign:"right"})}>Restano</th> : null}</tr></thead>
               <tbody>{pairs.map(function(pr,i){ const x = R.mesi[i]; if (x) prog = R2(prog + x.h, 3);
                 const tdR = Object.assign({},td,{textAlign:"right"});
                 return <tr key={i}><td style={Object.assign({},td,{fontWeight:700})}>{mLabelY(pr.y,pr.m)}</td>
@@ -8023,7 +8032,7 @@ function PermModal(props){
         <div style={{ marginTop:"8px", padding:"7px 9px", background:"#f8fafc", border:"1px solid #cbd5e1", borderRadius:"8px" }}>
           <label style={{ display:"flex", alignItems:"center", gap:"8px", fontSize:"12.5px", fontWeight:700, color:"#334155", cursor:"pointer" }}>
             <input type="checkbox" checked={chiuso} onChange={function(e){ setChiuso(e.target.checked); }} style={{ width:"18px", height:"18px", cursor:"pointer" }} />
-            Quel giorno il servizio era chiuso
+            Senza ER: non erode il massimale
           </label>
           <div style={{ fontSize:"11.5px", color:"#64748b", marginTop:"3px", lineHeight:"1.35" }}>Se spunti, questo permesso <b>non consuma il Tetto annuo</b> (es. un permesso preso durante le vacanze al posto di un giorno di ferie). Vale per tutto il giorno: se lo stesso giorno c'è anche un'assenza, cambia anche per lei.</div>
         </div>
@@ -8181,7 +8190,7 @@ function Riepiloghi(props){
 
       <div className="rep-box">
         <h3>🎯 Massimali — consumo mese per mese ({periodoLabel})</h3>
-        <div className="max-nota">Solo chi ha un massimale. Ogni mese ha due righe: <b>a cedolino</b> (ore ordinarie e supplementari scritte a cedolino; prima di ottobre 2026, o per chi non è mensilizzato, le ore fatte) ed <b>erosive</b> (ore retribuite senza lavoro nei giorni in cui il servizio era aperto: assenze, permessi, festività godute). Insieme fanno la riga <b>H</b> del Tabellone, cioè quanto scende dal massimale. Massimo, già usate e restano: <b>Query personale → 🎯 Massimali</b>.</div>
+        <div className="max-nota">Solo chi ha un massimale. Ogni mese ha due righe: <b>a cedolino</b> (ore ordinarie e supplementari scritte a cedolino; prima di ottobre 2026, o per chi non è mensilizzato, le ore fatte) ed <b>erosive</b> (ore retribuite senza lavoro nei giorni in cui il servizio era aperto: assenze, permessi, festività godute). Insieme fanno la riga <b>G</b> del Tabellone, cioè quanto scende dal massimale. Massimo, già usate e restano: <b>Query personale → 🎯 Massimali</b>.</div>
         {tabMax.length === 0 ? <div className="max-nota">Nessun dipendente ha un massimale.</div> :
         <div className="rep-scroll"><table className="rep max-tab"><thead><tr>
           <th style={{textAlign:"left"}}>Dipendente</th><th style={{textAlign:"left"}}>Ore</th>{scopePairs.map(function(pr,i){ return <th key={i}>{mAbbrY(pr.y,pr.m)}</th>; })}<th>Nel periodo</th>

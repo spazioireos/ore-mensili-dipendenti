@@ -16,7 +16,7 @@ async function leggi(br,dir,S,anno,mese,w){ const ctx=await br.newContext({viewp
   const r=await pg.evaluate(([anno,mese])=>{ const c=document.querySelector('.emp-card'); const q=s=>c.querySelector(s); const t=s=>((q(s)||{}).innerText||'').replace(/\s+/g,' ');
     const h=q('.foot-fin'); const box=q('.ced-box'); const rows={}; if(box) box.querySelectorAll('tr').forEach(tr=>{ const td=tr.querySelectorAll('td'); if(td.length>=3) rows[td[0].innerText.trim()]={n:td[1].innerText.trim(),d:td[2].innerText.trim()}; });
     let ced=null; try{ const st=JSON.parse(localStorage.getItem('spazioireos_reportore_v1')); ced=cedOrePubblica(st); }catch(e){ ced='ERR '+e.message; }
-    return { G:t('.foot-teor:not(.foot-noner) > b'), H:h?(h.querySelector('.foot-fin-r b')||{}).innerText:null, Htxt:h?h.innerText.replace(/\s+/g,' '):'', tetto:(c.innerText.match(/Già usate[^\d]*([\d.,]+)/)||[])[1],
+    return { G:t('.foot-teor:not(.foot-noner):not(.foot-f1) > b'), H:h?(h.querySelector('.foot-fin-r b')||{}).innerText:null, Htxt:h?h.innerText.replace(/\s+/g,' '):'', tetto:(c.innerText.match(/Già usate[^\d]*([\d.,]+)/)||[])[1],
       ris:(c.innerText.match(/Risultato del mese: ([+\-−]?[\d.,]+) h/)||[])[1], chip:[...c.querySelectorAll('.cong-chip')].map(x=>x.innerText.replace(/\s+/g,' ')).filter(x=>/a cedolino|trattenere/.test(x)).join(' | '),
       res:t('.cong-res'), rows:rows, rend:t('.ced-rend'), ced:ced, pw:document.documentElement.scrollWidth }; },[anno,mese]);
   r.err=E.length; r.errs=E; await ctx.close(); return r; }
