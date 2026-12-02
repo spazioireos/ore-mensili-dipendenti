@@ -59,6 +59,15 @@
   .tab.filled::after { content:'•'; color:#16a34a; margin-left:5px; }
   .tab.rep { background:#2f6fae; color:#fff; }
   .tab.rep.active { background:#fff; color:#1f4e82; }
+  /* ver213 (Christian: «le linguette dei mesi si vedono poco e servirebbe vedere il mese anche quando scorro la pagina» → «A»):
+     più grandi, mese aperto in giallo; sul computer restano ferme sotto la barra scura (--hdrH = altezza vera della testata, la misura App). */
+  .tabs { position:sticky; top:var(--hdrH, 0px); z-index:45; background:#e9eff5; padding-top:6px; box-shadow:0 2px 4px rgba(0,0,0,.08); }
+  .tab { font-size:14px; padding:7px 10px; background:#c5d3e0; color:#12324f; border:2px solid #9fb4c8; border-bottom:none; }
+  .tab:hover { background:#b3c6d8; }
+  .tab.active { background:#fde047; color:#12324f; border-color:#12324f; box-shadow:0 -2px 6px rgba(0,0,0,.18); font-weight:800; }
+  .tab.rep { background:#2f6fae; color:#fff; border-color:#2f6fae; }
+  .tab.rep.active { background:#fde047; color:#12324f; border-color:#12324f; }
+  @media (max-width:900px){ .tabs { position:static; box-shadow:none; } }
   .content { padding:16px; }
   .toolbar { display:flex; gap:8px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
   .lock-badge { background:#7f1d1d; color:#fff; font-size:12px; font-weight:700; padding:3px 10px; border-radius:6px; }
@@ -160,6 +169,13 @@
   table.cal .teor-abs.no-ero, table.cal .teor-fest.no-ero { border:1.5px dashed #94a3b8; background:#f1f5f9; color:#64748b; box-shadow:none; }
   .ero-tag { font-weight:900; margin-right:2px; }
   table.cal .ero-tag.lungo { display:block; margin:0; line-height:1.05; }   /* ver198: «NON ER» sopra il numero, così la colonna non si allarga */
+  /* ver213: riga «Servizio chiuso» sotto le celle */
+  table.cal tr.ero-row td { padding:2px 1px; text-align:center; vertical-align:middle; background:#fff7ed; }
+  table.cal tr.ero-row td.chiuso { background:#e2e8f0; }
+  table.cal .ero-chk { display:flex; flex-direction:column; align-items:center; gap:1px; font-size:10px; font-weight:800; color:#7c2d12; cursor:pointer; line-height:1.05; }
+  table.cal .ero-chk input { width:18px; height:18px; margin:0; accent-color:#475569; cursor:pointer; }
+  table.cal tr.ero-row td.chiuso .ero-chk { color:#334155; }
+  table.cal td.ero-row-lbl { font-size:10.5px; font-weight:900; color:#7c2d12; background:#ffedd5; white-space:nowrap; line-height:1.15; }
   .ero-guida { font-size:13.5px; color:#7c2d12; background:#fff7ed; border:2px solid #ea580c; border-radius:10px; padding:7px 12px; margin:6px 14px 0; line-height:1.4; }
   .ero-guida-t { font-size:16px; font-weight:900; margin-bottom:3px; }
   .ero-guida ol { margin:4px 0 0; padding-left:22px; }
@@ -3822,14 +3838,13 @@ function EmployeeCard(props){
                       title={"Togli «" + svalC + "» da questo giorno rosso. Il giorno resta non compilabile."}
                       onClick={function(){ props.onSvuotaRosso(dp.id, d, svalC); }}>🗑 togli</button> : null}
                   {isCovAbs ? (function(){
+                    /* ver213 (Christian: «la non erosione potrebbe essere una riga sotto le celle … da flaggare» → «A»): il numerino resta (quota
+                       del giorno, ver77/ver172) ma non si clicca più: erosiva / non erosiva si sceglie nella riga «Servizio chiuso» qui sotto. */
                     const ero = eroOn(rec, d);
-                    return <div className={"teor-abs" + (ero ? "" : " no-ero")} role="button" tabIndex={0}
-                      title={ero
-                        ? ("Giornata EROSIVA: brucia " + fmt3(quotaDay) + " h dal massimale del servizio. Clic se quel giorno il servizio era CHIUSO.")
-                        : ("Giornata NON erosiva (servizio chiuso): non brucia niente. Clic per rimetterla erosiva.")}
-                      onClick={function(){ if(!blocked) props.onEro(dp.id, d, !ero); }}
-                      onKeyDown={function(e){ if(!blocked && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); props.onEro(dp.id, d, !ero); } }}
-                      >{<span className={"ero-tag" + (ero ? "" : " lungo")}>{ero ? "E" : "NON ER"}</span>}{fmt3(quotaDay)}</div>;
+                    return <div className={"teor-abs" + (ero ? "" : " no-ero")}
+                      title={ero ? ("Giornata EROSIVA: brucia " + fmt3(quotaDay) + " h dal massimale. Se quel giorno il servizio era chiuso, spunta la casella nella riga «Servizio chiuso» qui sotto.")
+                        : ("Giornata NON erosiva (servizio chiuso): non brucia niente. Si cambia nella riga «Servizio chiuso» qui sotto.")}
+                      >{fmt3(quotaDay)}</div>;
                   })() : null}
                   {/* ver172 (15/11/2026, Christian: «scrivi sempre le ore in piccolo sotto le assenze retribuite perché
                       concorrono a formare le ore dovute mensili»): anche la FESTIVITÀ GODUTA — giorno rosso non domenicale,
@@ -3842,13 +3857,10 @@ function EmployeeCard(props){
                     && !(CODE_SET[svalC] && svalC !== "--" && svalC !== "AN") && props.festQuota > 0)
                     ? (function(){
                         const ero = eroOn(rec, d);
-                        return <div className={"teor-fest" + (ero ? "" : " no-ero")} role="button" tabIndex={0}
-                          title={ero
-                            ? ("Festività goduta EROSIVA: vale " + fmt3(props.festQuota) + " h (ore settimanali ÷ giorni a settimana), concorre alle ore dovute del mese e brucia " + fmt3(props.festQuota) + " h dal Tetto annuo. Clic se quel giorno il servizio era CHIUSO.")
-                            : ("Festività goduta NON erosiva (servizio chiuso): concorre alle ore dovute del mese ma non brucia niente dal Tetto annuo. Clic per rimetterla erosiva.")}
-                          onClick={function(){ if(!blocked) props.onEro(dp.id, d, !ero); }}
-                          onKeyDown={function(e){ if(!blocked && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); props.onEro(dp.id, d, !ero); } }}
-                          >{<span className={"ero-tag" + (ero ? "" : " lungo")}>{ero ? "E" : "NON ER"}</span>}{fmt3(props.festQuota)}</div>;
+                        return <div className={"teor-fest" + (ero ? "" : " no-ero")}
+                          title={ero ? ("Festività goduta EROSIVA: vale " + fmt3(props.festQuota) + " h, concorre alle ore dovute del mese e brucia " + fmt3(props.festQuota) + " h dal Tetto annuo. Se quel giorno il servizio era chiuso, spunta la casella nella riga «Servizio chiuso» qui sotto.")
+                            : ("Festività goduta NON erosiva (servizio chiuso): concorre alle ore dovute del mese ma non brucia niente dal Tetto annuo. Si cambia nella riga «Servizio chiuso» qui sotto.")}
+                          >{fmt3(props.festQuota)}</div>;
                       })()
                     : null}
                 </td>
@@ -3856,6 +3868,32 @@ function EmployeeCard(props){
             })}
             <td className="tot-v" title={TEOR_TITLE}>{fmtH(tot)}<div className="tot-teor">teor. {fmtH(totTeor)}</div></td>
           </tr>
+          {/* ver213 (02/12/2026, Christian: «la non erosione potrebbe essere una riga sotto le celle in cui inserisco le ore da flaggare» → «A»):
+              riga «Servizio chiuso»: una casella solo sotto i giorni dove conta (assenze retribuite e SCIOP, festività godute, permessi orari).
+              Spuntata = giorno NON erosivo (rec.ero[d] = false, lo stesso dato di prima: i mesi già segnati non cambiano). Le ore lavorate
+              erodono sempre. Nessun calcolo cambia. Diciture nuove, scritte da Claude. */}
+          {(function(){
+            const conta = function(d){
+              const svalC = String(rec.giorni[d] === undefined ? "" : rec.giorni[d]).trim();
+              if (isAbsCell(svalC)) return true;
+              if (rec.permessi && rec.permessi[d]) return true;
+              return isRosso(fset, y, m, d) && weekdayOf(y, m, d) !== 0 && isFestivo(fset, m, d) && inForceAt(dp, y*10000 + m*100 + d)
+                && !(CODE_SET[svalC] && svalC !== "--" && svalC !== "AN") && props.festQuota > 0;
+            };
+            if (!days.some(conta)) return null;
+            return <tr className="ero-row">
+              {days.map(function(d){
+                if (!conta(d)) return <td key={"e"+d}></td>;
+                const ero = eroOn(rec, d), blocked = isBlockedDay(dp, y, m, d) || mLocked;
+                return <td key={"e"+d} className={ero ? "" : "chiuso"}>
+                  <label className="ero-chk" title={ero ? "Erode il massimale. Spunta se quel giorno il servizio era CHIUSO: non erode più." : "Servizio chiuso: questo giorno NON erode il massimale. Togli la spunta per farlo erodere."}>
+                    <input type="checkbox" checked={!ero} disabled={blocked} onChange={function(){ props.onEro(dp.id, d, !ero); }} />
+                    <span>{ero ? "chiuso?" : "NON ER"}</span>
+                  </label></td>;
+              })}
+              <td className="ero-row-lbl">🚫 Servizio chiuso<br/>(non erode)</td>
+            </tr>;
+          })()}
         </tbody></table>
       </div>
       {/* ver213 (02/12/2026, Christian: «La scelta dell'erosività delle ore mi sia più chiara, perché non mi ricordo ancora dove io debba
@@ -3867,8 +3905,8 @@ function EmployeeCard(props){
             <div>Le <b>ore lavorate</b> scritte nelle caselle <b>erodono sempre</b>. Possono non erodere solo le <b>assenze retribuite</b> (ferie, malattia…), le <b>festività godute</b> e i <b>permessi orari</b> dei giorni in cui <b>il servizio era chiuso</b>.</div>
             <ol>
               <li>Scrivi l'assenza nella casella del giorno (per esempio <b>FERIE</b>). Le festività godute ci sono già.</li>
-              <li>Sotto la casella compare la linguetta <span className="e">E</span> (erosiva): <b>cliccala</b> e diventa <span className="ne">NON ER</span> (non erosiva). Un altro clic la rimette <span className="e">E</span>.</li>
-              <li>Per un <b>permesso orario</b>: aprilo e spunta «Quel giorno il servizio era chiuso».</li>
+              <li>Nella riga <b>🚫 Servizio chiuso</b>, subito sotto le celle, <b>spunta la casella</b> di quel giorno: diventa <span className="ne">NON ER</span> (non erosiva). Togliendo la spunta torna erosiva.</li>
+              <li>Per un <b>permesso orario</b> vale la stessa casella (oppure, aprendo il permesso, «Quel giorno il servizio era chiuso»).</li>
               <li>Premi <b>💾 Salva</b>. Le ore non erosive si vedono in <b>F) Tot teorico con NON ER</b> e non scendono dal massimale (H).</li>
             </ol>
           </div>
@@ -8562,6 +8600,15 @@ function App(){
   const [vista, setVista] = useState("m1");
   const [anaSel, setAnaSel] = useState(null);
   const [dirty, setDirty] = useState(false);
+  /* ver213: altezza vera della testata (che va a capo), per tenere le linguette ferme subito sotto */
+  const hdrObs = useRef(null);
+  useEffect(function(){
+    const hd = document.querySelector(".app-header");
+    if (!hd || (hdrObs.current && hdrObs.current.el === hd) || typeof ResizeObserver === "undefined") return;
+    if (hdrObs.current) hdrObs.current.ro.disconnect();
+    const metti = function(){ document.documentElement.style.setProperty("--hdrH", hd.offsetHeight + "px"); };
+    metti(); const ro = new ResizeObserver(metti); ro.observe(hd); hdrObs.current = { el:hd, ro:ro };
+  });
   /* ver184 (collaudo, decisione di Christian: l'accesso resta condiviso con Fogli ore, ma niente perdite
      silenziose). Fogli ore usa lo stesso progetto Firebase e la stessa sessione: «Esci» in un'altra scheda
      fa uscire anche questa. Se in quel momento ci sono modifiche non salvate, NON si buttano: restano in

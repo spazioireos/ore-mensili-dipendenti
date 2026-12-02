@@ -29,7 +29,13 @@ Banca ore, tetto annuo, contratti e export.
   «🎯 Ore che NON erodono il massimale: dove si segnano» (le ore lavorate erodono sempre; non erodono solo assenze retribuite, festività godute e
   permessi orari dei giorni a servizio chiuso; 1 scrivi l'assenza, 2 clicca la linguetta E → NON ER, 3 permesso: spunta «Quel giorno il servizio
   era chiuso», 4 💾, si vede in F), **sempre visibile per chi ha un massimale** (per gli altri come prima, nei mesi con assenze o festività)
-  (Christian: «non mi ricordo ancora dove io debba inserire le ore che non erodono»). Nessun calcolo cambia. ⚠️ Diciture della guida scritte da Claude.
+  (Christian: «non mi ricordo ancora dove io debba inserire le ore che non erodono»); (4) **riga «🚫 Servizio chiuso (non erode)»** sotto le
+  celle (Christian: «la non erosione potrebbe essere una riga sotto le celle … da flaggare» → «A»): una casella solo sotto i giorni dove conta
+  (assenze retribuite e SCIOP, festività godute, permessi orari); spuntata = `rec.ero[d] = false`, lo stesso dato della linguetta di prima (i mesi
+  già segnati non cambiano); i numerini sotto le celle restano ma non si cliccano più; le ore lavorate erodono sempre; (5) **linguette dei mesi**
+  («A»): 14px, bordo e scritta blu scuro, mese aperto in giallo `#fde047`, e sul computer ferme sotto la barra scura (`.tabs` sticky a
+  `--hdrH`, misurata in `App` con un `ResizeObserver` sulla testata); sotto i 900px non sono ferme. Nessun calcolo cambia (misurato: spuntando
+  la MAL del 6 ottobre G e H scendono di 6,333 come col clic sulla linguetta della ver212). ⚠️ Diciture della guida e della riga scritte da Claude.
   ⚠️ Diciture nuove, scritte da Claude: le due frasi del badge rosso. In attesa anche della scelta A/B/C sulle linguette dei mesi.
 - ➕ **ver212 (01/12/2026, Christian: «La busta icona non mi piace. Metti un + blu elettrico»; su `main` dal 01/12/2026: «Nu\*»)**: nella pastiglia della chiusura del mese (ver187)
   «📨 Chiede ferie/permessi a completamento» diventa «**+** Chiede ferie/permessi a completamento», col «+» blu elettrico `#0033ff` (classe `chiu-piu`,
