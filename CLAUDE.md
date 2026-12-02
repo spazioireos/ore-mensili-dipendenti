@@ -24,7 +24,7 @@ Banca ore, tetto annuo, contratti e export.
 - 🔴 **ver213 (02/12/2026, IN ANTEPRIMA sul ramo, NON su `main`, in attesa del Nu\* di Christian)**: (1) tolta dalla scheda del mese la capsula
   «Devi riempire ancora per» della ver197 (Christian: «eliminala»); (2) accanto a «Ore dichiarate (uso interno)», se non tornano col «E) Tot ore
   inserite a mano», badge **rosso** (`.badge.nonTorna`) «✗ non torna: mancano X h nel Tabellone» oppure «✗ non torna: nel Tabellone ci sono X h in
-  più» (prima «Δ … (mancano ore)/(ore in più)» in ambra); etichetta, casella e verdetto stanno insieme (`.dich-grp`). Nessun calcolo cambia.
+  più» (prima «Δ … (mancano ore)/(ore in più)» in ambra); etichetta, casella e verdetto stanno insieme (`.dich-grp`); «✓ torna» grande come «non torna» (`.badge.torna`, bordo verde); la casella delle ore dichiarate a 19px (era 14px; Christian: «aumenta i pt del font della cella con le ore dichiarate»). Nessun calcolo cambia.
   ⚠️ Diciture nuove, scritte da Claude: le due frasi del badge rosso. In attesa anche della scelta A/B/C sulle linguette dei mesi.
 - ➕ **ver212 (01/12/2026, Christian: «La busta icona non mi piace. Metti un + blu elettrico»; su `main` dal 01/12/2026: «Nu\*»)**: nella pastiglia della chiusura del mese (ver187)
   «📨 Chiede ferie/permessi a completamento» diventa «**+** Chiede ferie/permessi a completamento», col «+» blu elettrico `#0033ff` (classe `chiu-piu`,
