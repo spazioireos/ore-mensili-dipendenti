@@ -27,8 +27,8 @@ Banca ore, tetto annuo, contratti e export.
   più» (prima «Δ … (mancano ore)/(ore in più)» in ambra); etichetta, casella e verdetto stanno insieme (`.dich-grp`); «✓ torna» grande come «non torna» (`.badge.torna`, bordo verde); la casella delle ore dichiarate a 19px (era 14px; Christian: «aumenta i pt del font della cella con le ore dichiarate»).; il riquadro delle ore dichiarate sta **sulla riga di E)** (Christian: «Metti quanto chiesto ben visibile a livello del punto E»,
   `.e-riga`, riquadro ambra, etichetta 15px); (3) al posto della riga «🎯 Erosione del massimale» della ver197 una **guida a passi** `.ero-guida`
   «🎯 Ore che NON erodono il massimale: dove si segnano» (le ore lavorate erodono sempre; non erodono solo assenze retribuite, festività godute e
-  permessi orari dei giorni a servizio chiuso; 1 scrivi l'assenza, 2 clicca la linguetta E → NON ER, 3 permesso: spunta «Quel giorno il servizio
-  era chiuso», 4 💾, si vede in F), **sempre visibile per chi ha un massimale** (per gli altri come prima, nei mesi con assenze o festività)
+  permessi orari dei giorni a servizio chiuso; 1 scrivi l'assenza, 2 spunta la casella nella riga «Servizio chiuso» → NON ER, 3 permesso: la stessa casella
+  (o «Quel giorno il servizio era chiuso» nella sua finestra), 4 💾, si vede in F), **sempre visibile per chi ha un massimale** (per gli altri come prima, nei mesi con assenze o festività)
   (Christian: «non mi ricordo ancora dove io debba inserire le ore che non erodono»); (4) **riga «🚫 Servizio chiuso (non erode)»** sotto le
   celle (Christian: «la non erosione potrebbe essere una riga sotto le celle … da flaggare» → «A»): una casella solo sotto i giorni dove conta
   (assenze retribuite e SCIOP, festività godute, permessi orari); spuntata = `rec.ero[d] = false`, lo stesso dato della linguetta di prima (i mesi
@@ -36,7 +36,13 @@ Banca ore, tetto annuo, contratti e export.
   («A»): 14px, bordo e scritta blu scuro, mese aperto in giallo `#fde047`, e sul computer ferme sotto la barra scura (`.tabs` sticky a
   `--hdrH`, misurata in `App` con un `ResizeObserver` sulla testata); sotto i 900px non sono ferme. Nessun calcolo cambia (misurato: spuntando
   la MAL del 6 ottobre G e H scendono di 6,333 come col clic sulla linguetta della ver212). ⚠️ Diciture della guida e della riga scritte da Claude.
-  ⚠️ Diciture nuove, scritte da Claude: le due frasi del badge rosso. In attesa anche della scelta A/B/C sulle linguette dei mesi.
+  ⚠️ Diciture nuove, scritte da Claude: le due frasi del badge rosso.
+  **Provato**: `collaudo/ver213.cjs` **28/0** (confronto con la ver212 congelata: capsula, badge, riga «Servizio chiuso» che dà gli stessi G e H
+  del clic della ver212, dato salvato identico, festività dell'8 dicembre 2025, linguette ferme a 1280 e non a 390). Batteria: `a01` 32/0 ·
+  `a02` 50/0 · `a03` 27/0 · `a04` 30/0 · `a05` 28/0 · `a06` 23/0 · `a07` 64/0 · `a08` 10/0 · `ver187` 32/0 · `ver203` 19/0 · `ver204` 24/0 ·
+  `ver206` 23/0 · `ver208` 29/0 · `ver209` 17/0 · `ver210` 13/0 · `ver211` 7/0. ⚠️ **Attese aggiornate, non aggirate**: `a02` A02.24/25 (la
+  casella al posto del clic sul numerino), `a07` (le novità dichiarate tolte prima del confronto dei testi), `ver204` T03/T09 (capsula tolta).
+  ⚠️ `ver197` e `ver199` falliscono **di proposito** sulla capsula e sulla linguetta cliccabile, che la ver213 toglie.
 - ➕ **ver212 (01/12/2026, Christian: «La busta icona non mi piace. Metti un + blu elettrico»; su `main` dal 01/12/2026: «Nu\*»)**: nella pastiglia della chiusura del mese (ver187)
   «📨 Chiede ferie/permessi a completamento» diventa «**+** Chiede ferie/permessi a completamento», col «+» blu elettrico `#0033ff` (classe `chiu-piu`,
   18px) sull'ambra di prima. Nient'altro cambia: testo, colori della pastiglia, suggerimento, calcoli. In Fogli ore (rev 27) il dipendente vede la sua

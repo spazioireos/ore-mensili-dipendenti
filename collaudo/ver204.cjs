@@ -47,13 +47,13 @@ async function leggi(br,dir,S,anno,mese,w){ const ctx=await br.newContext({viewp
   console.log(JSON.stringify(Object.fromEntries(Object.entries(R).map(([k,v])=>[k,[v.C,v.ris,v.anc,v.H,v.G,v.tetto]]))));
   T('T01 ottobre 27 gg: C = B = 82,500 (ver203: 85,673)', R.A.C==='82,500' && R.Av.C==='85,673', R.A.C+' / '+R.Av.C);
   T('T02 ottobre: Risultato del mese +5,167 = supplementari a cedolino (ver203 su C: +1,994)', R.A.ris==='+5,167' && R.Av.ris==='+1,994' && /supplementari 5,167 h/.test(R.A.chip), R.A.ris+' / '+R.Av.ris+' · '+R.A.chip);
-  T('T03 ottobre: capsula «Devi riempire ancora per» = C − G = −5,167', /−5,167|-5,167/.test(R.A.anc), R.A.anc);
+  T('T03 ottobre: capsula «Devi riempire ancora per» TOLTA dalla ver213 (Christian: «eliminala»; prima C − G = −5,167)', !R.A.anc, R.A.anc);
   T('T04 ottobre: «COSA DEVE RISULTARE IN E» con D = 85 → 85,000 (ver203: 81,827)', /85,000/.test(R.A.cosaE) && /81,827/.test(R.Av.cosaE), R.A.cosaE.slice(0,90)+' / '+R.Av.cosaE.slice(0,60));
   T('T05 ottobre: H, G, massimale e cedOre identici alla ver203', R.A.H===R.Av.H && R.A.G===R.Av.G && R.A.tetto===R.Av.tetto && R.A.ced===R.Av.ced, R.A.H+' '+R.A.tetto+' '+R.A.ced);
   T('T06 ottobre: riquadro «Da inserire a cedolino» identico alla ver203', R.A.box===R.Av.box);
   T('T07 novembre 25 gg: C = 82,500 (ver203: 79,327), Risultato −2,500 = da trattenere a cedolino', R.B.C==='82,500' && R.Bv.C==='79,327' && /^[−-]2,500$/.test(R.B.ris) && /da trattenere 2,500 h/.test(R.B.chip), R.B.C+' '+R.B.ris+' · '+R.B.chip);
   T('T08 novembre: H, massimale, box e cedOre identici alla ver203', R.B.H===R.Bv.H && R.B.tetto===R.Bv.tetto && R.B.box===R.Bv.box && R.B.ced===R.Bv.ced);
-  T('T09 gennaio 2027 (26 gg): C, Risultato e capsula identici alla ver203 (82,500)', R.C.C==='82,500' && R.C.C===R.Cv.C && R.C.ris===R.Cv.ris && R.C.anc===R.Cv.anc, R.C.C+' '+R.C.ris);
+  T('T09 gennaio 2027 (26 gg): C, Risultato e capsula identici alla ver203 (82,500)', R.C.C==='82,500' && R.C.C===R.Cv.C && R.C.ris===R.Cv.ris && !R.C.anc /* ver213: capsula tolta */, R.C.C+' '+R.C.ris);
   T('T10 assunta il 15/10: C = B × 17/31 = 45,242, uguale alla soglia del cedolino (ver203: 47,596)', R.D.C==='45,242' && R.Dv.C==='47,596' && /ore mensili B 45,242/.test(R.D.chip), R.D.C+' / '+R.Dv.C+' · '+R.D.chip);
   T('T11 non mensilizzato (dicembre): C e Risultato identici alla ver203', R.E.C===R.Ev.C && R.E.ris===R.Ev.ris && R.E.C!=null, R.E.C+' '+R.E.ris);
   T('T12 settembre 2026 (prima della base mensile): C identica alla ver203', R.S9.C===R.S9v.C && R.S9.C!=null, R.S9.C);

@@ -47,10 +47,11 @@ const n=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   const congA=(await A.locator('.cong').first().innerText()).replace(/\s+/g,' ');
   T('A02.23 Risultato del mese ALFA = 156 + 19 − 165 = +10,000 (ver204: su C = B)', /Risultato del mese: \+10,000/.test(congA), congA.slice(0,250));
   /* numerino erosivo */
-  const ab=A.locator('.teor-abs').first(); await ab.click(); await pg.waitForTimeout(300);
+  /* ver213: l'erosione si sceglie nella riga «Servizio chiuso» sotto le celle (prima: clic sul numerino). Aggiornato, non aggirato. */
+  const ab=A.locator('.teor-abs').first(); const chk=A.locator('tr.ero-row input[type=checkbox]').first(); await chk.check(); await pg.waitForTimeout(300);
   const teor2=n((await A.locator('.foot-teor:not(.foot-noner) b').innerText())); const cong2=(await A.locator('.cong').first().innerText()).replace(/\s+/g,' ');
-  T('A02.24 clic sul numerino: barrato, TOT teorico −6,333, Risultato invariato', /no-ero/.test(await ab.getAttribute('class')) && Math.abs(teor-teor2-6.333)<0.002 && /\+10,000/.test(cong2), teor2);
-  await ab.click(); await pg.waitForTimeout(300); T('A02.25 secondo clic: torna erosivo', Math.abs(n(await A.locator('.foot-teor:not(.foot-noner) b').innerText())-teor)<0.002);
+  T('A02.24 casella «Servizio chiuso» spuntata: numerino barrato, TOT teorico −6,333, Risultato invariato', /no-ero/.test(await ab.getAttribute('class')) && Math.abs(teor-teor2-6.333)<0.002 && /\+10,000/.test(cong2), teor2);
+  await chk.uncheck(); await pg.waitForTimeout(300); T('A02.25 spunta tolta: torna erosivo', Math.abs(n(await A.locator('.foot-teor:not(.foot-noner) b').innerText())-teor)<0.002);
   /* box cedolino */
   const box=(await A.locator('.ced-box').innerText()).replace(/\s+/g,' ');
   const bm=/ORE MENSILI ([\d.,]+) h.*di cui ferie ([\d.,]+) h.*altre assenze retribuite ([\d.,]+) h.*festività godute ([\d.,]+) h.*permessi retribuiti ([\d.,]+) h.*ore lavorate ordinarie ([\d.,]+) h.*ORE SUPPLEMENTARI \(oltre le ore mensili\) \+?([\d.,]+) h/.exec(box);
