@@ -135,7 +135,8 @@
   .cosa-e-lbl { font-size:18px; font-weight:900; letter-spacing:.3px; }
   .cosa-e-val { font-size:30px; font-weight:900; line-height:1.05; background:#fff; color:#1f4e82; border-radius:8px; padding:2px 14px; }
   .cosa-e-sp { font-size:13px; font-weight:700; color:#dbeafe; }
-  .foot-teor.foot-f1 { color:#0f766e; }   /* ver214: F1) Senza ER, verde acqua per distinguerlo da F (blu) e F2 */
+  .foot-line .foot-teor.foot-f1 { color:#0f766e; background:#f0fdfa; border-color:#5eead4; }   /* ver214: F1) Senza ER, verde acqua per distinguerlo da F (blu) e F2 */
+  .foot-line .foot-teor.foot-f1 b { color:#0f766e; }
   /* ver214 (02/12/2026, Christian): «nome molto più grande, subito sotto il mese»; «COSA DEVE RISULTARE IN E» più piccola e più tenue */
   .emp-head .nome-blocco { display:inline-flex; flex-direction:column; line-height:1.05; gap:2px; }
   .emp-head .nome-blocco .nome { font-size:32px; font-weight:900; letter-spacing:.3px; }
@@ -3670,7 +3671,7 @@ function EmployeeCard(props){
   /* ver214 (02/12/2026, Christian): «F1 che diviene senza erosioni ("Non er" lo chiamiamo Senza ER)» → scelta «Ore a mano + Senza ER»:
      F1 = ore inserite a mano (E) + le ore Senza ER (assenze retribuite, festività godute e permessi dei giorni spuntati). Solo a video. */
   const totSenzaEr = R2(tot + nonEr, 3);
-  const TEOR_TITLE = "Totale teorico = ore effettive + ore delle giornate di assenza EROSIVE (ferie, malattia e simili non barrate col clic) + ore delle FESTIVITÀ GODUTE erosive (non barrate col clic) + ore di permesso retribuito (i cinque tipi della tendina). Fino a settembre 2026, o per chi non è mensilizzato, è lo stesso numero che consuma il Tetto annuo; per i mensilizzati da ottobre 2026 il Tetto scende invece delle ore pagate a cedolino (vedi il riquadro del Tetto annuo). I permessi con il tipo scritto a mano non sono compresi.";
+  const TEOR_TITLE = "F2) Totale con erosioni = ore effettive + ore delle giornate di assenza EROSIVE (ferie, malattia e simili non segnate Senza ER) + ore delle FESTIVITÀ GODUTE erosive (non segnate Senza ER) + ore di permesso retribuito (i cinque tipi della tendina). Fino a settembre 2026, o per chi non è mensilizzato, è lo stesso numero che consuma il Tetto annuo; per i mensilizzati da ottobre 2026 il Tetto scende invece delle ore pagate a cedolino (vedi il riquadro del Tetto annuo). I permessi con il tipo scritto a mano non sono compresi.";
   const TEOR_NONER_TITLE = "Totale di tutto ciò che è stato inserito = ore inserite a mano (E) + tutte le assenze retribuite, le festività godute e i permessi retribuiti, sia quelli che erodono sia quelli Senza ER. È F1 + le parti che erodono, cioè F2 + le parti Senza ER.";
   const SENZAER_TITLE = "Senza ER = ore inserite a mano (E) + le ore delle assenze retribuite, delle festività godute e dei permessi retribuiti dei giorni spuntati nella riga «Senza ER» (non erodono il massimale).";
 
@@ -4172,7 +4173,7 @@ function EmployeeCard(props){
                 <span style={{ color:"#64748b" }}> — è l'assegnazione; le ore consumate sono complessive.</span>
               </div>;
             })()}
-            <div className="cong-res">Si consuma con le <b>ore pagate a cedolino</b> (per i mensilizzati da ottobre 2026: ore mensili meno le assenze pagate, più o meno il Risultato del mese; prima, le <b>ore fatte</b> dal foglio), con <b>ferie e malattia</b>, con le <b>festività godute</b> e con i <b>permessi retribuiti</b>. Periodo: {per}. Le giornate di assenza o festività <b>spente col clic</b> (servizio chiuso) non consumano. <span style={{ fontSize:"11px", color:"#9a3412" }}>Numeri a 3 decimali.</span></div>
+            <div className="cong-res">Si consuma con le <b>ore pagate a cedolino</b> (per i mensilizzati da ottobre 2026: ore mensili meno le assenze pagate, più o meno il Risultato del mese; prima, le <b>ore fatte</b> dal foglio), con <b>ferie e malattia</b>, con le <b>festività godute</b> e con i <b>permessi retribuiti</b>. Periodo: {per}. Le giornate di assenza o festività segnate <b>Senza ER</b> non consumano. <span style={{ fontSize:"11px", color:"#9a3412" }}>Numeri a 3 decimali.</span></div>
           </div>;
         })()}
       </div>

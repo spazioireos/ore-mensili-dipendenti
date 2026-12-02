@@ -4,6 +4,8 @@
    Prima: python3 collaudo/rigenera.py ver213. Poi: NODE_PATH=/opt/node-tools/node_modules node collaudo/ver214.cjs */
 const K=require('./a00-comune.cjs'); const R=K.contatore('ver214'); const T=R.T;
 const OUT=__dirname+'/out';
+async function testoCarta(pg,nome){ return (await K.carta(pg,nome).innerText()).replace(/\s+/g," "); }
+const g=(t,re)=>(t.match(re)||[,null])[1];
 async function misura(pg,nome){ return K.carta(pg,nome).evaluate(c=>{ const h=c.querySelector('.emp-head'), n=h.querySelector('.nome'), ms=[...h.querySelectorAll('.mese-ref')];
   const ce=c.querySelector('.cosa-e'), r=x=>x.getBoundingClientRect(); const cs=x=>getComputedStyle(x);
   return { nfs:cs(n).fontSize, mesi:ms.length, mtxt:ms.map(x=>x.innerText), mfs:ms.length?cs(ms[0]).fontSize:'', nB:r(n).bottom, nL:r(n).left, mT:ms.length?r(ms[0]).top:0, mL:ms.length?r(ms[0]).left:0,
