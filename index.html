@@ -607,7 +607,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver216";
+const APP_VER = "ver217";
 const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -3192,7 +3192,7 @@ function esportaPDFPaghe(state, pairs){
       rows.forEach(function(x, i){ x.nrH = nDist[i]; });
       const vuoto = "";
       const body = rows.map(function(x){
-        const retT = x.ret.map(function(a, j){ return codP(a) + " " + fh(x.retH[j] || 0); }).join(" · ");
+        const retT = x.ret.map(function(a, j){ return a === "MAL 0h" ? codP(a) : codP(a) + " " + fh(x.retH[j] || 0); }).join(" · ");   /* ver217 (Christian: «non le evidenzi nella singola cella»): la MAL 0h nella cella del giorno senza ore; totali e schema invariati */
         const nrT = x.nr ? (x.nr + " " + fh(x.nrH)) : vuoto;
         return [ x.label + (x.nota ? "  " + x.nota : ""), x.o > 0.004 ? fh(x.o) : vuoto, x.s > 0.004 ? fh(x.s) : vuoto, retT, nrT ];
       });
