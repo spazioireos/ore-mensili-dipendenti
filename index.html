@@ -68,6 +68,15 @@
   .tab.rep { background:#2f6fae; color:#fff; border-color:#2f6fae; }
   .tab.rep.active { background:#fde047; color:#12324f; border-color:#12324f; }
   @media (max-width:900px){ .tabs { position:static; box-shadow:none; } }
+  /* ver215 (02/12/2026, Christian): «Tutte le linguette stiano in fila senza andare a capo. Sotto ogni mese ripeti l'anno».
+     Una riga sola: se lo schermo è stretto la fila scorre di lato dentro la sua barra (la pagina no). */
+  .tabs { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; }
+  .tabs .tab { flex:0 0 auto; white-space:nowrap; }
+  .tab.tab-m { display:flex; flex-direction:column; align-items:center; line-height:1.1; padding-top:5px; padding-bottom:4px; position:relative; }
+  .tab.tab-m .tab-anno { font-size:12.5px; font-weight:700; opacity:.85; }
+  .tab.tab-m.filled::after { position:absolute; top:1px; right:3px; margin:0; }
+  .tabs { align-items:stretch; }
+  .tabs .tab.rep { display:flex; align-items:center; }
   .content { padding:16px; }
   .toolbar { display:flex; gap:8px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
   .lock-badge { background:#7f1d1d; color:#fff; font-size:12px; font-weight:700; padding:3px 10px; border-radius:6px; }
@@ -598,7 +607,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver214";
+const APP_VER = "ver215";
 const APP_DATA = "02dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -1835,7 +1844,8 @@ const CAT_NOTE = [
   { c:"INSERIRE RIMBORSO KM", text:true },
   { c:"INSERIRE UNA TANTUM", text:true },
   { c:"INSERIRE PREMIO", text:true },
-  { c:"CHIUDERE ANCHE CON TFR", text:false }
+  { c:"CHIUDERE ANCHE CON TFR", text:false },
+  { c:"TRATTENERE ACCONTO/ANTICIPO NETTI", text:true }   /* ver215 (02/12/2026, Christian: «Tra le note del mese aggiungi Trattenere acconto/anticipo netti») */
 ];
 const CAT_SET = {}; CAT_NOTE.forEach(function(x){ CAT_SET[x.c] = x; });
 const ANAGRAFICA9 = {
@@ -8622,6 +8632,11 @@ function App(){
   const [dirty, setDirty] = useState(false);
   /* ver213: altezza vera della testata (che va a capo), per tenere le linguette ferme subito sotto */
   const hdrObs = useRef(null);
+  /* ver215: le linguette stanno in una fila sola; se la fila è più larga dello schermo (telefono) si porta in vista la linguetta aperta,
+     spostando solo la fila (scrollLeft), mai la pagina. */
+  useEffect(function(){ const bar = document.querySelector(".tabs"), t = bar && bar.querySelector(".tab.active"); if (!bar || !t) return;
+    const l = t.offsetLeft - bar.offsetLeft, r = l + t.offsetWidth;
+    if (l < bar.scrollLeft) bar.scrollLeft = Math.max(0, l - 8); else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth + 8; });
   useEffect(function(){
     const hd = document.querySelector(".app-header");
     if (!hd || (hdrObs.current && hdrObs.current.el === hd) || typeof ResizeObserver === "undefined") return;
@@ -9502,7 +9517,7 @@ function App(){
         {MONTH_ABBR.map(function(a,i){
           const d = state.dati[monthKey(anno, i+1)] || {};
           const filled = Object.keys(d).some(function(k){ const rr=d[k]; return rr.giorni && Object.keys(rr.giorni).length>0; });
-          return <div key={a} className={"tab" + (vista==="m"+(i+1)?" active":"") + (filled?" filled":"")} onClick={function(){ setVista("m"+(i+1)); }}>{a}</div>;
+          return <div key={a} className={"tab tab-m" + (vista==="m"+(i+1)?" active":"") + (filled?" filled":"")} onClick={function(){ setVista("m"+(i+1)); }}><span className="tab-mese">{a}</span><span className="tab-anno">{anno}</span></div>;   /* ver215: l'anno sotto ogni mese */
         })}
         <div className={"tab rep" + (vista==="rep"?" active":"")} onClick={function(){ setVista("rep"); }}>📊 Riepiloghi</div>
         <div className={"tab rep" + (vista==="ana"?" active":"")} onClick={function(){ setVista("ana"); }}>📇 Anagrafica</div>
