@@ -28,12 +28,14 @@ const g=(t,re)=>(t.match(re)||[,null])[1];
     T('V02 tornano: «✓ torna» verde accanto alla casella', /✓ torna/.test(bA) && await A.locator('.dich-grp .badge.torna').count()===1, bA);
     T('V03 dichiarate più alte: «✗ non torna: mancano 2,500 h nel Tabellone»', /✗ non torna: mancano 2,500 h nel Tabellone/.test((await bB.innerText()).replace(/\s+/g,' ')), await bB.innerText());
     const col=await bB.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).borderTopColor,getComputedStyle(e).color]);
-    T('V04 in rosso', col[0]==='rgb(254, 226, 226)' && col[1]==='rgb(220, 38, 38)' && col[2]==='rgb(153, 27, 27)', col.join(' '));
+    /* ver222 (Christian: «tutto ciò che e' a credito operatore … va in rosso tenue»): «mancano … nel Tabellone» è a credito operatore → rosso tenue. Attesa aggiornata, non aggirata. */
+    T('V04 in rosso tenue (a credito operatore, ver222)', col[0]==='rgb(253, 232, 232)' && col[1]==='rgb(241, 153, 153)' && col[2]==='rgb(127, 29, 29)', col.join(' '));
     T('V05 Tabellone più alto: «✗ non torna: nel Tabellone ci sono 51,000 h in più»', /nel Tabellone ci sono 51,000 h in più/.test(bG.replace(/\s+/g,' ')), bG);
     const pos=await A.evaluate(c=>{ const e=c.querySelector('.e-riga .foot-tot'), d=c.querySelector('.e-riga .dich-grp'), i=d.querySelector('.dich-in'), f=c.querySelector('.foot-noner');
       const r=x=>x.getBoundingClientRect(); return {eT:r(e).top,eB:r(e).bottom,dT:r(d).top,dB:r(d).bottom,fT:r(f).top,fs:getComputedStyle(i).fontSize,lfs:getComputedStyle(d.querySelector('label')).fontSize}; });
     T('V06 ore dichiarate sulla riga di E), sopra F)', pos.dT<pos.eB && pos.dB>pos.eT && pos.fT>=pos.dB-1, JSON.stringify(pos));
-    T('V07 casella delle ore dichiarate a 19px, etichetta 15px', pos.fs==='19px' && pos.lfs==='15px', pos.fs+' '+pos.lfs);
+    /* ver222 (Christian: «Il font delle Ore dichiarate nella cella gialla va più grande (uniforma)»): 22px come il numero di E. Attesa aggiornata. */
+    T('V07 casella delle ore dichiarate a 22px (ver222), etichetta 15px', pos.fs==='22px' && pos.lfs==='15px', pos.fs+' '+pos.lfs);
     // guida e riga «Servizio chiuso»
     const gt=(await A.locator('.ero-guida').innerText()).replace(/\s+/g,' ');
     T('V08 guida «Ore che NON erodono il massimale: dove si segnano»', /Ore che NON erodono il massimale: dove si segnano/.test(gt) && /ore lavorate.*erodono sempre/.test(gt) && /Senza ER/.test(gt), gt.slice(0,120));
