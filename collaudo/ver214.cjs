@@ -20,7 +20,8 @@ async function misura(pg,nome){ return K.carta(pg,nome).evaluate(c=>{ const h=c.
     T('V01 nome a 32px', m.nfs==='32px', m.nfs);
     T('V02 il mese compare una volta sola, subito sotto il nome (17px, allineato a sinistra)', m.mesi===1 && m.mtxt[0]==='Ottobre 2026' && m.mT>=m.nB-2 && m.mT-m.nB<8 && Math.abs(m.mL-m.nL)<2 && m.mfs==='17px', JSON.stringify(m));
     T('V03 riquadro «COSA DEVE RISULTARE IN E» più piccolo e tenue', m.ceH<rif.ceH && m.ceBg==='rgb(234, 242, 251)' && m.ceLbl==='13px' && m.ceVal==='18px', m.ceH+' < '+rif.ceH+' '+m.ceBg);
-    T('V04 testo del riquadro invariato', m.ceTxt===rif.ceTxt, m.ceTxt+' | '+rif.ceTxt);
+    /* ver222 (Christian: «Togli D»): cambia solo la spiegazione accanto a «—» (le ore dichiarate al posto di D). Attesa aggiornata, non aggirata. */
+    T('V04 testo del riquadro invariato salvo la spiegazione della ver222', m.ceTxt.replace('scrivi le ore dichiarate (sulla riga di E) per calcolarlo','X')===rif.ceTxt.replace('scrivi D (ore lavorate da inserire) per calcolarlo','X'), m.ceTxt+' | '+rif.ceTxt);
     await K.vai(pg,'Dic'); await pg.waitForTimeout(300); const d=await misura(pg,'ALFA PROVA');
     T('V05 cambiando mese il mese sotto il nome si aggiorna', d.mtxt[0]==='Dicembre 2026', d.mtxt.join());
     await K.vai(pg,'Ott'); await pg.waitForTimeout(300);

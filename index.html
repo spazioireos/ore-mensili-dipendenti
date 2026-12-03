@@ -3839,11 +3839,8 @@ function EmployeeCard(props){
         <span className="pill">A) ORE SETT: {fmtH(oreSettAt(dp,y,m))}</span>
         <span className="pill" title="Monte ore mensile: 165 h per chi fa 38 h/settimana, in proporzione per gli altri">B) ORE MENSILI: {fmtH(monteFissoMese(dp,y,m))}</span>
         <span className="pill" style={{ background:"#fde047", color:"#12324f", fontWeight:800 }} title={meseCedolinoTetto(dp,y,m) ? "Ore che devono risultare nel totale teorico mensile per avere le ore contrattuali, nel mese = B (ore mensili), in proporzione se il contratto copre solo una parte del mese: come il cedolino mensilizzato. È la soglia: lo straordinario è solo ciò che la supera." : ("Ore che devono risultare nel totale teorico mensile per avere le ore contrattuali, nel mese = B (ore mensili) ÷ 26 (" + fmt3(quotaC(dp,y,m)) + " h al giorno) × giorni non domenicali in forza (" + giorniRetribuibiliInForza(dp,y,m,rec,6) + "). È la soglia: lo straordinario è solo ciò che la supera.")}>C) ORE CHE DEVONO RISULTARE NEL TOTALE TEORICO MENSILE PER AVERE LE ORE CONTRATTUALI: {fmtH(oreRetribuibili(dp,y,m,rec))}</span>
-        {/* ver199 (21/11/2026, Christian): «D (nuova) ore lavorate da inserire, seguite da cella gialla compilabile» — un dato NUOVO
-            e separato dalle «Ore dichiarate (uso interno)» (sua scelta), salvato in rec.oreLav; non entra in nessun altro calcolo */}
-        <span className="pill pill-d">D) ORE LAVORATE DA INSERIRE: <input className="orelav-in" value={rec.oreLav || ""} placeholder="—" disabled={mLocked}
-          onFocus={selTuttoFocus} onMouseDown={selTuttoMouseDown} onMouseUp={selTuttoMouseUp}
-          onChange={function(e){ props.onOreLav(dp.id, e.target.value); }} title="Ore lavorate da inserire nel mese: servono solo a calcolare «COSA DEVE RISULTARE IN E» qui sotto." /></span>
+        {/* ver222 (03/12/2026, Christian: «Togli D e diventi come proponi tu»): la casella D) ORE LAVORATE DA INSERIRE (ver199) è tolta.
+            Il dato già scritto (rec.oreLav) resta nei dati, non si mostra più; «COSA DEVE RISULTARE IN E» si calcola dalle ore dichiarate. */}
         <span className="pill">{contrLabelAt(dp,y,m)}</span>
         {orarioTempAt(dp,y,m)!=null ? <span className="pill" style={{ background:"#fde68a", color:"#78350f" }}>⏱ orario temp. {fmtH(orarioTempAt(dp,y,m))}h</span> : null}
         {(function(){ const ce=cessEffStr(dp); if(!ce) return null; const now=new Date(); const tInt=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate(); const ceInt=ymdIt(ce); return (ceInt && ceInt < tInt) ? <span className="pill cess">CESSATO {ce}</span> : <span className="pill" style={{ background:"#fbe0ec", color:"#8A2358" }}>fino al {ce}</span>; })()}
@@ -3853,16 +3850,17 @@ function EmployeeCard(props){
         <button className="edit-mini" title="Modifica anagrafica" onClick={function(){ props.onEditDip(dp); }}>✎</button>
         <button className="edit-mini" title="Elimina definitivamente" onClick={function(){ props.onDelDip(dp); }}>🗑</button>
       </div>
-      {/* ver199 (21/11/2026, Christian): «COSA DEVE RISULTARE IN E» = B + (D − C): se D > C, B + (D − C); se D = C, B; se D < C, B − (C − D) */}
+      {/* ver222 (03/12/2026, Christian: «Togli D e diventi come proponi tu»): «COSA DEVE RISULTARE IN E» = ore dichiarate + conguaglio dei
+          mesi prima, cioè lo stesso «Da pagare» del Conguaglio ore e lo stesso conto del verdetto «torna / non torna» (ver218). Prima era
+          B + (D − C), con D scritta a parte. Spiegazione scritta da Claude. */}
       {(function(){
-        const B = monteFissoMese(dp, y, m), C = oreRetribuibili(dp, y, m, rec);
-        const dTxt = String(rec.oreLav == null ? "" : rec.oreLav).trim();
-        const D = dTxt === "" ? null : parseHour(dTxt);
-        const ris = (D == null || isNaN(D)) ? null : R2(B + (D - C), 3);
-        const spieg = ris == null ? "scrivi D (ore lavorate da inserire) per calcolarlo"
-          : (Math.abs(D - C) < 0.0005 ? "D = C, quindi B = " + fmt3(B)
-             : (D > C ? "D > C, quindi B + (D − C) = " + fmt3(B) + " + (" + fmt3(D) + " − " + fmt3(C) + ")"
-                      : "D < C, quindi B − (C − D) = " + fmt3(B) + " − (" + fmt3(C) + " − " + fmt3(D) + ")"));
+        const dTxt = String(rec.dich == null ? "" : rec.dich).trim();
+        const dn = dTxt === "" ? NaN : parseFloat(dTxt.replace(",", "."));
+        const Sg = Math.round((props.saldoPrec || 0) * 100) / 100;
+        const ris = isNaN(dn) ? null : R2(Sg + dn, 3);
+        const spieg = ris == null ? "scrivi le ore dichiarate (sulla riga di E) per calcolarlo"
+          : (Math.abs(Sg) > 0.005 ? "= ore dichiarate " + fmt3(dn) + (Sg > 0 ? " + " : " − ") + fmt3(Math.abs(Sg)) + " di conguaglio dei mesi prima (come «Da pagare» del Conguaglio ore)"
+             : "= ore dichiarate " + fmt3(dn) + " (nessun conguaglio dai mesi prima)");
         return <div className="cosa-e"><span className="cosa-e-lbl">COSA DEVE RISULTARE IN E</span>
           <span className="cosa-e-val">{ris == null ? "—" : fmt3(ris)}</span><span className="cosa-e-sp">{spieg}</span></div>;
       })()}

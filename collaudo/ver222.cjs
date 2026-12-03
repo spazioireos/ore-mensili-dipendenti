@@ -41,6 +41,15 @@ const altri=async(C)=>C.evaluate(c=>[...c.querySelectorAll('.cong')].filter(b=>/
     const cg=await C.locator('.cong-cg').first().innerText().catch(()=>'');
     T('D04 il Conguaglio ore usa 75,5 (Dichiarate 75,500, a tre decimali come prima)', /Dichiarate\s*75,500/.test(cg), cg.replace(/\s+/g,' ').slice(0,80));
     T('D05 nessun errore', E.length===0, E.join('|')); if(PNG){ await C.locator('.e-riga').screenshot({path:PNG+'/riga-e.png'}); } await ctx.close(); }
+  /* terza parte (Christian: «Togli D e diventi come proponi tu»): niente casella D; «COSA DEVE RISULTARE IN E» = dichiarate + conguaglio */
+  { const o=await caso(br,'70','76','ver221'); T('K00 ver221: c\'era la casella D', await o.C.locator('.pill-d input').count()===1); await o.ctx.close(); }
+  for(const [id,ds,do_,val,re] of [['K01 conguaglio +5, dichiarate 76','70','76','81,000',/ore dichiarate 76,000 \+ 5,000 di conguaglio/],
+                                   ['K02 conguaglio −5, dichiarate 86','60','86','81,000',/ore dichiarate 86,000 − 5,000 di conguaglio/],
+                                   ['K03 senza conguaglio, dichiarate 81','65','81','81,000',/= ore dichiarate 81,000 \(nessun conguaglio/],
+                                   ['K04 senza dichiarate','70',null,'—',/scrivi le ore dichiarate/]]){
+    const {ctx,C,E}=await caso(br,ds,do_); const v=(await C.locator('.cosa-e-val').innerText()).trim(), sp=await C.locator('.cosa-e-sp').innerText();
+    const dpill=await C.locator('.pill-d').count(); const ver=await C.locator('.dich-grp .badge').count()?await C.locator('.dich-grp .badge').innerText():'';
+    T(id+': niente D, COSA DEVE RISULTARE IN E = '+val, dpill===0&&v===val&&re.test(sp)&&(do_===null||/✓ torna/.test(ver))&&E.length===0, v+' | '+sp+' | '+ver); await ctx.close(); }
   /* Risultato del mese: sopra la base rosso tenue, sotto viola morello, in pari verde */
   { const {ctx,pg,E}=await caso(br,'70','76'); let ok=true, det=[];
     for(const m of ['Ott','Nov']){ await K.vai(pg,m); const r=await pg.evaluate(()=>[...document.querySelectorAll('.cong-ris')].map(b=>{ const c=b.querySelector('.cong-chip.strong'),s=b.querySelector('.cong-status'); return [b.className.split(' ').pop(),getComputedStyle(c).backgroundColor,getComputedStyle(s).backgroundColor,c.innerText.replace(/\s+/g,' ')]; }));

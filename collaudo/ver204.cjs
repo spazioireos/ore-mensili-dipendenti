@@ -48,7 +48,8 @@ async function leggi(br,dir,S,anno,mese,w){ const ctx=await br.newContext({viewp
   T('T01 ottobre 27 gg: C = B = 82,500 (ver203: 85,673)', R.A.C==='82,500' && R.Av.C==='85,673', R.A.C+' / '+R.Av.C);
   T('T02 ottobre: Risultato del mese +5,167 = supplementari a cedolino (ver203 su C: +1,994)', R.A.ris==='+5,167' && R.Av.ris==='+1,994' && /supplementari 5,167 h/.test(R.A.chip), R.A.ris+' / '+R.Av.ris+' · '+R.A.chip);
   T('T03 ottobre: capsula «Devi riempire ancora per» TOLTA dalla ver213 (Christian: «eliminala»; prima C − G = −5,167)', !R.A.anc, R.A.anc);
-  T('T04 ottobre: «COSA DEVE RISULTARE IN E» con D = 85 → 85,000 (ver203: 81,827)', /85,000/.test(R.A.cosaE) && /81,827/.test(R.Av.cosaE), R.A.cosaE.slice(0,90)+' / '+R.Av.cosaE.slice(0,60));
+  /* ver222 (Christian: «Togli D»): D non c'è più e «COSA DEVE RISULTARE IN E» viene dalle ore dichiarate (qui assenti → «—»). Attesa aggiornata, non aggirata. */
+  T('T04 ottobre: senza D (ver222) e senza ore dichiarate «COSA DEVE RISULTARE IN E» è «—» (ver203 con D = 85: 81,827)', /—/.test(R.A.cosaE) && /scrivi le ore dichiarate/.test(R.A.cosaE) && /81,827/.test(R.Av.cosaE), R.A.cosaE.slice(0,90)+' / '+R.Av.cosaE.slice(0,60));
   T('T05 ottobre: H, G, massimale e cedOre identici alla ver203', R.A.H===R.Av.H && R.A.G===R.Av.G && R.A.tetto===R.Av.tetto && R.A.ced===R.Av.ced, R.A.H+' '+R.A.tetto+' '+R.A.ced);
   T('T06 ottobre: riquadro «Da inserire a cedolino» identico alla ver203', R.A.box===R.Av.box);
   T('T07 novembre 25 gg: C = 82,500 (ver203: 79,327), Risultato −2,500 = da trattenere a cedolino', R.B.C==='82,500' && R.Bv.C==='79,327' && /^[−-]2,500$/.test(R.B.ris) && /da trattenere 2,500 h/.test(R.B.chip), R.B.C+' '+R.B.ris+' · '+R.B.chip);
