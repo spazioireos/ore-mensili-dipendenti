@@ -413,6 +413,17 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
   .cong.warn .cong-chip.strong, .cong.warn .cong-status { background:#b91c1c; }
   .cong.over .cong-chip.strong, .cong.over .cong-status { background:#0d9488; }
   .cong.ok   .cong-chip.strong, .cong.ok   .cong-status { background:#15803d; }
+  /* ver222 (03/12/2026, Christian: «nel box conguaglio … rendilo grigiolino se azzerato, lascia l'etichetta in rosso tenue se il
+     «da pagare» non è stato soddisfatto. Inoltre uniforma in grandezza tutte le etichette del box tenendo un po' più grande la dicitura
+     Saldo azzerato o non azzerato»). Solo il riquadro «Conguaglio ore» (.cong-cg): «Da pagare» grigiolino se il saldo è azzerato,
+     rosso tenue se mancano o avanzano ore; tutte le pastiglie della stessa misura, il cartellino dell'esito un po' più grande.
+     Il riquadro «Ore in più / in meno» e il Tetto annuo, che usano le stesse classi, NON cambiano. */
+  .cong.cong-cg .cong-chip, .cong.cong-cg .cong-chip.strong { font-size:14px; font-weight:700; padding:3px 12px; border:1px solid rgba(0,0,0,.18); box-shadow:none; color:#1f2937; background:#fff; }
+  .cong.cong-cg .cong-chip b, .cong.cong-cg .cong-chip.strong b { font-size:16px; font-weight:800; letter-spacing:0; }
+  .cong.cong-cg.ok .cong-chip.strong { background:#e5e7eb; border:2px solid #9ca3af; color:#374151; }
+  .cong.cong-cg.warn .cong-chip.strong, .cong.cong-cg.over .cong-chip.strong { background:#fde8e8; border:2px solid #f19999; color:#7f1d1d; }
+  .cong.cong-cg .cong-status { font-size:16px; padding:5px 14px; }
+  .cong.cong-cg .cong-status b { font-size:19px; }
   /* c) TOT calcolato: era a 12px sotto la griglia, ora si legge da lontano. */
   .foot-line .foot-tot { font-size:16px; }
   .foot-line .foot-tot b { font-size:22px; font-weight:900; color:#0F2740; }
@@ -628,8 +639,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver221";
-const APP_DATA = "02dic26";
+const APP_VER = "ver222";
+const APP_DATA = "03dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -4196,7 +4207,7 @@ function EmployeeCard(props){
           const manca = Math.round((daPag - P) * 100) / 100;
           const azzeraBtn = (!mLocked) ? <button className="azzera-btn" title="Considera saldato il credito/debito fino a questo mese: dal mese dopo il saldo riparte da zero" onClick={function(){ props.onAzzeraSaldo(dp.id); }}>⊘ Azzera saldo</button> : null;
           if (azzerato){
-            return <div className="cong ok">
+            return <div className="cong cong-cg ok">
               <div className="cong-head">✓ Conguaglio ore — SALDO AZZERATO MANUALMENTE</div>
               <div className="cong-row">
                 <span className="cong-status">Saldo azzerato ✓</span>
@@ -4209,7 +4220,7 @@ function EmployeeCard(props){
           if (!hasD){
             if (Math.abs(S) <= 0.005) return null;
             const cls = S > 0.005 ? "warn" : "over";
-            return <div className={"cong " + cls}>
+            return <div className={"cong cong-cg " + cls}>
               <div className="cong-head">⚠️ Conguaglio ore — inserisci le “ore dichiarate” del mese</div>
               <div className="cong-row">
                 <span className="cong-chip">Saldo precedente <b>{fmtH(S)}</b></span>
@@ -4222,7 +4233,7 @@ function EmployeeCard(props){
           if (Math.abs(S) <= 0.005 && Math.abs(manca) <= 0.005) return null;
           const pct = daPag > 0 ? Math.max(0, Math.min(100, Math.round(P / daPag * 100))) : (P > 0 ? 100 : 0);
           const cls = manca > 0.005 ? "warn" : (manca < -0.005 ? "over" : "ok");
-          return <div className={"cong " + cls}>
+          return <div className={"cong cong-cg " + cls}>
             <div className="cong-head">{manca > 0.005 ? "⚠️" : (manca < -0.005 ? "⚠️" : "✓")} Conguaglio ore</div>
             <div className="cong-row">
               <span className="cong-chip">Saldo prec. <b>{fmtH(S)}</b></span>

@@ -112,3 +112,5 @@ Esito **13/0**. `ver187.cjs 8340` 32/0.
 **02/12/2026, ver219** (F, F1 e F2 su una riga, compatti): `ver219.cjs` **8/0** (`python3 collaudo/rigenera.py ver218`; argomento facoltativo: cartella dove salvare i PNG). `ver214` L01 aggiornato (F, F1, F2 dentro `.f-riga`).
 
 **02/12/2026, collaudo integrato** (Fogli ore rev 28 · Collaboratori rev 28 · Dipendenti ver221 · USOINT ver162 · integrata rev 8): batteria Dipendenti 25 script a zero falliti. ⚠️ **Due attese riallineate, non aggirate**: `ver209.cjs` S06 confronta i numeri di ogni schema **ordinati** (dalla ver221 la riga EXF può cambiare posto: stessi numeri) → **17/0**; `ver216.cjs` V09 pretende che rispetto alla ver215 manchino **esattamente** i 3 numeri delle celle MAL 0h (ver217) e nient'altro → **13/0**. Da qui non falliscono più di proposito.
+
+**03/12/2026, ver222** (riquadro «Conguaglio ore»: «Da pagare» grigiolino col saldo azzerato, rosso tenue se non soddisfatto; pastiglie tutte a 14px, esito a 16px): `ver222.cjs` **15/0** (`python3 collaudo/rigenera.py ver221`; argomento facoltativo: cartella per i PNG).
