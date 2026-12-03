@@ -628,6 +628,20 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
   .yearbar { background:#eef5e9; border:1px solid #c9d9c3; }
   .yearbar button { color:#14532d; }
   .yearbar button:hover { background:#d9e9d3; }
+/* ver224: riquadro «Totale ore mese da Fogli ore» (al posto della riga del confronto) */
+.fo-tot{ background:#f1f5f9; border-left:4px solid #94a3b8; border-bottom:1px solid #cbd5e1; color:#334155; padding:6px 10px; font-size:13px; line-height:1.45; }
+.fo-tot.diff{ background:#fffbeb; border-left-color:#f97316; border-bottom-color:#fde68a; color:#78350f; }
+.fo-tot-tit{ font-size:14px; margin-bottom:3px; }
+.fo-tot-pill{ display:flex; flex-wrap:wrap; gap:4px 6px; }
+.fo-tot-pill > span{ background:#fff; border:1px solid #cbd5e1; border-radius:999px; padding:1px 9px; font-size:13px; }
+.fo-tot-pill > span.fo-tot-forte{ background:#1f4e82; border-color:#1f4e82; color:#fff; }
+.fo-tot-scroll{ overflow-x:auto; margin-top:5px; }
+.fo-tot-tab{ border-collapse:collapse; font-size:13px; background:#fff; min-width:100%; }
+.fo-tot-tab th{ background:#eef5fc; color:#1f4e82; font-weight:700; padding:2px 7px; border:1px solid #cbd5e1; white-space:nowrap; font-size:12.5px; }
+.fo-tot-tab td{ padding:2px 7px; border:1px solid #e2e8f0; text-align:right; white-space:nowrap; }
+.fo-tot-tab td.fo-tot-nome{ text-align:left; white-space:normal; min-width:220px; }
+.fo-tot-diff{ margin-top:4px; font-weight:700; }
+.fo-tot-nota{ margin-top:3px; font-style:italic; font-size:12.5px; }
 </style>
 </head>
 <body>
@@ -659,7 +673,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver223";
+const APP_VER = "ver224";
 const APP_DATA = "03dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -3902,21 +3916,43 @@ function EmployeeCard(props){
         <span> · il confronto con Fogli ore è <b>sospeso</b> e il residuo <b>non viene pubblicato</b>: l'app non può sapere quali ore sono di chi, e mostrarne una sola sarebbe una bugia. Per sbloccarlo distingui i nomi nelle due anagrafiche.</span>
       </div> : null}
       {props.fogliOre ? (function(){
+        /* ver224 (03/12/2026, Christian: «riepilogo "Totale ore mese" preso da Fogli ore con tutte le specifiche» → «Al posto della riga»,
+           «Totale + servizi»). Prende il posto della riga «ℹ️ Confronto con "Fogli ore"»: totale del mese, una riga per servizio, assenze,
+           e sotto le differenze col Tabellone come prima. Solo lettura. ⚠ Diciture nuove, scritte da Claude. */
         const fo = props.fogliOre;
         const info = !!fo.soloInfo;
+        const det = fo.det || { svc:[], tot:{ o:0, i:0, perm:0, sp:0, pause:0, ni:0, gg:0 }, assConta:{} };
+        const T = det.tot;
         const cassette = Object.keys(fo.assConta || {}).sort();
-        const stile = info
-          ? { background:"#f1f5f9", borderLeft:"4px solid #94a3b8", borderBottom:"1px solid #cbd5e1", color:"#334155" }
-          : { background:"#fffbeb", borderLeft:"4px solid #f97316", borderBottom:"1px solid #fde68a", color:"#78350f" };
-        return <div style={Object.assign({ fontSize:"12px", fontWeight:600, padding:"6px 10px", lineHeight:"1.5" }, stile)}>
-          <b>ℹ️ Confronto con "Fogli ore"</b> — {dp.nome}
-          <span> · ore sul foglio ore: <b>{fmtH(fo.totFo)} h</b></span>
-          {cassette.length > 0
-            ? <span> · assenze segnate: {cassette.map(function(k){ return k + " " + fo.assConta[k] + " gg"; }).join(" · ")}</span>
-            : <span> · assenze segnate: nessuna</span>}
-          {fo.diffTot ? <span> · totale mese: tu: <b>{fmtH(fo.totMio)} h</b> · Fogli ore: <b>{fmtH(fo.totFo)} h</b></span> : null}
-          {fo.giorni.length > 0 ? <span> · giorni discordanti: {fo.giorni.map(function(g){ return g.g + " (tu: " + g.mio + " / Fogli ore: " + g.fo + ")"; }).join(" · ")}</span> : null}
-          <span style={{ fontWeight:500, fontStyle:"italic" }}> — è solo un avviso informativo e ignorabile: l'inserimento manuale resta quello valido.</span>
+        const n0 = function(v){ return v ? String(v) : "—"; };
+        const h0 = function(v){ return v > 0.0005 ? fmtH(v) : "—"; };
+        const nomeSvc = function(r){ const dove = [r.sede, r.via, r.com, r.alu].filter(function(x){ return x && x.trim(); }).join(" · ");
+          return (r.si + 1) + "° servizio" + (r.mans ? " — " + r.mans : "") + (dove ? " (" + dove + ")" : ""); };
+        return <div className={"fo-tot" + (info ? "" : " diff")}>
+          <div className="fo-tot-tit"><b>📋 Totale ore mese da Fogli ore</b> — {dp.nome}</div>
+          <div className="fo-tot-pill">
+            <span>Ordinarie: <b>{fmtH(T.o)} h</b></span>
+            <span>Indirette: <b>{fmtH(T.i)} h</b></span>
+            <span className="fo-tot-forte">Ordinarie + indirette: <b>{fmtH(fo.totFo)} h</b></span>
+            <span>Giorni lavorati: <b>{T.gg}</b></span>
+            <span>Permessi: <b>{T.perm > 0.0005 ? fmtH(T.perm) + " h" : "—"}</b></span>
+            <span>Spole: <b>{n0(T.sp)}</b></span>
+            <span>Pause pranzo: <b>{n0(T.pause)}</b></span>
+            <span>Non imputabili: <b>{n0(T.ni)}</b></span>
+            <span>Assenze: <b>{cassette.length > 0 ? cassette.map(function(k){ return k + " " + fo.assConta[k] + " gg"; }).join(" · ") : "nessuna"}</b></span>
+          </div>
+          {det.svc.length > 0 ? <div className="fo-tot-scroll"><table className="fo-tot-tab"><thead><tr>
+            <th>Servizio</th><th>Ordinarie</th><th>Indirette</th><th>Ord. + ind.</th><th>Giorni lavorati</th><th>Permessi (h)</th><th>Spole</th><th>Pause</th><th>Non imp.</th>
+          </tr></thead><tbody>
+            {det.svc.map(function(r){ return <tr key={"s" + r.si}>
+              <td className="fo-tot-nome">{nomeSvc(r)}</td><td>{h0(r.o)}</td><td>{h0(r.i)}</td><td><b>{h0(r.o + r.i)}</b></td><td>{n0(r.gg)}</td><td>{h0(r.perm)}</td><td>{n0(r.sp)}</td><td>{n0(r.pause)}</td><td>{n0(r.ni)}</td>
+            </tr>; })}
+          </tbody></table></div> : null}
+          {(fo.diffTot || fo.giorni.length > 0) ? <div className="fo-tot-diff">
+            {fo.diffTot ? <span>⚠ totale mese: tu: <b>{fmtH(fo.totMio)} h</b> · Fogli ore: <b>{fmtH(fo.totFo)} h</b></span> : null}
+            {fo.giorni.length > 0 ? <span>{fo.diffTot ? " · " : "⚠ "}giorni discordanti: {fo.giorni.map(function(g){ return g.g + " (tu: " + g.mio + " / Fogli ore: " + g.fo + ")"; }).join(" · ")}</span> : null}
+          </div> : null}
+          <div className="fo-tot-nota">È solo un avviso informativo e ignorabile: l'inserimento manuale resta quello valido.</div>
         </div>;
       })() : null}
       <div className="grid-wrap">
@@ -8565,6 +8601,38 @@ function foAggregaMese(daysList){
   Object.keys(ass).forEach(function(d){ const a = ass[d]; if (!a) return; assConta[a] = (assConta[a] || 0) + 1; });
   return { tot: Math.round(tot * 100) / 100, ore: ore, ass: ass, assConta: assConta };
 }
+/* ver224 (03/12/2026, Christian: «nel tabellone, nel box del lavoratore X, mi dai un riepilogo "Totale ore mese" preso da Fogli ore
+   con tutte le specifiche?» → «Al posto della riga», «Totale + servizi»). Solo lettura dei documenti già letti da foLeggiMese.
+   Stesse regole di foAggregaMese: un giorno con assenza (su qualunque servizio) vale 0 ore e l'assenza si conta una volta sola;
+   ordinarie = 4 fasce dirette, indirette = 2 fasce indirette; permessi (ore), spole, pause, non imputabili come in Fogli ore. */
+function foDettaglioMese(tsList){
+  const ass = {};
+  (tsList || []).forEach(function(t){ const days = t && t.days; if (!days || typeof days !== "object") return;
+    Object.keys(days).forEach(function(k){ const d = parseInt(k, 10), e = days[k]; if (isNaN(d) || !e || typeof e !== "object") return;
+      const ab = foNorm(e.absence); if (ab !== "" && !ass[d]) ass[d] = ab; }); });
+  const ore2 = function(e, da, a){ let t = 0; for (let i = da; i < a; i++){ const x = foParseMin(e[FO_FASCE[i][0]]), z = foParseMin(e[FO_FASCE[i][1]]); if (x !== null && z !== null && z > x) t += (z - x) / 60; } return t; };
+  const svc = [], ggTot = {};
+  const tot = { o:0, i:0, perm:0, sp:0, pause:0, ni:0 };
+  (tsList || []).slice().sort(function(a, b){ return (parseInt(a && a.serviceIdx, 10) || 0) - (parseInt(b && b.serviceIdx, 10) || 0); }).forEach(function(t){
+    const days = (t && t.days && typeof t.days === "object") ? t.days : {};
+    const r = { si:(parseInt(t.serviceIdx, 10) || 0), mans:String(t.mansione || ""), sede:String(t.sede || ""), via:String(t.dettagli || ""), com:String(t.comune || ""), alu:String(t.alunno || ""),
+                o:0, i:0, perm:0, sp:0, pause:0, ni:0, gg:0 };
+    let dati = false;
+    Object.keys(days).forEach(function(k){ const d = parseInt(k, 10), e = days[k]; if (isNaN(d) || d < 1 || d > 31 || !e || typeof e !== "object") return;
+      if (e.spole){ const v = parseInt(e.spole, 10) || 0; r.sp += v; if (v) dati = true; }
+      if (e.pausa){ const v = parseInt(e.pausa, 10) || 0; r.pause += v; if (v) dati = true; }
+      if (e.perm){ const v = parseFloat(String(e.perm).replace(",", ".").replace(/h/i, "")); if (!isNaN(v)){ r.perm += v; dati = true; } }
+      if (e.nonImp && !e.absence){ r.ni++; dati = true; }
+      if (ass[d]){ if (foNorm(e.absence) !== "") dati = true; return; }
+      const o = ore2(e, 0, 4), i = ore2(e, 4, 6);
+      r.o += o; r.i += i; if (o + i > 0){ r.gg++; ggTot[d] = 1; dati = true; } });
+    if (!dati) return;
+    svc.push(r); tot.o += r.o; tot.i += r.i; tot.perm += r.perm; tot.sp += r.sp; tot.pause += r.pause; tot.ni += r.ni;
+  });
+  tot.gg = Object.keys(ggTot).length;
+  const assConta = {}; Object.keys(ass).forEach(function(d){ assConta[ass[d]] = (assConta[ass[d]] || 0) + 1; });
+  return { svc:svc, tot:tot, assConta:assConta };
+}
 /* codice-assenza di QUESTA app per una cella: null se vuota, numerica, "--" o "AN" */
 function foCodiceMio(v){
   const s = String(v === null || v === undefined ? "" : v).trim();
@@ -8609,6 +8677,7 @@ function foConfronta(rec, y, m, agg){
            soloInfo: (!diffTot && giorni.length === 0),
            /* ver187: chiusura del mese in Fogli ore e risposta sul completamento (solo da mostrare) */
            chiusura: (agg && agg.chiusura) ? agg.chiusura : null,
+           det: (agg && agg.det) ? agg.det : null,   /* ver224: totale ore mese da Fogli ore, con i servizi */
            haDatiFo: !!(agg && ((agg.tot || 0) > 0.005 || (agg.ass && Object.keys(agg.ass).length))) };
 }
 /* ver150 (10/11/2026, punto 1 dell'elenco, risposta di Christian: «avvisa»).
@@ -8731,13 +8800,13 @@ function foLeggiMeseVero(db, cache, y, m){
         } catch (e){ console.error("foLeggiMese", e); }
       });
       const perNome = {};
-      Object.keys(perUid).forEach(function(u){ const ag = foAggregaMese(perUid[u]); ag.chiusura = foChiusuraMese(perUidTs[u]); perNome[foChiave(utenti[u])] = ag; });   /* ver149 (punto 8): la chiave ignora accenti e apostrofo finale · ver187: + chiusura del mese */
+      Object.keys(perUid).forEach(function(u){ const ag = foAggregaMese(perUid[u]); ag.chiusura = foChiusuraMese(perUidTs[u]); ag.det = foDettaglioMese(perUidTs[u]); perNome[foChiave(utenti[u])] = ag; });   /* ver149 (punto 8): la chiave ignora accenti e apostrofo finale · ver187: + chiusura del mese */
       /* ver158 (TR-03): lo stesso aggregato tenuto anche per UID dell'account. Chi ha
          l'account agganciato in scheda non passa piu' dal nome, quindi gli omonimi e le
          scritture diverse non lo toccano. ⚠ `perNome` resta identico: nessuno dei conti di
          prima cambia. */
       const perUidAgg = {};
-      Object.keys(perUid).forEach(function(u){ const ag = foAggregaMese(perUid[u]); ag.chiusura = foChiusuraMese(perUidTs[u]); perUidAgg[u] = ag; });
+      Object.keys(perUid).forEach(function(u){ const ag = foAggregaMese(perUid[u]); ag.chiusura = foChiusuraMese(perUidTs[u]); ag.det = foDettaglioMese(perUidTs[u]); perUidAgg[u] = ag; });
       perNome.__perUid = perUidAgg;
       /* ver150 (punto 1): se due account di Fogli ore hanno lo stesso nome, l'aggregato di
          uno ha appena sovrascritto quello dell'altro. Quel numero sarebbe una bugia: si

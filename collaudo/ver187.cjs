@@ -85,7 +85,7 @@ async function pubblica(pg,D){ const n0=D.length; await pg.locator('button.btn-y
   T('V05 GAMMA (non agganciata, abbinata per nome; chiuso senza risposta): «Mese chiuso in Fogli ore»', P['GAMMA PROVA']&&P['GAMMA PROVA'].t==='Mese chiuso in Fogli ore', JSON.stringify(P['GAMMA PROVA']));
   T('V06 ETA (documento vuoto in Fogli ore): nessuna pastiglia', P['ETA PROVA']===null, JSON.stringify(P['ETA PROVA']));
   const conf=(await A.pg.locator('.emp-card').filter({has:A.pg.locator('.emp-head .nome',{hasText:'ALFA PROVA'})}).innerText()).replace(/\s+/g,' ');
-  T('V07 la riga del confronto con Fogli ore c\'è ancora, identica (ore sul foglio ore 6,000 h)', /Confronto con "Fogli ore" — ALFA PROVA · ore sul foglio ore: 6,000 h/.test(conf), conf.slice(conf.indexOf('Confronto'),conf.indexOf('Confronto')+120));
+  T('V07 il confronto con Fogli ore c\'è ancora (dalla ver224 riquadro «Totale ore mese»: ordinarie + indirette 6,000 h)', /Totale ore mese da Fogli ore — ALFA PROVA.*Ordinarie \+ indirette: 6,000 h/.test(conf), conf.slice(conf.indexOf('Totale ore mese'),conf.indexOf('Totale ore mese')+160));
   /* pubblica */
   const conf187=await pubblica(A.pg,A.D);
   const c0=(conf187[0]||'');
