@@ -437,6 +437,13 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
   .badge.nonTorna.cr { background:#fde8e8; color:#7f1d1d; border:2px solid #f19999; }
   .badge.nonTorna.db { background:#5b2a6b; color:#ffffff; border:2px solid #3f1a4c; }
   .dich-grp .dich-in { font-size:22px; }   /* larghezza come prima (104px): ci sta anche 123,45 */
+  /* ver223 (03/12/2026, Christian: «Sì, cambia i colori del Tetto annuo»): il semaforo del massimale. Le ore che restano non sono un credito
+     del lavoratore (regola credito/debito della ver222): qui verde = ancora disponibili, AMBRA = quasi finito (resta il 10% o meno),
+     ROSSO = superato. Prima: quasi finito rosso pieno, superato verde acqua. Solo il riquadro «Tetto annuo» (.cong-tetto). */
+  .cong.cong-tetto.warn { background:#fffbeb; border-color:#f59e0b; color:#78350f; }
+  .cong.cong-tetto.warn .cong-chip.strong, .cong.cong-tetto.warn .cong-status { background:#b45309; color:#ffffff; }
+  .cong.cong-tetto.over { background:#fef2f2; border-color:#dc2626; color:#7f1d1d; }
+  .cong.cong-tetto.over .cong-chip.strong, .cong.cong-tetto.over .cong-status { background:#b91c1c; color:#ffffff; }
   /* c) TOT calcolato: era a 12px sotto la griglia, ora si legge da lontano. */
   .foot-line .foot-tot { font-size:16px; }
   .foot-line .foot-tot b { font-size:22px; font-weight:900; color:#0F2740; }
@@ -652,7 +659,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver222";
+const APP_VER = "ver223";
 const APP_DATA = "03dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -4289,7 +4296,7 @@ function EmployeeCard(props){
           const over = rimaste < -0.0005;
           const quasi = !over && rimaste <= tetto*0.1;
           const tcls = over ? "over" : (quasi ? "warn" : "ok");
-          return <div className={"cong " + tcls} style={{ marginTop:"6px" }}>
+          return <div className={"cong cong-tetto " + tcls} style={{ marginTop:"6px" }}>
             <div className="cong-head">🎯 Tetto annuo — ore massime che può fare nell'anno</div>
             <div className="cong-plain">In parole semplici: nell'<b>{per}</b> può fare al massimo <b>{fmt3(tetto)} ore</b>. Finora ne ha usate <b>{fmt3(consumo)}</b>. <b>Gliene restano {fmt3(rimaste)}.</b></div>
             <div className="cong-row">
