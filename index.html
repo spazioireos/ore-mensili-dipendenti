@@ -424,6 +424,19 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
   .cong.cong-cg.warn .cong-chip.strong, .cong.cong-cg.over .cong-chip.strong { background:#fde8e8; border:2px solid #f19999; color:#7f1d1d; }
   .cong.cong-cg .cong-status { font-size:16px; padding:5px 14px; }
   .cong.cong-cg .cong-status b { font-size:19px; }
+  /* ver222, seconda parte (03/12/2026, Christian: «tutto ciò che e' a credito operatore, inclusi gli straordinari, va in rosso tenue, tutto ciò
+     che è negativo per l'operatore va in viola morello, tutto ciò che e' in pari va in verde» → Conguaglio ore, Risultato del mese, verdetto
+     «non torna», Query Straordinario; il grigio di «Conguaglio: nessuno» e di «Da pagare» a saldo azzerato resta). Supera i colori della ver88
+     per il Risultato del mese. Il Tetto annuo (che usa le stesse classi) non cambia. */
+  .cong.cong-cg.warn, .cong.cong-ris.warn { background:#fff5f5; border-color:#f19999; color:#7f1d1d; }
+  .cong.cong-cg.over, .cong.cong-ris.over { background:#f6eff8; border-color:#5b2a6b; color:#3f1a4c; }
+  .cong.cong-cg.warn .cong-status, .cong.cong-ris.warn .cong-status, .cong.cong-ris.warn .cong-chip.strong { background:#fde8e8; color:#7f1d1d; border:2px solid #f19999; box-shadow:none; }
+  .cong.cong-cg.over .cong-status, .cong.cong-ris.over .cong-status, .cong.cong-ris.over .cong-chip.strong { background:#5b2a6b; color:#ffffff; border:2px solid #3f1a4c; }
+  .cong.cong-cg.over .cong-chip.strong { background:#5b2a6b; border:2px solid #3f1a4c; color:#ffffff; }
+  .cong.cong-cg.ok .cong-status, .cong.cong-ris.ok .cong-status, .cong.cong-ris.ok .cong-chip.strong { background:#15803d; color:#ffffff; }
+  .badge.nonTorna.cr { background:#fde8e8; color:#7f1d1d; border:2px solid #f19999; }
+  .badge.nonTorna.db { background:#5b2a6b; color:#ffffff; border:2px solid #3f1a4c; }
+  .dich-grp .dich-in { font-size:22px; }   /* larghezza come prima (104px): ci sta anche 123,45 */
   /* c) TOT calcolato: era a 12px sotto la griglia, ora si legge da lontano. */
   .foot-line .foot-tot { font-size:16px; }
   .foot-line .foot-tot b { font-size:22px; font-weight:900; color:#0F2740; }
@@ -3630,6 +3643,21 @@ function Toast(props){
      fanno): solo quello. Un secondo clic dentro la casella posiziona il cursore come sempre.
    Le guardie della cella (iniz, caratteri ammessi, minuti, 13 ore, codici) NON cambiano: il tasto battuto
    sulla selezione passa dal filtro come valore nuovo intero. */
+/* ver222 (03/12/2026, Christian: «Il font delle Ore dichiarate nella cella gialla va più grande (uniforma) e i numeri devono avere 2 decimali»
+   → «Solo nella cella gialla»): fuori dal fuoco la cella mostra il numero a 2 decimali (76 → 76,00); entrando si vede ciò che è scritto, tutto
+   selezionato. Il dato salvato (rec.dich) resta quello scritto: cambia solo come si vede. */
+function DichIn(props){
+  const [foc, setFoc] = React.useState(false);
+  const ref = React.useRef(null);
+  React.useLayoutEffect(function(){ if (foc && ref.current){ try { if (ref.current.value !== "") ref.current.select(); } catch (e) {} } }, [foc]);
+  const raw = String(props.value == null ? "" : props.value);
+  const n = parseFloat(raw.trim().replace(",", "."));
+  const mostra = (foc || raw.trim() === "" || isNaN(n) || !/^\s*-?\d*[.,]?\d*\s*$/.test(raw)) ? raw : fmt2(n);
+  return <input ref={ref} className="dich-in" value={mostra} placeholder="—" disabled={props.disabled}
+    onFocus={function(e){ setFoc(true); selTuttoFocus(e); }} onBlur={function(){ setFoc(false); }}
+    onMouseDown={selTuttoMouseDown} onMouseUp={selTuttoMouseUp}
+    onChange={function(e){ props.onChange(e.target.value); }} title="Ore dichiarate dal lavoratore. Se sono diverse dal totale calcolato, la differenza resta nel Conguaglio ore e te la ritrovi nei mesi dopo, finché non la sistemi." />;
+}
 function selTuttoFocus(e){
   const el = e.currentTarget;
   try { if (el.value !== "") el.select(); } catch (err) {}
@@ -4028,9 +4056,7 @@ function EmployeeCard(props){
             <span className="foot-tot">E) Tot ore inserite a mano: <b>{fmtH(tot)}</b></span>
             <span className="dich-grp">{/* ver213 (Christian: «Metti quanto chiesto ben visibile a livello del punto E»): etichetta, casella e verdetto insieme, sulla riga di E */}
             <label>Ore dichiarate (uso interno):</label>
-            <input className="dich-in" value={rec.dich || ""} placeholder="—" disabled={mLocked}
-              onFocus={selTuttoFocus} onMouseDown={selTuttoMouseDown} onMouseUp={selTuttoMouseUp}
-              onChange={function(e){ props.onDich(dp.id, e.target.value); }} title="Ore dichiarate dal lavoratore. Se sono diverse dal totale calcolato, la differenza resta nel Conguaglio ore e te la ritrovi nei mesi dopo, finché non la sistemi." />
+            <DichIn value={rec.dich || ""} disabled={mLocked} onChange={function(v){ props.onDich(dp.id, v); }} />
             {(function(){
               /* ver218 (02/12/2026, Christian: «Metti tutto sulla stessa linea-riga … Il conguaglio, se c'è, lo metti con sfondo rosso tenue se
                  positivo per il lavoratore, viola morello se negativo per il lavoratore e grigio se non esiste»). Dicitura scritta da Claude. */
@@ -4053,7 +4079,7 @@ function EmployeeCard(props){
               if (Math.abs(diff) <= 0.01) return <span className="badge torna" title={"Ore inserite nel Tabellone (E) " + fmtH(tot) + " = dichiarate " + fmtH(dn) + (Math.abs(Sg) > 0.005 ? " " + (Sg > 0 ? "+ " : "− ") + fmtH(Math.abs(Sg)) + " di conguaglio del mese prima" : "")}>✓ torna</span>;
               /* ver213 (02/12/2026, Christian: «vorrei anche che tu mi dicessi se non tornano, evidenziandolo in rosso ed indicandomi quanto manca»):
                  in rosso, con le ore che mancano (o che sono in più) nel Tabellone rispetto alle dichiarate. Dicitura nuova, scritta da Claude. */
-              return <span className="badge nonTorna" title={"Da pagare " + fmtH(daPagB) + " (dichiarate " + fmtH(dn) + (Math.abs(Sg) > 0.005 ? (Sg > 0 ? " + " : " − ") + fmtH(Math.abs(Sg)) + " di conguaglio del mese prima" : "") + ") · ore inserite nel Tabellone (E) " + fmtH(tot)}>✗ non torna: {diff < 0 ? <span>mancano <b>{fmtH(-diff)} h</b> nel Tabellone</span> : <span>nel Tabellone ci sono <b>{fmtH(diff)} h</b> in più</span>}</span>;
+              return <span className={"badge nonTorna " + (diff < 0 ? "cr" : "db")} title={"Da pagare " + fmtH(daPagB) + " (dichiarate " + fmtH(dn) + (Math.abs(Sg) > 0.005 ? (Sg > 0 ? " + " : " − ") + fmtH(Math.abs(Sg)) + " di conguaglio del mese prima" : "") + ") · ore inserite nel Tabellone (E) " + fmtH(tot)}>✗ non torna: {diff < 0 ? <span>mancano <b>{fmtH(-diff)} h</b> nel Tabellone</span> : <span>nel Tabellone ci sono <b>{fmtH(diff)} h</b> in più</span>}</span>;
             })()}
             </span>
           </div>
@@ -4139,7 +4165,7 @@ function EmployeeCard(props){
           const bcls = delta > 0.0005 ? "warn" : (delta < -0.0005 ? "over" : "ok");
           const segno = delta>0.0005 ? "+" : "";
           const esito = delta>0.0005 ? "ore in più (straordinario)" : (delta<-0.0005 ? "ore in meno" : "in pari");
-          return <div className={"cong " + bcls}>
+          return <div className={"cong cong-ris " + bcls}>
             <div className="cong-head">➕➖ Ore in più / in meno — base mensile</div>
             <div className="cong-plain">
               Questo mese ha fatto <b>{fmt3(rese)} ore</b>; ne doveva fare <b>{fmt3(base)}</b> (base mensile). Ferie, malattia, permessi e festività godute contano come fatte. <b>Risultato del mese: {segno}{fmt3(delta)} ore</b> ({esito}).
@@ -7827,13 +7853,13 @@ function QueryPanel(props){
           {!okS ? <div style={{ color:"#dc2626", fontSize:"13px" }}>Periodo non valido: il mese iniziale deve precedere (o essere uguale a) quello finale.</div> :
            <div>
              <div style={{ display:"flex", gap:"10px", flexWrap:"wrap", marginBottom:"10px" }}>
-               <div style={{ background:"#b45309", color:"#fff", padding:"8px 14px", borderRadius:"8px", fontWeight:700 }}>Totale ore in più (straordinario): {fmt3(totSPiu)} h</div>
-               <div style={{ background:"#475569", color:"#fff", padding:"8px 14px", borderRadius:"8px", fontWeight:700 }}>Totale ore in meno: {fmt3(totSMeno)} h</div>
+               <div style={{ background:"#fde8e8", border:"2px solid #f19999", color:"#7f1d1d", padding:"6px 14px", borderRadius:"8px", fontWeight:700 }}>Totale ore in più (straordinario): {fmt3(totSPiu)} h</div>
+               <div style={{ background:"#5b2a6b", border:"2px solid #3f1a4c", color:"#fff", padding:"6px 14px", borderRadius:"8px", fontWeight:700 }}>Totale ore in meno: {fmt3(totSMeno)} h</div>
              </div>
              <div style={{ overflowX:"auto", border:"1px solid #e2e8f0", borderRadius:"8px" }}>
                <table style={{ borderCollapse:"collapse", width:"100%", minWidth:"520px" }}>
                  <thead><tr><th style={th}>Cognome Nome</th><th style={Object.assign({},th,{textAlign:"right"})}>Ore in più (straordinario)</th><th style={Object.assign({},th,{textAlign:"right"})}>Ore in meno</th></tr></thead>
-                 <tbody>{rowsS.map(function(r,i){ return <tr key={i}><td style={Object.assign({},td,{borderLeft:"7px solid "+(r.col||"#94a3b8")})}>{r.nome}</td><td style={Object.assign({},td,{textAlign:"right",fontWeight:700,color:r.piu>0.0005?"#b45309":"#94a3b8"})}>{fmt3(r.piu)}</td><td style={Object.assign({},td,{textAlign:"right",fontWeight:700,color:r.meno>0.0005?"#475569":"#94a3b8"})}>{fmt3(r.meno)}</td></tr>; })}</tbody>
+                 <tbody>{rowsS.map(function(r,i){ return <tr key={i}><td style={Object.assign({},td,{borderLeft:"7px solid "+(r.col||"#94a3b8")})}>{r.nome}</td><td style={Object.assign({},td,{textAlign:"right",fontWeight:700,color:r.piu>0.0005?"#7f1d1d":"#94a3b8",background:r.piu>0.0005?"#fde8e8":undefined})}>{fmt3(r.piu)}</td><td style={Object.assign({},td,{textAlign:"right",fontWeight:700,color:r.meno>0.0005?"#ffffff":"#94a3b8",background:r.meno>0.0005?"#5b2a6b":undefined})}>{fmt3(r.meno)}</td></tr>; })}</tbody>
                </table>
              </div>
            </div>}
