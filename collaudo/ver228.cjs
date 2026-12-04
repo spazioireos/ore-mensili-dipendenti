@@ -36,7 +36,8 @@ const pagina=async pg=>(await pg.locator('.emp-card').allInnerTexts()).join('\n'
   const V=await apri(br,'dip227','v228-old',10); const v=await sfondi(V.pg,'ALFA PROVA'); const vt=await pagina(V.pg);
   T('W00 ver227: scheda quasi bianca (0,07) e riquadri azzurrini fissi', v.carta==='rgb(237, 249, 254)'&&v.ced==='rgb(238, 245, 252)'&&v.f==='rgb(238, 245, 252)', JSON.stringify(v));
   const A=await apri(br,'dip','v228',10); const pg=A.pg;
-  T('W01 targhetta ver228', /ver228/.test(await pg.locator('.app-rev').innerText()), await pg.locator('.app-rev').innerText());
+  const VERF=(require('fs').readFileSync(__dirname+'/../index.html','utf8').match(/APP_VER = "(ver\d+)"/)||[])[1];
+  T('W01 targhetta della versione del file ('+VERF+')', (await pg.locator('.app-rev').innerText()).includes(VERF), await pg.locator('.app-rev').innerText());
   for(const [n,col] of [['ALFA PROVA','#00B0F0'],['BETA PROVA','#FFC000'],['GAMMA PROVA','#9AD0C2']]){
     const s=await sfondi(pg,n);
     T('W02 '+n+': scheda nel colore del lavoratore, tinta 0,15', s.carta===tinta(col,0.15), s.carta+' atteso '+tinta(col,0.15));
@@ -45,7 +46,8 @@ const pagina=async pg=>(await pg.locator('.emp-card').allInnerTexts()).join('\n'
     if(s.th!==null) T('W05 '+n+': intestazione della tabella di Fogli ore tinta 0,30', s.th===tinta(col,0.30), s.th);
   }
   const t=await pagina(pg);
-  T('W06 testi delle schede identici alla ver227 (solo colori)', t===vt, t.length+' / '+vt.length);
+  const tSenza=t.replace(/\n?HA DIRITTO AL 07\/12 FESTIVO PERCHE' LAVORA IN MILANO/g,'').replace(/\n?NON INSERIRE IL 07\/12 FESTIVO PERCHE' LAVORA FUORI MILANO/g,''); /* dalla ver229 la tendina delle note ha due voci in più */
+  T('W06 testi delle schede identici alla ver227 (solo colori)', tSenza===vt, tSenza.length+' / '+vt.length);
   const g=await stile(carta(pg,'ALFA PROVA').locator('.ero-guida').first(),'backgroundColor'), g0=await stile(carta(V.pg,'ALFA PROVA').locator('.ero-guida').first(),'backgroundColor');
   T('W07 riquadri con colore proprio invariati (guida «Ore che NON erodono»)', g===g0, g+' / '+g0);
   await V.ctx.close();
