@@ -673,8 +673,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver224";
-const APP_DATA = "03dic26";
+const APP_VER = "ver225";
+const APP_DATA = "04dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -2113,10 +2113,10 @@ const LS_TIMBRO = LS_KEY + "__timbro";
    NON cambia, e non serve premere 💾. ⚠️ Vale per questo browser. */
 const LS_RESPUB = LS_KEY + "__residuipub";
 function respubLeggi(){ try { const v = localStorage.getItem(LS_RESPUB); const o = v ? JSON.parse(v) : null; return (o && typeof o === "object") ? o : null; } catch (e){ return null; } }
-function respubScrivi(valori, saltati){
+function respubScrivi(valori, saltati, firma){
   /* ver205 (collaudo B2-08): si ricordano anche le persone SALTATE perché senza account in Fogli ore,
      così il promemoria non le chiama «(nuovo)» dopo ogni pubblicazione: non si possono pubblicare. */
-  const o = { quando: Date.now(), valori: valori || {}, saltati: saltati || {} };
+  const o = { quando: Date.now(), valori: valori || {}, saltati: saltati || {}, firma: firma || "" };   /* ver225: firma di cio' che e' stato scritto */
   try { localStorage.setItem(LS_RESPUB, JSON.stringify(o)); } catch (e){}
   return o;
 }
@@ -9386,7 +9386,10 @@ function App(){
     const okLocal = saveLocal(stSalva);
     if (okLocal) timbroMio.current = okLocal;          /* ver144: da ora il timbro buono e' il mio */
     if (FB_READY && uidRef.current && dbRef.current){
-      dbRef.current.collection(FB_COLLECTION).doc(uidRef.current).set(withTemplatesForCloud(stSalva)).then(function(){ cloudSospesoTogli(); setDirty(false); showToast("Salvato (cloud + locale)"); })
+      dbRef.current.collection(FB_COLLECTION).doc(uidRef.current).set(withTemplatesForCloud(stSalva)).then(function(){ cloudSospesoTogli(); setDirty(false); showToast("Salvato (cloud + locale)");
+        /* ver225 (Christian, 04/12/2026: «5 automatico», poi «A ogni 💾»): a ogni salvataggio riuscito nel cloud i residui si
+           ripubblicano da soli in Fogli ore, solo se sono cambiati. Un errore qui non tocca il salvataggio appena fatto. */
+        try { pubblicaResidui({ auto:true }); } catch (e) { console.error("residui (automatico)", e); } })
       .catch(function(e){ console.error(e); if (okLocal) cloudSospesoSegna(uidRef.current); showToast(okLocal ? "Cloud non raggiungibile — salvato in locale" : "Salvataggio non riuscito"); if (okLocal) setDirty(false); });
     } else { if (okLocal){ setDirty(false); showToast("Salvato in locale"); } else showToast("Salvataggio non riuscito"); }
   };
@@ -9478,8 +9481,9 @@ function App(){
      Scrive nella collection "residui" del progetto condiviso: UN documento per
      operatore, doc-id = suo uid in Fogli ore, contenuto SOLO numeri (nessun nome,
      nessun dato personale). Lo legge soltanto il diretto interessato.
-     ⚠️ E' l'unica scrittura che questa app fa fuori dal proprio documento, ed e'
-     SEMPRE manuale: nessun salvataggio automatico. Le collection "users" e
+     ⚠️ E' l'unica scrittura che questa app fa fuori dal proprio documento. Fino alla ver224 era
+     SEMPRE manuale; dalla ver225 (Christian, 04/12/2026: «A ogni 💾») si rifà da sola dopo ogni 💾
+     riuscito nel cloud, se i residui sono cambiati, senza domanda; il pulsante resta per farlo a mano. Le collection "users" e
      "timesheets" restano in sola lettura, come sempre. */
   const [pubEsito, setPubEsito] = useState("");
   /* ver149 (10/11/2026, due risposte di Christian all'elenco delle interconnessioni:
@@ -9523,8 +9527,18 @@ function App(){
   /* ver150 (punto 1): i nomi che qui dentro appartengono a due schede. Serve alla scheda
      del mese (per sospendere il confronto e dirlo) e alla pubblicazione dei residui. */
   const dipAmb = useMemo(function(){ return dipOmonimi(state); }, [state]);
-  const pubblicaResidui = function(){
+  const pubAutoRef = useRef(false);   /* ver225: una pubblicazione automatica alla volta */
+  const pubblicaResidui = function(opz){
+    /* ver225: con {auto:true} (dopo un 💾) niente domande e niente avvisi se va bene; il periodo è quello di OGGI
+       (il pulsante a mano usa, come prima, il mese che stai guardando). Si scrive solo se qualcosa è cambiato
+       dall'ultima pubblicazione (stessa «firma»); se non riesce lo si dice, e il pulsante resta. */
+    const auto = !!(opz && opz.auto);
+    const oggiP = new Date();
+    const annoP = auto ? oggiP.getFullYear() : anno, meseP = auto ? (oggiP.getMonth() + 1) : mese;
+    if (auto && (pubAutoRef.current || !FB_READY || !dbRef.current)) return;
     if (!FB_READY || !dbRef.current){ window.alert("Serve il collegamento al database: questa funzione non lavora in modalità locale."); return; }
+    if (auto) pubAutoRef.current = true;
+    const fineAuto = function(){ if (auto) pubAutoRef.current = false; };
     const righe = [];
     const senzaTetto = [];                                  /* ver149 (punto 6) */
     /* ver187 (scelta B1 di Christian): a ogni dipendente AGGANCIATO (dp.foUid, ver158) si scrive nel suo
@@ -9532,23 +9546,23 @@ function App(){
        la domanda sul completamento con ferie/permessi. ⚠ Scelta prudente sui CESSATI (dichiarata): `dip:true`
        solo se il rapporto non è finito PRIMA del mese guardato; altrimenti il segno si toglie, e un documento
        senza massimale si cancella come prima (ver149). */
-    const meseInizio = anno * 10000 + mese * 100 + 1;
+    const meseInizio = annoP * 10000 + meseP * 100 + 1;
     const dipInForza = function(dp){ const e = effEndInt(dp); return !(e && e < meseInizio); };
     const agganciati = [];
     dipSorted(state).forEach(function(dp){
       if (dp && dp.foUid) agganciati.push({ nome:dp.nome, foUid:dp.foUid, inForza:dipInForza(dp), haTetti:(tettiList(dp).length > 0) });
-      const tetto = tettoForPeriod(dp, anno, mese);
+      const tetto = tettoForPeriod(dp, annoP, meseP);
       if (isNaN(tetto) || tetto <= 0){
         if (!tettiList(dp).length) senzaTetto.push(dp.nome);   /* nessun massimale in scheda */
         return;
       }
-      const usate = consumoTetto(state, dp, anno, mese);
+      const usate = consumoTetto(state, dp, annoP, meseP);
       righe.push({ nome:dp.nome, foUid:(dp.foUid||""),   /* ver158 (TR-03) */ periodo:(dp.tettoPeriodo==="civile"?"civile":"scolastico"),
-                   annoRif: tettoStartYear(dp, anno, mese),
+                   annoRif: tettoStartYear(dp, annoP, meseP),
                    tetto:R2(tetto,3), usate:R2(usate,3), restano:R2(tetto-usate,3) });
     });
-    if (!righe.length && !senzaTetto.length && !agganciati.length){ window.alert("Nessun dipendente ha un massimale annuo impostato per questo periodo: non c'è niente da pubblicare."); return; }
-    setPubEsito("lettura degli operatori di Fogli ore in corso…");
+    if (!righe.length && !senzaTetto.length && !agganciati.length){ if (auto){ fineAuto(); return; } window.alert("Nessun dipendente ha un massimale annuo impostato per questo periodo: non c'è niente da pubblicare."); return; }
+    if (!auto) setPubEsito("lettura degli operatori di Fogli ore in corso…");
     const db = dbRef.current;
     foLeggiUtenti(db, foCacheRef.current).then(function(utenti){
       const perNome = {}; Object.keys(utenti).forEach(function(uid){ perNome[foChiave(utenti[uid])] = uid; });   /* ver149 (punto 8) */
@@ -9611,6 +9625,10 @@ function App(){
          se sono l'UNICA cosa rimasta non ci sarebbe nessuna conferma in cui dirlo.
          ⚠ Dicitura nuova, scritta da Claude. */
       const avvOmon = omonimi.length ? ("\n\nOMONIMI (saltati: né pubblicati né tolti, perché l'app non può sapere quali ore sono di chi):\n" + omonimi.map(function(x){ return "• " + x; }).join("\n") + "\nPer pubblicarli distingui i nomi nelle due anagrafiche.") : "";
+      /* ver225: la «firma» di ciò che si scriverebbe; in automatico, se è uguale all'ultima pubblicata, non si fa niente */
+      const firma = JSON.stringify({ s: daScrivere.map(function(r){ return [r.uid, r.tetto, r.usate, r.restano, r.periodo, r.annoRif, r.dip === true ? 1 : (r.dip === false ? 0 : -1)]; }).sort(),
+        t: daTogliere.map(function(x){ return x.uid; }).sort(), d: soloDip.map(function(x){ return x.uid + (x.sostituisci ? "*" : ""); }).sort(), n: togliDip.map(function(x){ return x.uid; }).sort() });
+      if (auto && ((!daScrivere.length && !daTogliere.length && !soloDip.length && !togliDip.length) || (pubTimbro && pubTimbro.firma === firma))){ fineAuto(); return; }
       if (!daScrivere.length && !daTogliere.length && !soloDip.length && !togliDip.length){
         setPubEsito("");
         window.alert((senzaAccount.length
@@ -9630,11 +9648,11 @@ function App(){
       const nomiDip = Object.keys(aggDi).filter(function(u){ return aggDi[u].inForza; }).map(function(u){ return aggDi[u].nome; }).sort();
       const nomiCess = Object.keys(aggDi).filter(function(u){ return !aggDi[u].inForza; }).map(function(u){ return aggDi[u].nome; }).sort();
       const avvDip = (nomiDip.length ? ("\n\nAi " + nomiDip.length + " dipendenti agganciati a un account di Fogli ore viene anche segnalato che sono DIPENDENTI (chiudendo il mese in Fogli ore riceveranno la domanda su ferie/permessi a completamento): " + nomiDip.join(", ") + ".") : "") +
-                     (nomiCess.length ? ("\nNON viene segnalato (rapporto finito prima di " + MONTH_LABEL[mese-1] + " " + anno + "): " + nomiCess.join(", ") + ".") : "");
+                     (nomiCess.length ? ("\nNON viene segnalato (rapporto finito prima di " + MONTH_LABEL[meseP-1] + " " + annoP + "): " + nomiCess.join(", ") + ".") : "");
       const testaConf = (daScrivere.length || (!soloDip.length && !togliDip.length)) ? ("Vuoi pubblicare il residuo a questi " + daScrivere.length + " dipendenti?\nLo vedranno dentro Fogli ore, ciascuno solo il proprio.\n\n" + elenco)
                                           : "Nessun residuo da pubblicare. Vuoi aggiornare lo stesso Fogli ore?";
-      if (!window.confirm(testaConf + avviso + avvOmon + avvTog + avvAltri + avvElenco + avvDip)){ setPubEsito(""); return; }
-      setPubEsito("pubblicazione in corso…");
+      if (!auto && !window.confirm(testaConf + avviso + avvOmon + avvTog + avvAltri + avvElenco + avvDip)){ setPubEsito(""); return; }
+      if (!auto) setPubEsito("pubblicazione in corso…");
       const db = dbRef.current;
       const scritture = daScrivere.map(function(r){
         const campi = {
@@ -9669,25 +9687,30 @@ function App(){
         const nTog = esiti.filter(function(x){ return x.tolto && x.ok; }).length;
         const nSegni = esiti.filter(function(x){ return (x.dip || x.nodip) && x.ok; }).length;   /* ver187 */
         const nDipTot = esiti.filter(function(x){ return x.ok && (x.dip || x.dipSeg); }).length;
-        setPubEsito("");
+        if (!auto) setPubEsito("");
+        fineAuto();
         /* ver149 (punto 5): si tiene da parte quanto e' stato pubblicato, per poterlo ricordare */
         if (!ko.length){
           const val = {};
           daScrivere.forEach(function(r){ val[foChiave(r.nome)] = r.restano; });
           const salt = {}; (senzaAccount || []).forEach(function(n){ salt[foChiave(n)] = true; });   /* ver205 */
           (pl.omonimiK || []).forEach(function(k){ salt[k] = true; });   /* ver205: anche gli omonimi, saltati */
-          setPubTimbro(respubScrivi(val, salt));
+          setPubTimbro(respubScrivi(val, salt, firma));
         }
         const codaTog = nTog ? ("\nTolto il residuo a " + nTog + (nTog===1?" persona":" persone") + " senza massimale.") : "";
         const codaDip = nDipTot ? ("\nSegnalati a Fogli ore come dipendenti: " + nDipTot + ".") : "";   /* ver187. ⚠ Dicitura nuova, scritta da Claude. */
         const nRes = esiti.length - nTog - nSegni;
+        /* ver225: in automatico, se tutto è andato bene, basta un avviso in basso. ⚠ Dicitura nuova, scritta da Claude. */
+        if (!ko.length && auto){ showToast("Salvato (cloud + locale) · 📤 residui aggiornati da soli in Fogli ore: " + (nRes + nTog + nSegni)); return; }
         if (!ko.length){ window.alert((nRes || !nSegni ? ("Pubblicati " + nRes + " residui. Ogni dipendente vede il proprio dentro Fogli ore.") : "Nessun residuo da pubblicare.") + codaTog + codaDip); return; }
-        window.alert("Riusciti " + (esiti.length - ko.length) + " su " + esiti.length + "." + codaTog + codaDip + "\n\nNON riusciti:\n" +
+        window.alert((auto ? "📤 Aggiornamento automatico dei residui in Fogli ore (dopo il 💾): i dati di Dipendenti sono salvati.\n" : "") + "Riusciti " + (esiti.length - ko.length) + " su " + esiti.length + "." + codaTog + codaDip + "\n\nNON riusciti:\n" +
           ko.map(function(x){ return "• " + x.nome + " — " + x.err; }).join("\n") +
           "\n\nSe l'errore parla di permessi, le regole di sicurezza nuove non sono ancora pubblicate in console Firebase.");
       });
     }).catch(function(e){
-      console.error("residui", e); setPubEsito("");
+      console.error("residui", e); setPubEsito(""); fineAuto();
+      /* ver225: in automatico non si blocca nessuno: avviso in basso. ⚠ Dicitura nuova, scritta da Claude. */
+      if (auto){ showToast("Salvato. ⚠️ Residui NON aggiornati in Fogli ore (non riesco a leggerla): riprova col pulsante «📤 Pubblica i residui».", true); return; }
       window.alert("Non sono riuscito a leggere gli operatori di Fogli ore: " + ((e && e.message) || "errore"));
     });
   };
