@@ -658,6 +658,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 .fo-tot-nota{ margin-top:3px; font-style:italic; font-size:12.5px; }
 /* ver227 (04/12/2026, Christian: «le risultanze da foglio ore mettimele con font nero»): scritte del riquadro in nero (la pastiglia blu «Ordinarie + indirette» resta bianca sul blu) */
 .fo-tot, .fo-tot.diff, .fo-tot-pill > span:not(.fo-tot-forte), .fo-tot-tab th, .fo-tot-tab td { color:#000; }
+/* ver228: i riquadri che erano azzurrini prendono il colore del lavoratore (variabili messe sulla .emp-card) */
+.emp-card .ced-box { background:var(--tl-box,#eef5fc); border-color:var(--tl-bordo,#5a9ce2); }
+.emp-card .foot-line .foot-teor.foot-noner { background:var(--tl-box,#eef5fc); border-color:var(--tl-bordo,#5a9ce2); }
+.emp-card .fo-tot-tab th { background:var(--tl-box,#eef5fc); }
 </style>
 </head>
 <body>
@@ -689,7 +693,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver227";
+const APP_VER = "ver228";
 const APP_DATA = "04dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -3865,7 +3869,7 @@ function EmployeeCard(props){
   };
 
   return (
-    <div className="emp-card" style={{ borderColor: dp.colore || "#00B0F0", borderWidth:"8px", background: tinta(dp.colore || "#00B0F0", 0.07) }}>   {/* ver227: tinta tenue (Christian: «in maniera sobria e tenue») */}
+    <div className="emp-card" style={{ borderColor: dp.colore || "#00B0F0", borderWidth:"8px", background: tinta(dp.colore || "#00B0F0", 0.15), "--tl-box": tinta(dp.colore || "#00B0F0", 0.30), "--tl-bordo": tinta(dp.colore || "#00B0F0", 0.80) }}>   {/* ver227: tinta tenue; ver228: più visibile e anche nei riquadri prima azzurrini (Christian: «non vedo … i box con sfondo come richiesto») */}
       <div className="emp-head" style={{ background: dp.colore || "#00B0F0" }}>
         {/* ver214 (02/12/2026, Christian): «il nome del dipendente deve essere molto più grande, subito sotto fai comparire il mese» */}
         <span className="nome-blocco"><span className="nome" style={{ color:"#08344a" }}>{dp.nome}</span>
