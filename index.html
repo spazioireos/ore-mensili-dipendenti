@@ -673,7 +673,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver225";
+const APP_VER = "ver226";
 const APP_DATA = "04dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -4457,6 +4457,27 @@ const ANA_SECTIONS = [
 function anaNum(v){ const s=String(v==null?"":v).replace(",", "."); const n=parseFloat(s); return isNaN(n)?0:n; }
 function anaTot(dp){ const a=dp.ana||{}; return fmt2(anaNum(a.impBase)+anaNum(a.impSuper)+anaNum(a.scatti)+anaNum(a.impAltro)); }
 function anaVal(dp, key){ if (ANA_SHARED[key]) return dp[key]==null?"":dp[key]; return (dp.ana&&dp.ana[key]!=null)?dp.ana[key]:""; }
+/* ver226 — FASE 2 di ANAGRAFICHE (Christian, 04/12/2026: «M1 ok»). Le anagrafiche si scrivono solo nell'app Anagrafiche
+   (collection `anagrafiche` dello stesso progetto, sola lettura da qui). Una scheda di Anagrafiche col legame `legami.dip` uguale
+   all'id del dipendente porta i suoi 13 campi anagrafici in `dp.ana` (copia, per lettere, Excel e lavoro senza linea) e il suo
+   identificativo in `dp.anaId`; per chi ha `dp.anaId` quei campi qui sono GRIGI e non si scrivono. Il nome della scheda
+   (`dp.nome`, usato per gli abbinamenti con Fogli ore e USOINT) NON cambia da solo. */
+const ANA_CEN_CAMPI = ["cognome","nome","luogoNascita","dataNascita","sesso","cf","email","indRes","capRes","luogoRes","indDom","capDom","luogoDom"];
+let ANA_CEN = null;   /* { perDip:{dipId:scheda}, quando:ms, err:"" } dall'ultima lettura */
+function anaCenApplica(st){   /* stato nuovo se qualcosa cambia, altrimenti null */
+  if (!st || !ANA_CEN || !ANA_CEN.perDip) return null;
+  let cambia = false;
+  const dips = (st.dipendenti || []).map(function(dp){
+    const c = ANA_CEN.perDip[String(dp.id)];
+    if (!c){ if (dp.anaId){ cambia = true; const x = Object.assign({}, dp); delete x.anaId; return x; } return dp; }   /* legame tolto in Anagrafiche */
+    const a = Object.assign({}, dp.ana || {}); let d = false;
+    ANA_CEN_CAMPI.forEach(function(k){ const v = c[k]==null ? "" : String(c[k]); if (String(a[k]==null ? "" : a[k]) !== v){ a[k] = v; d = true; } });
+    if (a.domUgualeRes && (a.indDom !== a.indRes || a.capDom !== a.capRes || a.luogoDom !== a.luogoRes)){ a.domUgualeRes = false; d = true; }
+    if (!d && dp.anaId === c.id) return dp;
+    cambia = true; return Object.assign({}, dp, { ana: a, anaId: c.id });
+  });
+  return cambia ? Object.assign({}, st, { dipendenti: dips }) : null;
+}
 
 const LS_TEMPLATE = "spazioireos_contratto_template_v1";
 /* ver159 (12/11/2026, Christian: «bordami in fucsia le celle dell'anagrafica che devo
@@ -7547,12 +7568,26 @@ function Anagrafica(props){
               <button className="btn btn-blue" onClick={generaTrasf} title="Genera la lettera di trasformazione/modifica .docx (compila il Contenuto della modifica nella scheda)">📄 Trasformazione</button>
             </div>
           </div>
+          {/* ver226 (Fase 2): da dove vengono i dati anagrafici di questa scheda. ⚠ Diciture nuove, scritte da Claude. */}
+          {(function(){ const ac=props.anaCen; if (!ac) return null;
+            const qd=ac.quando ? new Date(ac.quando) : null; const p2=function(n){ return (n<10?"0":"")+n; };
+            const quando=qd ? (p2(qd.getDate())+"/"+p2(qd.getMonth()+1)+"/"+qd.getFullYear()+" alle "+p2(qd.getHours())+"."+p2(qd.getMinutes())) : "";
+            const box={ margin:"0 0 10px", padding:"7px 10px", borderRadius:"8px", fontSize:"13px", lineHeight:1.4 };
+            if (dp.anaId){
+              const nA=((anaVal(dp,"cognome")||"")+" "+(anaVal(dp,"nome")||"")).trim().toUpperCase();
+              return <div className="ana-cen-box" style={Object.assign({ background:"#ecfdf5", border:"1.5px solid #86efac", color:"#14532d" }, box)}>
+                🗂 I <b>dati anagrafici</b> (nome, nascita, codice fiscale, email, residenza, domicilio) arrivano da <b>Anagrafiche</b>{quando?(" — letti il "+quando):""}: si cambiano solo lì.
+                {ac.err ? <span> ⚠️ Adesso Anagrafiche non risponde: vedi la copia salvata qui.</span> : null}
+                {nA && nA!==String(dp.nome||"").trim().toUpperCase() ? <span> ⚠️ In Anagrafiche il nome è «{nA}», qui la scheda si chiama «{dp.nome}».</span> : null}</div>; }
+            if (ac.err) return <div className="ana-cen-box" style={Object.assign({ background:"#fff7ed", border:"1.5px solid #fdba74", color:"#7c2d12" }, box)}>⚠️ Non riesco a leggere Anagrafiche: i dati anagrafici di questa scheda restano quelli scritti qui.</div>;
+            return <div className="ana-cen-box" style={Object.assign({ background:"#f8fafc", border:"1.5px solid #cbd5e1", color:"#334155" }, box)}>Questa persona non è ancora in <b>Anagrafiche</b>: i dati anagrafici si scrivono qui come prima (in Anagrafiche, «⬅ Trasferisci da Dipendenti» la collega).</div>;
+          })()}
           {ANA_SECTIONS.map(function(sec){ return (
             <div key={sec.t} style={{ marginBottom:"10px", background:"#fff", border:"1.5px solid #cbd5e1", borderRadius:"10px", padding:"10px 12px", boxShadow:"0 1px 2px rgba(15,23,42,.05)" }}>
               <div style={{ fontSize:"15.5px", fontWeight:800, color:"#7c2d12", textTransform:"uppercase", letterSpacing:".4px", marginBottom:"9px", background:"#fde68a", border:"1px solid #f59e0b", borderRadius:"7px", padding:"6px 11px" }}>{sec.t}</div>
               {/* ver160: la riga che spiega il bordo fucsia. Testo approvato da Christian il 12/11/2026. */}
               {sec.t==="Costo del lavoro" ? <div className="ana-legenda">⚠️ Le caselle col <b>bordo verde</b> non si firmano in contratto: vanno aggiornate quando cambiano, altrimenti il costo orario resta indietro.</div> : null}
-              {sec.t==="Domicilio" ? <label style={{ display:"flex", alignItems:"center", gap:"6px", fontSize:"13px", marginBottom:"6px", cursor:"pointer" }}><input type="checkbox" checked={!!(dp.ana&&dp.ana.domUgualeRes)} onChange={function(e){ props.onAnaField(dp.id,"domUgualeRes",e.target.checked); }} /> Domicilio uguale alla residenza</label> : null}
+              {sec.t==="Domicilio" ? <label style={{ display:"flex", alignItems:"center", gap:"6px", fontSize:"13px", marginBottom:"6px", cursor:"pointer" }}><input type="checkbox" checked={!!(dp.ana&&dp.ana.domUgualeRes)} disabled={!!dp.anaId} onChange={function(e){ props.onAnaField(dp.id,"domUgualeRes",e.target.checked); }} /> Domicilio uguale alla residenza</label> : null}
               <div className="ana-grid" style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(230px, 1fr))", gap:"6px" }}>
                 {sec.f.map(function(fld){
                   const key=fld[0];
@@ -7567,6 +7602,11 @@ function Anagrafica(props){
                     ? "non più in uso: vale l’elenco per anno qui sotto"
                     : nota;
                   const cls = (ANA_ITINERE.indexOf(key)>=0) ? "field itinere" : "field";   /* ver159 */
+                  /* ver226 (Fase 2): per chi è collegato ad Anagrafiche i 13 campi anagrafici si leggono da lì, grigi. ⚠ Nota nuova, scritta da Claude. */
+                  if (dp.anaId && ANA_CEN_CAMPI.indexOf(key)>=0){ const gv=anaVal(dp,key);
+                    return <div key={key} className="field ana-cen" style={{margin:0}}><label>{lbl}</label>
+                      <input value={key==="sesso"?(gv==="M"?"M (maschio)":gv==="F"?"F (femmina)":gv):gv} disabled title="Si scrive nell'app Anagrafiche" style={{background:"#f1f5f9",borderColor:"#cbd5e1",color:"#334155"}} />
+                      <span className="ana-nota">da Anagrafiche</span></div>; }
                   if (kind==="auto") return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label><input value={anaTot(dp)} disabled style={{background:"#eef5fc",borderColor:"#b9d5f1",fontWeight:700}} /></div>;
                   if (kind==="tipo") return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
                     <select value={anaVal(dp,"tipoContratto")||"indeterminato"} onChange={function(e){ props.onAnaField(dp.id,"tipoContratto",e.target.value); }}>
@@ -8964,6 +9004,21 @@ function App(){
   }, [dirty]);
 
   const touch = function(next){ next.updatedAt = new Date().toISOString(); setState(next); setDirty(true); };
+  /* ver226 (Fase 2): lettura dell'archivio Anagrafiche (sola lettura) e copia dei 13 campi nelle schede collegate.
+     La copia NON accende il 💾: entra nel documento al prossimo salvataggio. */
+  const [anaCen, setAnaCen] = useState(null);
+  const leggiAnaCen = function(){
+    if (!FB_READY || !dbRef.current || !uidRef.current) return;
+    dbRef.current.collection("anagrafiche").get().then(function(snap){
+      const per = {};
+      snap.forEach(function(d){ const x = d.data() || {}; const k = x.legami && x.legami.dip; if (k != null && String(k) !== "") per[String(k)] = Object.assign({}, x, { id: d.id }); });
+      ANA_CEN = { perDip: per, quando: Date.now(), err: "" }; setAnaCen(ANA_CEN);
+    }).catch(function(e){ console.error("anagrafiche", e);
+      ANA_CEN = { perDip: null, quando: (ANA_CEN && ANA_CEN.quando) || 0, err: erroreTipo(e) || "errore" }; setAnaCen(ANA_CEN); });
+  };
+  useEffect(function(){ if (authState === "in" && state) leggiAnaCen(); }, [authState, !!state]);
+  useEffect(function(){ if (vista === "ana" && authState === "in" && (!ANA_CEN || Date.now() - (ANA_CEN.quando || 0) > 60000)) leggiAnaCen(); }, [vista]);
+  useEffect(function(){ const nx = anaCenApplica(state); if (nx) setState(nx); }, [state, anaCen]);
   const fset = useMemo(function(){ return festivitaSet(anno); }, [anno]);
   const mese = vista.charAt(0) === "m" ? parseInt(vista.slice(1),10) : null;
   /* ver220: adattamento acceso. Rifà il conto quando cambiano mese, anno, numero di schede o larghezza della finestra;
@@ -9025,6 +9080,7 @@ function App(){
   const onAnaField = function(dipId, field, value){
     const next = JSON.parse(JSON.stringify(state));
     const dp = next.dipendenti.find(function(d){ return d.id===dipId; }); if (!dp) return;
+    if (dp.anaId && (ANA_CEN_CAMPI.indexOf(field)>=0 || field==="domUgualeRes")) return;   /* ver226: si scrivono solo in Anagrafiche */
     if (!dp.ana) dp.ana = {};
     if (field==="domUgualeRes"){ dp.ana.domUgualeRes = !!value; if (value){ dp.ana.indDom=dp.ana.indRes||""; dp.ana.capDom=dp.ana.capRes||""; dp.ana.luogoDom=dp.ana.luogoRes||""; } touch(next); return; }
     if ((field==="indRes"||field==="capRes"||field==="luogoRes") && dp.ana.domUgualeRes){ dp.ana[field]=value; const _mp={indRes:"indDom",capRes:"capDom",luogoRes:"luogoDom"}; dp.ana[_mp[field]]=value; touch(next); return; }
@@ -9806,7 +9862,7 @@ function App(){
 
       <div className="content" style={{ zoom: zoom / 100 }}>
         {vista === "rep" ? <Riepiloghi state={state} anno={anno} /> :
-         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
+         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
          vista === "costo" ? <CostoOrario state={state} anno={anno} onCostoPatch={onCostoPatch} onCostoPatchMulti={onCostoPatchMulti} onCostoComune={onCostoComune} onCCNLAdd={onCCNLAdd} onCCNLDel={onCCNLDel} onSave={doSave} dirty={dirty} /> :
          vista === "query" ? <QueryPanel state={state} /> :
           <div>
