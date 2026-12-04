@@ -693,7 +693,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver229";
+const APP_VER = "ver230";
 const APP_DATA = "04dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -1181,7 +1181,7 @@ function ggSettDi(state, dp){
 function festGoduteMese(state, dp, y, m, escludi){
   if (meseEscluso(escludi, y, m)) return { gg:0, ore:0 };
   const rec = getRecFrom(state, y, m, dp.id);
-  const f = festivitaSet(y), nd = daysInMonth(y, m);
+  const f = festivitaDip(y, dp), nd = daysInMonth(y, m);
   let gg = 0;
   for (let d = 1; d <= nd; d++){
     if (!isFestivo(f, m, d)) continue;
@@ -1242,7 +1242,7 @@ function contaFestivita(pairs, dp, escludi){
   let god=0, non=0;
   (pairs||[]).forEach(function(pr){
     if (meseEscluso(escludi, pr.y, pr.m)) return;        /* ver112: mese tutto AN = mese non pagato */
-    const f=festivitaSet(pr.y), nd=daysInMonth(pr.y,pr.m);
+    const f=festivitaDip(pr.y, dp), nd=daysInMonth(pr.y,pr.m);
     const inForza = function(d){ return dp ? inForceAt(dp, pr.y*10000 + pr.m*100 + d) : true; };
     for(let d=1; d<=nd; d++){
       if(!isFestivo(f, pr.m, d)) continue;
@@ -1362,7 +1362,7 @@ function svcCapAttivo(c,y,m){                                             // il 
    stesso contrassegno del GIORNO delle assenze (rec.ero[d] === false = servizio chiuso = non erode).
    Quota = oreSett ÷ ggSett, la stessa della festività nel Risultato del mese. */
 function festGoduteErosiveGiorni(state, dp, y, m){
-  const rec = getRecFrom(state, y, m, dp.id); const f = festivitaSet(y), nd = daysInMonth(y, m); const out = [];
+  const rec = getRecFrom(state, y, m, dp.id); const f = festivitaDip(y, dp), nd = daysInMonth(y, m); const out = [];
   for (let d = 1; d <= nd; d++){
     if (!isFestivo(f, m, d)) continue;
     if (weekdayOf(y, m, d) === 0) continue;
@@ -1403,7 +1403,7 @@ function festOreNonEroseMese(state, dp, y, m){
   const rec = getRecFrom(state, y, m, dp.id);
   if (!recHasData(rec)) return 0;
   if (meseTuttoAN(state, dp, y, m)) return 0;
-  const f = festivitaSet(y), nd = daysInMonth(y, m); let n = 0;
+  const f = festivitaDip(y, dp), nd = daysInMonth(y, m); let n = 0;
   for (let d = 1; d <= nd; d++){
     if (!isFestivo(f, m, d) || weekdayOf(y, m, d) === 0 || !inForceAt(dp, y*10000 + m*100 + d)) continue;
     const cv = String((rec.giorni && rec.giorni[d] != null) ? rec.giorni[d] : "").trim();
@@ -1481,7 +1481,7 @@ function tsDaRiga(state, dp, y, m, r){
   const ferie = voci.FERIE ? voce("FERIE", voci.FERIE.gg, voci.FERIE.ggE, voci.FERIE.giorni, q) : voce("FERIE", 0, 0, [], q);
   const altre = Object.keys(voci).filter(function(k){ return k !== "FERIE"; }).sort().map(function(k){ return voce(k, voci[k].gg, voci[k].ggE, voci[k].giorni, q); });
   /* festività godute (stesso perimetro di festGoduteMese) e non godute (calendario) */
-  const f = festivitaSet(y); const festGod = []; const festNon = []; const tuttoNR = meseTuttoAN(state, dp, y, m);
+  const f = festivitaDip(y, dp); const festGod = []; const festNon = []; const tuttoNR = meseTuttoAN(state, dp, y, m);
   for (let d = 1; d <= nd; d++){
     if (!isFestivo(f, m, d)) continue;
     if (!inForceAt(dp, y*10000 + m*100 + d)) continue;
@@ -1852,6 +1852,11 @@ function earAl(y, m){
   return v;
 }
 function eduOn(dp){ const v = (dp && dp.ana) ? dp.ana.educatore : ""; return String(v==null?"":v).trim().toUpperCase().charAt(0) === "S"; }
+/* ver230 (04/12/2026, Christian: il 7/12 è patronale di Milano, «alcuni non ne hanno diritto» → «Scelta in anagrafica»):
+   in ANAGRAFICA → Contratto «7 dicembre (Sant'Ambrogio)». Vuoto = festivo (lavora a Milano, come prima); "NO" = giorno normale
+   (lavora fuori Milano): per quella persona il 7/12 si compila e non conta come festività, goduta o non goduta. */
+function fuoriMilano(dp){ const v = (dp && dp.ana) ? dp.ana.festa712 : ""; return String(v==null?"":v).trim().toUpperCase() === "NO"; }
+function festivitaDip(anno, dp){ const s = festivitaSet(anno); if (dp && fuoriMilano(dp) && s["12-7"]){ const c = Object.assign({}, s); delete c["12-7"]; return c; } return s; }
 function earMese(dp, y, m, liv){
   if (!eduOn(dp)) return 0;
   if (String(liv==null?"":liv).toUpperCase().trim() !== EAR_LIV) return 0;
@@ -3260,7 +3265,7 @@ function esportaPDFPaghe(state, pairs){
       for (let d = 1; d <= nd; d++){
         const cv = String(g[d] == null ? "" : g[d]).trim();
         const wd = weekdayOf(anno, m, d), dom = (wd === 0);
-        const festivo = isFestivo(fset, m, d);
+        const festivo = isFestivo(festivitaDip(anno, dp), m, d);   /* ver230: il 7/12 segue la scheda */
         const inForce = inForceAt(dp, anno*10000 + m*100 + d);
         const isCode = CODE_SET[cv] !== undefined;
         const previsto = inForce && !dom && wd <= gs;                     /* giorno dell'orario (come oreRetribuibili) */
@@ -4449,7 +4454,7 @@ const ANA_SECTIONS = [
   { t:"Dati anagrafici", f:[["cognome","Cognome"],["nome","Nome"],["luogoNascita","Luogo di nascita"],["dataNascita","Data di nascita (gg/mm/aaaa)","date"],["sesso","Sesso","sex"],["cf","Codice fiscale","cf"],["email","Email"]] },
   { t:"Residenza", f:[["indRes","Indirizzo residenza"],["capRes","CAP"],["luogoRes","Comune"]] },
   { t:"Domicilio", f:[["indDom","Indirizzo domicilio"],["capDom","CAP"],["luogoDom","Comune"]] },
-  { t:"Contratto", f:[["dataContratto","Data contratto","date"],["dataAssunzione","Data avvio / assunzione","date"],["scadenza","Data conclusione / scadenza","date"],["cessazione","Data cessazione","cess"],["tipoContratto","Tipo contratto","tipo"],["partFull","Part / Full time","list:partFull"],["orizz","Orizzontale / Verticale / Misto","list:orizz"],["qualifica","Ruolo / qualifica","qual"],["livello","Livello di inquadramento"],["educatore","Educatore (E.A.R.)","sino"],["scattiAss","Scatti riconosciuti all'assunzione"],["__scattoDec","Prossimo scatto — decorrenza (automatica)","roauto:scattoDec"],["__scattoN","Scatti maturati a oggi (automatico)","roauto:scattoN"],["__sigla","Codice operatore (automatico)","roauto:sigla"]] },
+  { t:"Contratto", f:[["dataContratto","Data contratto","date"],["dataAssunzione","Data avvio / assunzione","date"],["scadenza","Data conclusione / scadenza","date"],["cessazione","Data cessazione","cess"],["tipoContratto","Tipo contratto","tipo"],["partFull","Part / Full time","list:partFull"],["orizz","Orizzontale / Verticale / Misto","list:orizz"],["qualifica","Ruolo / qualifica","qual"],["livello","Livello di inquadramento"],["educatore","Educatore (E.A.R.)","sino"],["festa712","7 dicembre (Sant'Ambrogio)","s712"],["scattiAss","Scatti riconosciuti all'assunzione"],["__scattoDec","Prossimo scatto — decorrenza (automatica)","roauto:scattoDec"],["__scattoN","Scatti maturati a oggi (automatico)","roauto:scattoN"],["__sigla","Codice operatore (automatico)","roauto:sigla"]] },
   { t:"Luogo di lavoro", f:[["luogo","Luogo di lavoro","luogo"],["specificaStruttura","Specifica struttura (nome istituto/centro…)"],["ubicazione","Ubicazione / indirizzo"]] },
   { t:"Orario", f:[["oreSett","Monte ore settimanali"],["giorniLav","Giorni di lavoro nella settimana","list:giorniLav"],["periodo","Periodo di lavoro nell'anno","list:periodo"],["giorniProva","Giorni di prova"]] },
   { t:"Orari settimanali (per la tabella del contratto)", f:[["orarioLun","Lunedì"],["orarioMar","Martedì"],["orarioMer","Mercoledì"],["orarioGio","Giovedì"],["orarioVen","Venerdì"],["orarioSab","Sabato"]] },
@@ -5355,7 +5360,7 @@ function giorniInForzaMese(dp, y, m){
 function meseTuttoAN(state, dp, y, m){
   const rec = getRecFrom(state, y, m, dp.id);
   if (!rec || !rec.giorni) return false;
-  const f = festivitaSet(y), nd = daysInMonth(y, m);
+  const f = festivitaDip(y, dp), nd = daysInMonth(y, m);
   let visti = 0;
   for (let d = 1; d <= nd; d++){
     if (isRosso(f, y, m, d)) continue;
@@ -7751,6 +7756,12 @@ function Anagrafica(props){
                       <select value={sv} onChange={function(e){ props.onAnaField(dp.id,key,e.target.value); }}
                         style={{ border:"2px solid #f59e0b", background:"#fffde7", borderRadius:"6px", padding:"7px 9px", fontFamily:"inherit", fontSize:"15px", width:"100%" }}>
                         <option value=""></option><option value="SÌ">SÌ</option><option value="NO">NO</option></select></div>; }
+                  if (kind==="s712"){ const sv=(String(anaVal(dp,key)||"").trim().toUpperCase()==="NO")?"NO":"";
+                    return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
+                      <select value={sv} onChange={function(e){ props.onAnaField(dp.id,key,e.target.value); }}
+                        style={{ border:"2px solid #f59e0b", background:"#fffde7", borderRadius:"6px", padding:"7px 9px", fontFamily:"inherit", fontSize:"15px", width:"100%" }}>
+                        <option value="">festivo (lavora a Milano)</option><option value="NO">giorno normale (lavora fuori Milano)</option></select>
+                      <span className="ana-nota">{sv==="NO" ? "Per questa persona il 7/12 si compila come un giorno normale e non conta come festività." : "Per questa persona il 7/12 è festivo, come per Milano."}</span></div>; }
                   if (kind==="kmtipo"){ const raw=anaVal(dp,"kmTipo"); const v=(/forfait|secco/i.test(String(raw))?"forfait":"mensile");
                     return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
                       <select value={v} onChange={function(e){ props.onAnaField(dp.id,"kmTipo",e.target.value); }}>
@@ -9971,7 +9982,7 @@ function App(){
                   const oggi = new Date(); const ymSel = anno * 100 + mese; const ymOggi = oggi.getFullYear() * 100 + oggi.getMonth() + 1;
                   if (ymSel < 202611 || ymSel > ymOggi) return null;
                   return "vuoto"; } catch (e){ return null; } })();
-                return <EmployeeCard key={dp.id} dp={dp} rec={recDp} fuoriPeriodo={fuoriPeriodo} anno={anno} mese={mese} fset={fset} mLocked={mLocked}
+                return <EmployeeCard key={dp.id} dp={dp} rec={recDp} fuoriPeriodo={fuoriPeriodo} anno={anno} mese={mese} fset={fuoriMilano(dp) ? festivitaDip(anno, dp) : fset} mLocked={mLocked}
                   dipList={dipList} onCell={onCell} onEro={onEro} onNota={onNota} onFestConfirm={onFestConfirm} onQuickFill={onQuickFill}
                   onSvuotaRosso={onSvuotaRosso}   /* ver155 */
                   onVoceSet={onVoceSet} onVoceAdd={onVoceAdd} onVoceDel={onVoceDel} ferieApr={ferieApr} fogliOre={foDiff} fogliOreOmon={foOmon} foStato={foStato}
@@ -10000,7 +10011,7 @@ function App(){
         }
       </div>
 
-      {quickFill ? <QuickFillModal dp={quickFill} rec={getRecFrom(state, anno, mese, quickFill.id)} anno={anno} mese={mese} fset={fset} onApply={onQuickFillApply} onClose={function(){ setQuickFill(null); }} /> : null}
+      {quickFill ? <QuickFillModal dp={quickFill} rec={getRecFrom(state, anno, mese, quickFill.id)} anno={anno} mese={mese} fset={fuoriMilano(quickFill) ? festivitaDip(anno, quickFill) : fset} onApply={onQuickFillApply} onClose={function(){ setQuickFill(null); }} /> : null}
       {exportModal ? <ExportModal kind={exportModal} anni={state.anni} annoCorrente={anno} meseCorrente={mese}
         onGenera={function(pairs){ if (exportModal === "Excel") esportaExcel(state, pairs); else if (exportModal === "PDF A4 per le paghe") esportaPDFPaghe(state, pairs); else esportaPDF(state, pairs); setExportModal(null); }}
         onClose={function(){ setExportModal(null); }} /> : null}
