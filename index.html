@@ -3865,7 +3865,7 @@ function EmployeeCard(props){
   };
 
   return (
-    <div className="emp-card" style={{ borderColor: dp.colore || "#00B0F0", borderWidth:"8px", background: tinta(dp.colore || "#00B0F0", 0.18) }}>
+    <div className="emp-card" style={{ borderColor: dp.colore || "#00B0F0", borderWidth:"8px", background: tinta(dp.colore || "#00B0F0", 0.07) }}>   {/* ver227: tinta tenue (Christian: «in maniera sobria e tenue») */}
       <div className="emp-head" style={{ background: dp.colore || "#00B0F0" }}>
         {/* ver214 (02/12/2026, Christian): «il nome del dipendente deve essere molto più grande, subito sotto fai comparire il mese» */}
         <span className="nome-blocco"><span className="nome" style={{ color:"#08344a" }}>{dp.nome}</span>
@@ -3912,7 +3912,7 @@ function EmployeeCard(props){
         const spieg = ris == null ? "scrivi le ore dichiarate (sulla riga di E) per calcolarlo"
           : (Math.abs(Sg) > 0.005 ? "= ore dichiarate " + fmt3(dn) + (Sg > 0 ? " + " : " − ") + fmt3(Math.abs(Sg)) + " di conguaglio dei mesi prima (come «Da pagare» del Conguaglio ore)"
              : "= ore dichiarate " + fmt3(dn) + " (nessun conguaglio dai mesi prima)");
-        return <div className="cosa-e"><span className="cosa-e-lbl">COSA DEVE RISULTARE IN E</span>
+        return <div className="cosa-e" style={{ background: tinta(dp.colore || "#00B0F0", 0.16), borderColor: tinta(dp.colore || "#00B0F0", 0.55) }}><span className="cosa-e-lbl">COSA DEVE RISULTARE IN E</span>
           <span className="cosa-e-val">{ris == null ? "—" : fmt3(ris)}</span><span className="cosa-e-sp">{spieg}</span></div>;
       })()}
       {props.ferieApr ? (function(){

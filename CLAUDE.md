@@ -30,12 +30,12 @@ Banca ore, tetto annuo, contratti e export.
   agganciato o per nome, e nel mese non ha scritto niente: solo da novembre 2026, quando la chiusura è diventata obbligatoria, e non nei mesi futuri;
   `foLeggiMeseVero` tiene ora anche `__uidAcc` / `__chiaviAcc`). Senza account, con omonimi o senza lettura: nessuna pastiglia. Sostituiscono «Mese chiuso
   in Fogli ore» e «Mese non ancora chiuso in Fogli ore» (ver187). Nella cella del totale «**E)** 10,000» e sotto «**F2)**» (era «teor.»: stesso numero).
-  Sfondo della scheda = colore del lavoratore schiarito (`tinta(colore, 0.18)`, era bianco). Interlinee più strette (1,22-1,25) nei riquadri della scheda
+  Sfondo della scheda = colore del lavoratore molto schiarito (`tinta(colore, 0.07)`, era bianco; Christian: «in maniera sobria e tenue») e la riga «COSA DEVE RISULTARE IN E» nello stesso colore un po' più carico (`tinta(colore, 0.16)`, bordo `0.55`; era azzurrina fissa). Interlinee più strette (1,22-1,25) nei riquadri della scheda
   (guida «Ore che NON erodono», G, conguaglio, cedolino, Fogli ore, avvisi). Riquadro «📋 Totale ore mese da Fogli ore» con le scritte in **nero** (la
   pastiglia blu resta bianca sul blu). Dicitura di C) cambiata da Christian: «C) ORE CHE DEVONO RISULTARE NEL TOT. TEORICO MENSILE SECONDO CONTRATTO» (anche
   nel suggerimento e nel report ord/extra non più richiamato). **Nessun calcolo, dato o scrittura cambiano.** ⚠️ Diciture nuove, scritte da Claude: i tre
-  testi delle pastiglie. **Provato**: `collaudo/ver227.cjs` **18/0** (confronto con la ver226 in `/dip226/`, data simulata 04/12/2026). ⚠️ Attese aggiornate,
-  non aggirate: `a02` (il totale ora comincia con «E)»; la dicitura nuova di C).
+  testi delle pastiglie. **Provato**: `collaudo/ver227.cjs` **19/0** (confronto con la ver226 in `/dip226/`, data simulata 04/12/2026). ⚠️ Attese aggiornate,
+  non aggirate: `a02` (il totale ora comincia con «E)»; la dicitura nuova di C), `a07` (novità tolte prima del confronto dei testi), `ver187` (testi delle pastiglie), `ver214` V03 (sfondo di «COSA DEVE RISULTARE IN E» nel colore del lavoratore), interconnessioni `ic-01-b10` (testi delle pastiglie).
 - 🗂 **ver226 (04/12/2026, Christian: «M1 ok») — FASE 2 di ANAGRAFICHE**: Dipendenti legge l'archivio **Anagrafiche** (collection `anagrafiche`
   del progetto `spazio-ireos-foglio-ore`, **sola lettura**, all'accesso e aprendo ANAGRAFICA se l'ultima lettura ha più di 60 s: `leggiAnaCen`).
   La scheda di Anagrafiche con `legami.dip` = id del dipendente porta i suoi **13 campi** (`ANA_CEN_CAMPI`: cognome, nome, luogo e data di nascita,
