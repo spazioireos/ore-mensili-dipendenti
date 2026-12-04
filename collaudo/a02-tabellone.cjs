@@ -33,13 +33,13 @@ const n=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   /* domenica/rosso non compilabile */
   T('A02.17 domenica 4 ottobre: cella disabilitata', await C(4).isDisabled());
   /* TOT calcolato: somma celle a video */
-  const totV=async(nome)=> n((await K.carta(pg,nome).locator('.tot-v').innerText()).split('\n')[0]);
+  const totV=async(nome)=> n((await K.carta(pg,nome).locator('.tot-v').innerText()).split('\n')[0].replace(/^E\)\s*/,''));   /* ver227: «E)» davanti al totale */
   const somma=await pg.evaluate(()=>{ const c=[...document.querySelectorAll('.emp-card')].find(x=>x.querySelector('.emp-head .nome').innerText.indexOf('GAMMA')!==-1);
     return [...c.querySelectorAll('table.cal tr:nth-child(3) input.cell-in')].map(i=>parseFloat(i.value.replace(/\./g,'').replace(',','.'))).filter(x=>!isNaN(x)).reduce((a,b)=>a+b,0); });
   T('A02.18 TOT calcolato = somma delle celle a video', Math.abs((await totV('GAMMA'))-somma)<0.005, (await totV('GAMMA'))+' vs '+somma);
   /* ALFA ottobre: numeri attesi ricalcolati a mano (38 h/6 gg = 6,3333; 27 gg non domenicali; 24 gg × 6,5 = 156; 3 assenze = 19) */
   const A=K.carta(pg,'ALFA PROVA'); const headA=await A.locator('.emp-head').innerText();
-  T('A02.19 pillola ORE CHE DEVONO RISULTARE NEL TOTALE TEORICO MENSILE PER AVERE LE ORE CONTRATTUALI ALFA = B = 165,000 (ver204: nei mesi mensilizzati C = B; nella ver201 165/26×27 = 171,346)', /ORE CHE DEVONO RISULTARE NEL TOTALE TEORICO MENSILE PER AVERE LE ORE CONTRATTUALI: 165,000( |$)/.test(headA.replace(/\s+/g,' ')), headA.replace(/\s+/g,' ').slice(0,200));
+  T('A02.19 pillola C) (ver227: «…NEL TOT. TEORICO MENSILE SECONDO CONTRATTO») ALFA = B = 165,000 (ver204: nei mesi mensilizzati C = B; nella ver201 165/26×27 = 171,346)', /ORE CHE DEVONO RISULTARE NEL TOT\. TEORICO MENSILE SECONDO CONTRATTO: 165,000( |$)/.test(headA.replace(/\s+/g,' ')), headA.replace(/\s+/g,' ').slice(0,200));
   T('A02.20 ORE MENSILI ALFA 165', /ORE MENSILI: 165,000/.test(headA));
   T('A02.21 TOT calcolato ALFA = 156,00', (await totV('ALFA'))===156);
   const teor=n((await A.locator('.foot-teor:not(.foot-noner):not(.foot-f1) b').innerText()));

@@ -618,7 +618,21 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
   .emp-head .chiu-pill.chiu-si { background:#fbbf24; color:#451a03; border:2px solid #b45309; font-size:14px; }
   .emp-head .chiu-pill .chiu-piu { color:#0033ff; font-weight:900; font-size:18px; line-height:1; }   /* ver212: «+» blu elettrico al posto della busta */
   .emp-head .chiu-pill.chiu-no { background:rgba(255,255,255,.85); color:#334155; border:1px solid #94a3b8; font-weight:700; }
-  .emp-head .chiu-pill.chiu-aperto { background:#e2e8f0; color:#475569; border:1px solid #cbd5e1; font-size:12.5px; font-weight:600; }
+  /* ver227: stati del foglio ore in colori vivi (verde chiuso, arancio compilato non chiuso, rosso non compilato) */
+  .emp-head .chiu-pill.chiu-ok, .emp-head .chiu-pill.chiu-aperto, .emp-head .chiu-pill.chiu-vuoto { color:#fff; font-size:14px; font-weight:900; border:2px solid #fff; letter-spacing:.2px; }
+  .emp-head .chiu-pill.chiu-ok { background:#16a34a; box-shadow:0 0 0 2px #14532d; }
+  .emp-head .chiu-pill.chiu-aperto { background:#ea580c; box-shadow:0 0 0 2px #7c2d12; }
+  .emp-head .chiu-pill.chiu-vuoto { background:#dc2626; box-shadow:0 0 0 2px #7f1d1d; }
+  table.cal td.tot-v .tot-let { font-size:12.5px; font-weight:900; color:#1f4e82; margin-right:3px; }
+  /* ver227 (Christian: «riduci le interlinee dove riducibili»): righe di testo più strette nei riquadri della scheda */
+  .ero-guida { line-height:1.22; padding:5px 12px; }
+  .ero-guida-t { margin-bottom:1px; }
+  .ero-guida ol { margin:2px 0 0; }
+  .ero-guida li { margin:0; }
+  .ero-legenda { line-height:1.2; }
+  .foot-line .foot-fin-d { line-height:1.22; }
+  .conguaglio-box, .cong-res, .cong-plain, .ced-note, .max-nota, .ignote-box, .fuoripasso-box, .pendente-box { line-height:1.25; }
+  .fo-tot-nota, .cong p, .cong div { line-height:1.25; }
 
   /* ver220 (02/12/2026, Christian: «non blu l'intestazione, ma bianco avorio con scritta verdona»): solo colori della
      testata (titolo, «locale/cloud», targhetta della revisione, anno). Pulsanti, fascia del mese e misure invariati. */
@@ -629,7 +643,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
   .yearbar button { color:#14532d; }
   .yearbar button:hover { background:#d9e9d3; }
 /* ver224: riquadro «Totale ore mese da Fogli ore» (al posto della riga del confronto) */
-.fo-tot{ background:#f1f5f9; border-left:4px solid #94a3b8; border-bottom:1px solid #cbd5e1; color:#334155; padding:6px 10px; font-size:13px; line-height:1.45; }
+.fo-tot{ background:#f1f5f9; border-left:4px solid #94a3b8; border-bottom:1px solid #cbd5e1; color:#334155; padding:6px 10px; font-size:13px; line-height:1.25; }
 .fo-tot.diff{ background:#fffbeb; border-left-color:#f97316; border-bottom-color:#fde68a; color:#78350f; }
 .fo-tot-tit{ font-size:14px; margin-bottom:3px; }
 .fo-tot-pill{ display:flex; flex-wrap:wrap; gap:4px 6px; }
@@ -642,6 +656,8 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 .fo-tot-tab td.fo-tot-nome{ text-align:left; white-space:normal; min-width:220px; }
 .fo-tot-diff{ margin-top:4px; font-weight:700; }
 .fo-tot-nota{ margin-top:3px; font-style:italic; font-size:12.5px; }
+/* ver227 (04/12/2026, Christian: «le risultanze da foglio ore mettimele con font nero»): scritte del riquadro in nero (la pastiglia blu «Ordinarie + indirette» resta bianca sul blu) */
+.fo-tot, .fo-tot.diff, .fo-tot-pill > span:not(.fo-tot-forte), .fo-tot-tab th, .fo-tot-tab td { color:#000; }
 </style>
 </head>
 <body>
@@ -673,7 +689,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver226";
+const APP_VER = "ver227";
 const APP_DATA = "04dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -941,6 +957,15 @@ function decToHM(v){
   const min = Math.round((n - h) * 60);
   if (min === 0) return "";
   return h + " h e " + min + " min";
+}
+// ver227 (04/12/2026, Christian: lo sfondo della scheda deve richiamare il colore dell'etichetta e della cornice del lavoratore):
+// il colore della persona schiarito verso il bianco (a = quanto colore resta, 0-1). Colore illeggibile → bianco.
+function tinta(hex, a){
+  let h = String(hex || "").replace("#","");
+  if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return "#ffffff";
+  const c = [0,2,4].map(function(i){ const v = parseInt(h.slice(i,i+2),16); return Math.round(255 + (v - 255) * a); });
+  return "rgb(" + c.join(",") + ")";
 }
 // testo bianco o scuro in base alla luminanza del colore di sfondo
 function lumaText(hex){
@@ -3566,7 +3591,7 @@ function esportaPDFOrdExtra(state, pairs){
       doc.setFontSize(11.5); doc.setFont(undefined,"normal"); doc.setTextColor(15,39,64);
       doc.text(dp.nome + "   ·   " + MONTH_LABEL[m-1] + " " + anno, 14, 21);
       doc.setFontSize(8.5); doc.setTextColor(90,90,90);
-      doc.text("Quota giornaliera: " + fh(oreSettAt(dp, anno, m)) + " h settimanali ÷ " + String(ggSettPersona(dp)).replace(".", ",") + " giorni = " + fh(quota) + " h al giorno. L'ordinario raggiunge le ORE CHE DEVONO RISULTARE NEL TOTALE TEORICO MENSILE PER AVERE LE ORE CONTRATTUALI del mese (" + fh(retrib) + " h = quota × " + giorniRetribuibiliInForza(dp, anno, m, rec) + " giorni lavorativi): le assenze retribuite, le festività godute e i permessi orari riempiono la quota. L'extra è la somma dei singoli giorni oltre la quota (nessuna compensazione).", 14, 26, { maxWidth: 182 });
+      doc.text("Quota giornaliera: " + fh(oreSettAt(dp, anno, m)) + " h settimanali ÷ " + String(ggSettPersona(dp)).replace(".", ",") + " giorni = " + fh(quota) + " h al giorno. L'ordinario raggiunge le ORE CHE DEVONO RISULTARE NEL TOT. TEORICO MENSILE SECONDO CONTRATTO del mese (" + fh(retrib) + " h = quota × " + giorniRetribuibiliInForza(dp, anno, m, rec) + " giorni lavorativi): le assenze retribuite, le festività godute e i permessi orari riempiono la quota. L'extra è la somma dei singoli giorni oltre la quota (nessuna compensazione).", 14, 26, { maxWidth: 182 });
       doc.autoTable({
         startY: 36,
         head: [["Giorno","Ordinario (h)","Extra (h)","Assenze / permessi"]],
@@ -3840,26 +3865,31 @@ function EmployeeCard(props){
   };
 
   return (
-    <div className="emp-card" style={{ borderColor: dp.colore || "#00B0F0", borderWidth:"8px" }}>
+    <div className="emp-card" style={{ borderColor: dp.colore || "#00B0F0", borderWidth:"8px", background: tinta(dp.colore || "#00B0F0", 0.18) }}>
       <div className="emp-head" style={{ background: dp.colore || "#00B0F0" }}>
         {/* ver214 (02/12/2026, Christian): «il nome del dipendente deve essere molto più grande, subito sotto fai comparire il mese» */}
         <span className="nome-blocco"><span className="nome" style={{ color:"#08344a" }}>{dp.nome}</span>
           <span className="mese-ref mese-sotto" style={{ color:"#08344a" }}>{MONTH_LABEL[m-1]} {y}</span></span>
         {(function(){   /* ver187 (19/11/2026): chiusura del mese in Fogli ore e risposta sul completamento. Solo lettura.
+                           ver227 (04/12/2026, Christian: «evidenziami bene se il foglio ore è stato compilato e se è stato chiuso con
+                           colori visibili e vivi»): verde = compilato e chiuso, arancio = compilato ma non chiuso, rosso = non compilato.
                            ⚠ Diciture nuove, scritte da Claude. */
-          const fo = props.fogliOre; const ch = fo && fo.chiusura; if (!ch) return null;
+          const st = props.foStato; if (!st) return null;
+          const fo = props.fogliOre; const ch = fo && fo.chiusura;
           let quando = "";
-          if (ch.at){ const dt = new Date(ch.at); quando = " il " + pad2(dt.getDate()) + "/" + pad2(dt.getMonth()+1) + "/" + dt.getFullYear(); }
-          if (ch.chiuso && ch.completamento === "si") return <span className="chiu-pill chiu-si" title={"Ha chiuso " + MONTH_LABEL[m-1] + " " + y + " in Fogli ore" + quando + " e, se le ore dichiarate non arrivano al dovuto contrattuale, chiede che siano assegnati ferie/permessi a completamento. Qui non cambia niente da solo: lo decidi tu nel Tabellone."}><b className="chiu-piu">+</b> Chiede ferie/permessi a completamento</span>;
-          if (ch.chiuso && ch.completamento === "no") return <span className="chiu-pill chiu-no" title={"Ha chiuso " + MONTH_LABEL[m-1] + " " + y + " in Fogli ore" + quando + " e, alla domanda su ferie/permessi a completamento delle ore dovute, ha risposto di lasciare così."}>Lascia così</span>;
-          if (ch.chiuso) return <span className="chiu-pill chiu-no" title={"Ha chiuso " + MONTH_LABEL[m-1] + " " + y + " in Fogli ore" + quando + ", senza rispondere alla domanda su ferie/permessi a completamento."}>Mese chiuso in Fogli ore</span>;
-          if (fo.haDatiFo) return <span className="chiu-pill chiu-aperto" title={"In Fogli ore ci sono ore o assenze di " + MONTH_LABEL[m-1] + " " + y + ", ma il mese non è ancora stato chiuso."}>Mese non ancora chiuso in Fogli ore</span>;
-          return null;
+          if (ch && ch.at){ const dt = new Date(ch.at); quando = " il " + pad2(dt.getDate()) + "/" + pad2(dt.getMonth()+1) + "/" + dt.getFullYear(); }
+          const per = MONTH_LABEL[m-1] + " " + y;
+          if (st === "vuoto") return <span className="chiu-pill chiu-vuoto" title={"Ha l'account in Fogli ore, ma per " + per + " non ha scritto niente (né ore né assenze)."}>✗ Foglio ore NON compilato</span>;
+          if (st === "aperto") return <span className="chiu-pill chiu-aperto" title={"In Fogli ore ci sono ore o assenze di " + per + ", ma il mese non è ancora stato chiuso."}>✎ Foglio ore compilato · mese NON chiuso</span>;
+          const pill = <span key="ok" className="chiu-pill chiu-ok" title={"Ha compilato e chiuso " + per + " in Fogli ore" + quando + "."}>✔ Foglio ore compilato e chiuso</span>;
+          if (ch && ch.completamento === "si") return [pill, <span key="r" className="chiu-pill chiu-si" title={"Ha chiuso " + per + " in Fogli ore" + quando + " e, se le ore dichiarate non arrivano al dovuto contrattuale, chiede che siano assegnati ferie/permessi a completamento. Qui non cambia niente da solo: lo decidi tu nel Tabellone."}><b className="chiu-piu">+</b> Chiede ferie/permessi a completamento</span>];
+          if (ch && ch.completamento === "no") return [pill, <span key="r" className="chiu-pill chiu-no" title={"Ha chiuso " + per + " in Fogli ore" + quando + " e, alla domanda su ferie/permessi a completamento delle ore dovute, ha risposto di lasciare così."}>Lascia così</span>];
+          return pill;
         })()}
         {livelloAt(dp,y,m) ? <span className="pill">Liv. {livelloAt(dp,y,m)}</span> : null}
         <span className="pill">A) ORE SETT: {fmtH(oreSettAt(dp,y,m))}</span>
         <span className="pill" title="Monte ore mensile: 165 h per chi fa 38 h/settimana, in proporzione per gli altri">B) ORE MENSILI: {fmtH(monteFissoMese(dp,y,m))}</span>
-        <span className="pill" style={{ background:"#fde047", color:"#12324f", fontWeight:800 }} title={meseCedolinoTetto(dp,y,m) ? "Ore che devono risultare nel totale teorico mensile per avere le ore contrattuali, nel mese = B (ore mensili), in proporzione se il contratto copre solo una parte del mese: come il cedolino mensilizzato. È la soglia: lo straordinario è solo ciò che la supera." : ("Ore che devono risultare nel totale teorico mensile per avere le ore contrattuali, nel mese = B (ore mensili) ÷ 26 (" + fmt3(quotaC(dp,y,m)) + " h al giorno) × giorni non domenicali in forza (" + giorniRetribuibiliInForza(dp,y,m,rec,6) + "). È la soglia: lo straordinario è solo ciò che la supera.")}>C) ORE CHE DEVONO RISULTARE NEL TOTALE TEORICO MENSILE PER AVERE LE ORE CONTRATTUALI: {fmtH(oreRetribuibili(dp,y,m,rec))}</span>
+        <span className="pill" style={{ background:"#fde047", color:"#12324f", fontWeight:800 }} title={meseCedolinoTetto(dp,y,m) ? "Ore che devono risultare nel tot. teorico mensile secondo contratto, nel mese = B (ore mensili), in proporzione se il contratto copre solo una parte del mese: come il cedolino mensilizzato. È la soglia: lo straordinario è solo ciò che la supera." : ("Ore che devono risultare nel tot. teorico mensile secondo contratto, nel mese = B (ore mensili) ÷ 26 (" + fmt3(quotaC(dp,y,m)) + " h al giorno) × giorni non domenicali in forza (" + giorniRetribuibiliInForza(dp,y,m,rec,6) + "). È la soglia: lo straordinario è solo ciò che la supera.")}>C) ORE CHE DEVONO RISULTARE NEL TOT. TEORICO MENSILE SECONDO CONTRATTO: {fmtH(oreRetribuibili(dp,y,m,rec))}</span>
         {/* ver222 (03/12/2026, Christian: «Togli D e diventi come proponi tu»): la casella D) ORE LAVORATE DA INSERIRE (ver199) è tolta.
             Il dato già scritto (rec.oreLav) resta nei dati, non si mostra più; «COSA DEVE RISULTARE IN E» si calcola dalle ore dichiarate. */}
         <span className="pill">{contrLabelAt(dp,y,m)}</span>
@@ -4045,7 +4075,7 @@ function EmployeeCard(props){
                 </td>
               );
             })}
-            <td className="tot-v" title={TEOR_TITLE}>{fmtH(tot)}<div className="tot-teor">teor. {fmtH(totTeor)}</div></td>
+            <td className="tot-v" title={"E) Tot ore inserite a mano. Sotto: " + TEOR_TITLE}><span className="tot-let">E)</span>{fmtH(tot)}<div className="tot-teor">F2) {fmtH(totTeor)}</div></td>
           </tr>
           {/* ver213 (02/12/2026, Christian: «la non erosione potrebbe essere una riga sotto le celle in cui inserisco le ore da flaggare» → «A»):
               riga «Servizio chiuso»: una casella solo sotto i giorni dove conta (assenze retribuite e SCIOP, festività godute, permessi orari).
@@ -4345,7 +4375,7 @@ function EmployeeCard(props){
             {(function(){
               const vv = tettoVoci(tettoEntryForPeriod(dp, y, m));
               if (!vv.length) return null;
-              return <div style={{ fontSize:"12.5px", color:"#334155", marginTop:"4px", lineHeight:1.45 }}>
+              return <div style={{ fontSize:"12.5px", color:"#334155", marginTop:"4px", lineHeight:1.25 }}>
                 <b>Come è diviso:</b> {vv.map(function(v,k){ return <span key={"tv"+k}>{k ? " · " : ""}{v.nome} <b>{fmtH(v.ore)} h</b></span>; })}
                 <span style={{ color:"#64748b" }}> — è l'assegnazione; le ore consumate sono complessive.</span>
               </div>;
@@ -8854,6 +8884,10 @@ function foLeggiMeseVero(db, cache, y, m){
       const ambigue = foOmonimiUtenti(utenti);
       Object.keys(ambigue).forEach(function(k){ delete perNome[k]; });
       perNome.__ambigue = ambigue;
+      /* ver227: chi ha un account in Fogli ore (per uid e per nome), per dire «Foglio ore NON compilato» */
+      const uidAcc = {}, chiaviAcc = {};
+      Object.keys(utenti).forEach(function(u){ uidAcc[u] = true; chiaviAcc[foChiave(utenti[u])] = true; });
+      perNome.__uidAcc = uidAcc; perNome.__chiaviAcc = chiaviAcc;
       cache[key] = perNome;
       return perNome;
     });
@@ -9919,10 +9953,22 @@ function App(){
                 const foDiff = (function(){ try { if (foOmon) return null; if (!foPerNome) return null;
                   const agg = foLeg || foPerNome[foChiave(dp.nome)];   /* ver158: prima l'account agganciato, poi il nome (ver149 punto 8) */
                   return agg ? foConfronta(recDp, anno, mese, agg) : null; } catch (e){ console.error("confronto Fogli ore", e); return null; } })();
+                /* ver227 (04/12/2026, Christian: «evidenziami bene se il foglio ore è stato compilato e se è stato chiuso»):
+                   "chiuso" · "aperto" (compilato, non chiuso) · "vuoto" (ha l'account ma niente scritto: solo da novembre 2026,
+                   quando la chiusura è diventata obbligatoria, e non nei mesi futuri) · null (nessun account, omonimi, lettura assente). */
+                const foStato = (function(){ try { if (foOmon || !foPerNome) return null;
+                  const agg = foLeg || foPerNome[foChiave(dp.nome)];
+                  if (agg){ if (agg.chiusura && agg.chiusura.chiuso) return "chiuso";
+                    if ((agg.tot || 0) > 0.005 || (agg.ass && Object.keys(agg.ass).length)) return "aperto"; }
+                  const conAcc = (dp.foUid && foPerNome.__uidAcc && foPerNome.__uidAcc[dp.foUid]) || (foPerNome.__chiaviAcc && foPerNome.__chiaviAcc[foChiave(dp.nome)]);
+                  if (!conAcc) return null;
+                  const oggi = new Date(); const ymSel = anno * 100 + mese; const ymOggi = oggi.getFullYear() * 100 + oggi.getMonth() + 1;
+                  if (ymSel < 202611 || ymSel > ymOggi) return null;
+                  return "vuoto"; } catch (e){ return null; } })();
                 return <EmployeeCard key={dp.id} dp={dp} rec={recDp} fuoriPeriodo={fuoriPeriodo} anno={anno} mese={mese} fset={fset} mLocked={mLocked}
                   dipList={dipList} onCell={onCell} onEro={onEro} onNota={onNota} onFestConfirm={onFestConfirm} onQuickFill={onQuickFill}
                   onSvuotaRosso={onSvuotaRosso}   /* ver155 */
-                  onVoceSet={onVoceSet} onVoceAdd={onVoceAdd} onVoceDel={onVoceDel} ferieApr={ferieApr} fogliOre={foDiff} fogliOreOmon={foOmon}
+                  onVoceSet={onVoceSet} onVoceAdd={onVoceAdd} onVoceDel={onVoceDel} ferieApr={ferieApr} fogliOre={foDiff} fogliOreOmon={foOmon} foStato={foStato}
                   onDich={onDich} onOreLav={onOreLav} onSvuotaMese={onSvuotaMese} saldoPrec={saldoP} bancaPrec={bancaP} tettoConsumo={tettoC} onAzzeraSaldo={onAzzeraSaldo} onAnnullaAzzera={onAnnullaAzzera}
                   onSostAdd={onSostAdd} onSostChange={onSostChange} onSostDel={onSostDel} onOpenPerm={onOpenPerm}
                   festOre={festGoduteMese(state, dp, anno, mese, null).ore} festGG={festGoduteMese(state, dp, anno, mese, null).gg}
