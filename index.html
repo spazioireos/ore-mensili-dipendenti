@@ -693,7 +693,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver228";
+const APP_VER = "ver229";
 const APP_DATA = "04dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -1967,7 +1967,9 @@ const CAT_NOTE = [
   { c:"INSERIRE UNA TANTUM", text:true },
   { c:"INSERIRE PREMIO", text:true },
   { c:"CHIUDERE ANCHE CON TFR", text:false },
-  { c:"TRATTENERE ACCONTO/ANTICIPO NETTI", text:true }   /* ver215 (02/12/2026, Christian: «Tra le note del mese aggiungi Trattenere acconto/anticipo netti») */
+  { c:"TRATTENERE ACCONTO/ANTICIPO NETTI", text:true },  /* ver215 (02/12/2026, Christian: «Tra le note del mese aggiungi Trattenere acconto/anticipo netti») */
+  { c:"HA DIRITTO AL 07/12 FESTIVO PERCHE' LAVORA IN MILANO", text:false },     /* ver229 (04/12/2026, Christian, dicitura sua) */
+  { c:"NON INSERIRE IL 07/12 FESTIVO PERCHE' LAVORA FUORI MILANO", text:false } /* ver229 (04/12/2026, Christian, dicitura sua) */
 ];
 const CAT_SET = {}; CAT_NOTE.forEach(function(x){ CAT_SET[x.c] = x; });
 const ANAGRAFICA9 = {

@@ -24,7 +24,7 @@ const fila=pg=>pg.evaluate(()=>{ const t=[...document.querySelectorAll('.tabs .t
   { const {ctx,pg,E}=await K.apri(br,{w:1280,h:900}); await K.annoA(pg,2026); await K.vai(pg,'Ott');
     const sel=K.carta(pg,'ALFA PROVA').locator('select.voce-cat').first();
     const opz=await sel.locator('option').allInnerTexts();
-    T('N01 note del mese: c\'è «TRATTENERE ACCONTO/ANTICIPO NETTI» (in fondo), le altre come prima', opz[opz.length-1]==='TRATTENERE ACCONTO/ANTICIPO NETTI' && opz.includes('CHIUDERE ANCHE CON TFR') && opz.length===8, opz.join(' | '));
+    T('N01 note del mese: c\'è «TRATTENERE ACCONTO/ANTICIPO NETTI» (in fondo), le altre come prima', opz[7]==='TRATTENERE ACCONTO/ANTICIPO NETTI' && opz.includes('CHIUDERE ANCHE CON TFR') && opz.length>=8 /* dalla ver229 dopo ci sono le due voci del 07/12 */, opz.join(' | '));
     await sel.selectOption('TRATTENERE ACCONTO/ANTICIPO NETTI'); const txt=K.carta(pg,'ALFA PROVA').locator('input.voce-txt').first();
     T('N02 scelta la voce, il dettaglio si scrive', await txt.isEnabled()); await txt.fill('300,00 € anticipo di novembre');
     await pg.locator('.btn-save').click(); await pg.waitForTimeout(700); const st=await K.statoLS(pg); const v=(st.dati['2026-10'].a.voci||[])[0]||{};
