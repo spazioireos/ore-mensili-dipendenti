@@ -1,4 +1,4 @@
-/* V Formule App: ricalcolo INDIPENDENTE contro l'app (uscita di vfa/app.cjs). Uso: node collaudo/vfa/ric.cjs <backup Dipendenti>. 04/12/2026: il 4 ottobre festivo solo dal 2026 (ver211). */
+/* V Formule App: ricalcolo INDIPENDENTE contro l'app (uscita di vfa/app.cjs). Uso: node collaudo/vfa/ric.cjs <backup Dipendenti>. 04/12/2026: il 4 ottobre festivo solo dal 2026 (ver211); il 7 dicembre normale per chi ha ana.festa712 «NO» (ver230). */
 /* RICALCOLO INDIPENDENTE (scritto dalla specifica di CLAUDE.md, non usa le funzioni dell'app) e confronto con app-out.json */
 const fs = require('fs'); const D = process.env.OUT || __dirname + '/../out';
 const st = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -14,7 +14,7 @@ function ore(v) { const s = String(v == null ? '' : v).trim(); if (!s || ISCODE.
   const six = /^(\d+)[.,](17|33|67|83|167|333|667|833)$/.exec(s); if (six) return +six[1] + ({ 17: 1, 33: 2, 67: 4, 83: 5, 167: 1, 333: 2, 667: 4, 833: 5 }[six[2]]) / 6;
   const n = parseFloat(s.replace(',', '.')); return isNaN(n) ? 0 : n; }
 function pasquetta(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451); const mo = Math.floor((h + l - 7 * mm + 114) / 31), da = ((h + l - 7 * mm + 114) % 31) + 1; const t = new Date(y, mo - 1, da + 1); return [t.getMonth() + 1, t.getDate()]; }
-function festivo(y, m, d) { const F = [[1,1],[1,6],[4,25],[5,1],[6,2],[8,15]].concat(y >= 2026 ? [[10,4]] : []).concat([[11,1],[12,7],[12,8],[12,25],[12,26], pasquetta(y)]); return F.some(f => f[0] === m && f[1] === d); }
+function festivo(y, m, d, dp) { const fuori = dp && dp.ana && dp.ana.festa712 === 'NO'; /* ver230: 7/12 normale per chi lavora fuori Milano */ const F = [[1,1],[1,6],[4,25],[5,1],[6,2],[8,15]].concat(y >= 2026 ? [[10,4]] : []).concat([[11,1]].concat(fuori ? [] : [[12,7]]).concat([[12,8],[12,25],[12,26], pasquetta(y)])); return F.some(f => f[0] === m && f[1] === d); }
 /* contratto */
 function oreSett(dp, y, m) { let o = +dp.oreSett || 0; const ref = y * 10000 + m * 100 + 1;
   (dp.trasformazioni || []).filter(t => t && dmy(t.data)).sort((a, b) => dmy(a.data) - dmy(b.data)).forEach(t => { if (dmy(t.data) <= ref && t.oreSett !== undefined && t.oreSett !== '' && !isNaN(+t.oreSett)) o = +t.oreSett; });
@@ -41,7 +41,7 @@ Object.keys(st.dati).sort().forEach(k => { const [y, m] = k.split('-').map(Numbe
     for (let d = 1; d <= nd; d++) { const D = y * 10000 + m * 100 + d; const v = String(g[d] == null ? '' : g[d]).trim(); tot += ore(v);
       if (inForza(dp, D)) ggForza++;
       const a = inizio(dp), e = fine(dp); if (wd(y, m, d) !== 0 && (!a || a <= D) && (!e || e >= D)) nGiorniC++;
-      const rosso = festivo(y, m, d) || wd(y, m, d) === 0;
+      const rosso = festivo(y, m, d, dp) || wd(y, m, d) === 0;
       if (!rosso) { visti++; if (!(v === 'AN' || NONPAY[v])) tuttoNR = false; }
       if (ISCODE.has(v) && v !== '--' && v !== 'AN') { if (eroOn(d)) nEro++; else nNonEro++; }
       if (ISCODE.has(v) && v !== '--' && v !== 'AN' && v !== 'FESTNG' && !NONPAY[v]) { nCop++; perCop[v] = (perCop[v] || 0) + 1; if (eroOn(d)) perCopE[v] = (perCopE[v] || 0) + 1; }
@@ -56,7 +56,7 @@ Object.keys(st.dati).sort().forEach(k => { const [y, m] = k.split('-').map(Numbe
     const fr = ggForza / nd, M = mens(dp, y, m);
     const C = M ? r(B * fr, 3) : B / 26 * nGiorniC;
     /* festività godute (non domenica, in forza, senza codice che non sia --/AN) */
-    let fg = 0, fgE = 0, fgNE = 0; for (let d = 1; d <= nd; d++) { if (!festivo(y, m, d) || wd(y, m, d) === 0) continue; if (!inForza(dp, y * 10000 + m * 100 + d)) continue; const v = String(g[d] == null ? '' : g[d]).trim(); if (ISCODE.has(v) && v !== '--' && v !== 'AN') continue; fg++; if (eroOn(d)) fgE++; else fgNE++; }
+    let fg = 0, fgE = 0, fgNE = 0; for (let d = 1; d <= nd; d++) { if (!festivo(y, m, d, dp) || wd(y, m, d) === 0) continue; if (!inForza(dp, y * 10000 + m * 100 + d)) continue; const v = String(g[d] == null ? '' : g[d]).trim(); if (ISCODE.has(v) && v !== '--' && v !== 'AN') continue; fg++; if (eroOn(d)) fgE++; else fgNE++; }
     let pPag = 0, pE = 0, pNE = 0; const pT = {}, pTE = {}; Object.keys(rec.permessi || {}).forEach(d => { const p = rec.permessi[d]; const o = +(p && p.ore) || 0; if (!(o > 0)) return; const t = String(p.tipo || '').trim().toUpperCase(); if (!PERM5.has(t)) return; pPag += o; pT[t] = (pT[t] || 0) + o; if (eroOn(d)) { pE += o; pTE[t] = (pTE[t] || 0) + o; } else pNE += o; });
     const ris = r(tot + nCop * q + fg * q + pPag - C, 3);
     const fgEv = tuttoNR ? 0 : fgE, fgNEv = tuttoNR ? 0 : fgNE;
