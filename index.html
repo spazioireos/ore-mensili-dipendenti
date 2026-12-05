@@ -663,6 +663,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 .emp-card .ced-box { background:var(--tl-box,#eef5fc); border-color:var(--tl-bordo,#5a9ce2); }
 .emp-card .foot-line .foot-teor.foot-noner { background:var(--tl-box,#eef5fc); border-color:var(--tl-bordo,#5a9ce2); }
 .emp-card .fo-tot-tab th { background:var(--tl-box,#eef5fc); }
+/* ver232 (05/12/2026, Christian: «Servirebbe che ciò non accada, ma ci sia un'eventuale pulsantiera subito, da cui agire»):
+   Costo orario, Anagrafica e Query 🎯 Massimali si aprono senza nessuno scelto. */
+.sceglip{ background:#f8fafc; border:2px dashed #94a3b8; border-radius:12px; padding:14px 16px; font-size:16px; font-weight:700; color:#1f4e82; }
+.pulsp{ display:flex; flex-wrap:wrap; gap:6px; }
+.pulsp button{ text-align:left; padding:8px 12px; min-height:40px; border-radius:8px; border:1px solid #e2e8f0; background:#fff; color:#1f4e82; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; }
+.pulsp button:hover{ background:#eef5fc; }
 </style>
 </head>
 <body>
@@ -694,8 +700,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver231";
-const APP_DATA = "04dic26";
+const APP_VER = "ver232";
+const APP_DATA = "05dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -6394,7 +6400,9 @@ function CostoOrario(props){
   const anniDisp = (function(){ const o={}; (state.anni||[]).forEach(function(y){ o[y]=true; }); o[props.anno]=true; return Object.keys(o).map(function(y){ return parseInt(y,10); }).sort(function(a,b){ return a-b; }); })();
   const [faY, setFaY] = useState(props.anno); const [faM, setFaM] = useState(1);
   const [taY, setTaY] = useState(props.anno); const [taM, setTaM] = useState(12);
-  const [selId, setSelId] = useState(dips.length ? dips[0].id : null);
+  /* ver232 (05/12/2026, Christian: «quando apro il costo orario … compare di default [il primo in ordine
+     alfabetico] … Servirebbe che ciò non accada»): all'apertura nessuno è scelto; si sceglie dall'elenco. */
+  const [selId, setSelId] = useState(null);
   const [apriComuni, setApriComuni] = useState(false);
   /* ver138: il pannello AGGIORNA TABELLE CCNL. `ccTesto` è l'incollaggio che fa Christian,
      nel formato che gli è stato dato: una riga per livello, «D1 1.637,57». */
@@ -6408,7 +6416,8 @@ function CostoOrario(props){
 
   const pairs = monthsBetween(parseInt(faY,10), parseInt(faM,10), parseInt(taY,10), parseInt(taM,10));
   const periodoLabel = pairs.length ? (mLabelY(pairs[0].y, pairs[0].m) + " → " + mLabelY(pairs[pairs.length-1].y, pairs[pairs.length-1].m)) : "";
-  const dp = dips.find(function(x){ return x.id===selId; }) || dips[0];
+  const scelto = dips.find(function(x){ return x.id===selId; }) || null;
+  const dp = scelto || dips[0];   /* ver232: dp serve ai conti; a video la scheda si vede solo con `scelto` */
 
   const giallo = { border:"2px solid #f59e0b", background:"#fffde7", borderRadius:"6px", padding:"7px 9px", fontFamily:"inherit", fontSize:"15px", width:"100%" };
   /* ver140 (09/11/2026, richiesta di Christian: «predisponi celle giallline chiare ed
@@ -6893,13 +6902,14 @@ function CostoOrario(props){
             const dd = datiCosto(state, x, pairs);
             return (
               <button key={x.id} onClick={function(){ setSelId(x.id); }}
-                style={{ textAlign:"left", padding:"8px 10px", borderRadius:"8px", border:"1px solid " + (x.id===dp.id?"#2f6fae":"#e2e8f0"), borderLeft:"7px solid " + (x.colore || "#94a3b8"), background:(x.id===dp.id?"#2f6fae":"#fff"), color:(x.id===dp.id?"#fff":"#1f4e82"), fontWeight:700, fontSize:"14px", cursor:"pointer" }}>
+                style={{ textAlign:"left", padding:"8px 10px", borderRadius:"8px", border:"1px solid " + (scelto&&x.id===scelto.id?"#2f6fae":"#e2e8f0"), borderLeft:"7px solid " + (x.colore || "#94a3b8"), background:(scelto&&x.id===scelto.id?"#2f6fae":"#fff"), color:(scelto&&x.id===scelto.id?"#fff":"#1f4e82"), fontWeight:700, fontSize:"14px", cursor:"pointer" }}>
                 {x.nome}<br/><span style={{ fontSize:"13px", fontWeight:400 }}>{dd.oreMancanti ? "non calcolabile" : fmt2(dd.res.orario) + " €/h"}</span>{/* ver180: come il dettaglio e l'Excel (ver96): senza ore nel periodo non si inventa un €/h */}
               </button>
             );
           })}
         </div>
 
+        {!scelto ? <div className="sceglip" style={{ flex:"1 1 420px", minWidth:0 }}>Scegli una persona: tocca il suo nome nell’elenco.</div> :
         <div style={{ flex:"1 1 420px", minWidth:0, background:"#fff", border:"2px solid #5a9ce2", borderRadius:"12px", padding:"9px" }}>
           <div style={{ fontSize:"19px", fontWeight:800, color:"#1f4e82", marginBottom:"4px" }}><span style={{ display:"inline-block", width:"14px", height:"14px", borderRadius:"4px", background:(dp.colore||"#94a3b8"), border:"1px solid rgba(0,0,0,.25)", marginRight:"7px", verticalAlign:"-1px" }}></span>{dp.nome}</div>
 
@@ -7451,7 +7461,7 @@ function CostoOrario(props){
               ) : null)}
             </div>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -7466,7 +7476,8 @@ function Anagrafica(props){
     return pad2(daysInMonth(y,m)) + "/" + pad2(m) + "/" + y;
   })();
   const dips = dipSorted(state);
-  const [selId, setSelId] = useState((props.selInit && dips.some(function(x){ return x.id===props.selInit; })) ? props.selInit : (dips.length ? dips[0].id : null));
+  /* ver232 (05/12/2026, Christian): all'apertura nessuno è scelto; ✎ e «+ Dipendente» aprono ancora la loro scheda (selInit). */
+  const [selId, setSelId] = useState((props.selInit && dips.some(function(x){ return x.id===props.selInit; })) ? props.selInit : null);
   const [msg, setMsg] = useState("");
   const [mtOpen, setMtOpen] = useState(false);                                   // pannello "Mensilizza tutti"
   const _mtdef = ymdIt(MENS_DAL_DEFAULT);
@@ -7476,7 +7487,8 @@ function Anagrafica(props){
   const tplRef = React.useRef(null);
   const tplProRef = React.useRef(null);
   const tplTrasfRef = React.useRef(null);
-  const dp = dips.find(function(x){ return x.id===selId; }) || dips[0];
+  const scelto = dips.find(function(x){ return x.id===selId; }) || null;
+  const dp = scelto || dips[0];   /* ver232: dp serve al resto; a video la scheda si vede solo con `scelto` */
   if (!dp) return <div style={{padding:"20px",color:"#64748b"}}>Nessun dipendente. Aggiungine uno dalla vista mensile o col pulsante qui sopra.</div>;
   const calcCF = function(){
     const a = dp.ana || {};
@@ -7599,11 +7611,12 @@ function Anagrafica(props){
         <div style={{ minWidth:"210px", display:"flex", flexDirection:"column", gap:"4px" }}>
           {dips.map(function(x){ return (
             <button key={x.id} onClick={function(){ setSelId(x.id); setMsg(""); }}
-              style={{ textAlign:"left", padding:"8px 10px", borderRadius:"8px", border:"1px solid " + (x.id===dp.id?"#2f6fae":"#e2e8f0"), borderLeft:"7px solid " + (x.colore || "#94a3b8"), background:(x.id===dp.id?"#2f6fae":"#fff"), color:(x.id===dp.id?"#fff":"#1f4e82"), fontWeight:700, fontSize:"13px", cursor:"pointer" }}>
+              style={{ textAlign:"left", padding:"8px 10px", borderRadius:"8px", border:"1px solid " + (scelto&&x.id===scelto.id?"#2f6fae":"#e2e8f0"), borderLeft:"7px solid " + (x.colore || "#94a3b8"), background:(scelto&&x.id===scelto.id?"#2f6fae":"#fff"), color:(scelto&&x.id===scelto.id?"#fff":"#1f4e82"), fontWeight:700, fontSize:"13px", cursor:"pointer" }}>
               {x.nome}
             </button>
           ); })}
         </div>
+        {!scelto ? <div className="sceglip" style={{ flex:1, minWidth:0 }}>Scegli una persona: tocca il suo nome nell’elenco.</div> :
         <div className="ana-sheet" style={{ flex:1, background:"#fff", border:"2px solid #94a3b8", borderRadius:"12px", padding:"14px" }}>
           <div style={{ display:"flex", alignItems:"center", gap:"10px", marginBottom:"12px", flexWrap:"wrap" }}>
             <div style={{ fontSize:"18px", fontWeight:800, color:"#1f4e82" }}><span style={{ display:"inline-block", width:"14px", height:"14px", borderRadius:"4px", background:(dp.colore||"#94a3b8"), border:"1px solid rgba(0,0,0,.25)", marginRight:"7px", verticalAlign:"-1px" }}></span>{dp.nome}</div>
@@ -7795,7 +7808,7 @@ function Anagrafica(props){
             </div>
           ); })}
           <SchedaContratto dp={dp} onPatch={props.onDipPatch} />
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -7819,7 +7832,7 @@ function QueryPanel(props){
   const [sToY, setSToY] = useState(String(now.getFullYear()));
   const [fAnno, setFAnno] = useState(String(now.getFullYear()-1));
   const dipsMax = dipSorted(state).filter(function(dp){ return tettiList(dp).length > 0; });   /* ver206 */
-  const [mDip, setMDip] = useState(dipsMax.length ? dipsMax[0].id : "");
+  const [mDip, setMDip] = useState("");   /* ver232: all'apertura nessuno è scelto (Christian, 05/12/2026) */
   const [mAnno, setMAnno] = useState("");
   const dips = dipSorted(state);
   const tipoLabel = function(t){ return String(t)==="determinato" ? "Determinato" : "Indeterminato"; };
@@ -8001,8 +8014,11 @@ function QueryPanel(props){
       ) : null}
 
       {mode==="massimali" ? (function(){
-        const dp = dipsMax.filter(function(d){ return d.id===mDip; })[0] || dipsMax[0];
-        if (!dp) return <div style={{ color:"#64748b", fontSize:"13px" }}>Nessun dipendente ha un massimale.</div>;
+        const dp = dipsMax.filter(function(d){ return d.id===mDip; })[0];
+        if (!dipsMax.length) return <div style={{ color:"#64748b", fontSize:"13px" }}>Nessun dipendente ha un massimale.</div>;
+        /* ver232: nessuno scelto → la pulsantiera delle persone con un massimale */
+        if (!dp) return <div><div className="sceglip" style={{ marginBottom:"8px" }}>Scegli una persona: tocca il suo nome.</div>
+          <div className="pulsp">{dipsMax.map(function(d){ return <button key={d.id} type="button" onClick={function(){ setMDip(d.id); setMAnno(""); }} style={{ borderLeft:"7px solid " + (d.colore || "#94a3b8") }}>{d.nome}</button>; })}</div></div>;
         const civ = dp.tettoPeriodo === "civile";
         const syDef = tettoStartYear(dp, now.getFullYear(), now.getMonth()+1);
         const sy = parseInt(mAnno,10) || syDef;
@@ -9902,7 +9918,7 @@ function App(){
           return <div key={a} className={"tab tab-m" + (vista==="m"+(i+1)?" active":"") + (filled?" filled":"")} onClick={function(){ setVista("m"+(i+1)); }}><span className="tab-mese">{a}</span><span className="tab-anno">{anno}</span></div>;   /* ver215: l'anno sotto ogni mese */
         })}
         <div className={"tab rep" + (vista==="rep"?" active":"")} onClick={function(){ setVista("rep"); }}>📊 Riepiloghi</div>
-        <div className={"tab rep" + (vista==="ana"?" active":"")} onClick={function(){ setVista("ana"); }}>📇 Anagrafica</div>
+        <div className={"tab rep" + (vista==="ana"?" active":"")} onClick={function(){ if (vista!=="ana") setAnaSel(null); setVista("ana"); }}>📇 Anagrafica</div>
         <div className={"tab rep" + (vista==="costo"?" active":"")} onClick={function(){ setVista("costo"); }}>💶 Costo orario</div>
         <div className={"tab rep" + (vista==="query"?" active":"")} onClick={function(){ setVista("query"); }}>🔎 Query personale</div>
       </div>
