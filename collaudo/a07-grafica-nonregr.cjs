@@ -7,6 +7,8 @@ const RIF=process.env.RIF||'ver206';
 const VISTE=[['Tabellone ott 2026','Ott',2026],['Tabellone dic 2025','Dic',2025],['Riepiloghi','rep',2026],['Anagrafica','ana',2026],['Costo orario','costo',2026],['Query personale','query',2026]];
 async function giro(br,ver,w){ const {ctx,pg,E}=await K.apri(br,{ver,w}); const out={};
   for(const [nome,t,y] of VISTE){ await K.annoA(pg,y); await K.vai(pg,t); await pg.waitForTimeout(300);
+    /* ver232: Anagrafica e Costo orario si aprono senza nessuno scelto; per confrontare la stessa vista si sceglie la prima persona, come apriva la versione di riferimento */
+    if ((t==='ana'||t==='costo') && await pg.$('.sceglip')) { await pg.locator(t==='ana'?'.ana-wrap button':'.sceglip ~ *, button',{hasText:'ALFA PROVA'}).first().click(); await pg.waitForTimeout(400); }
     const m=await K.misura(pg); const testo=(await pg.locator('.content').innerText()).replace(/\s+/g,' ');
     out[nome]={m,testo}; }
   const head=await pg.locator('.app-header').innerText(); await ctx.close(); return {out,E,head}; }

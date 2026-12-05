@@ -2,6 +2,7 @@
 // Banco COMUNE con finta Firebase (rendicontazione-usoint/collaudo/comune, porta 8340); confronto con la ver209
 // congelata in /dip209/ (localizza.py su `git show <commit ver209>:index.html`). Il tempo si fa avanzare con Date.now.
 // SOLO DATI INVENTATI.   NODE_PATH=/opt/node-tools/node_modules node collaudo/ver210.cjs
+const NC = /non ancora chiuso|mese NON chiuso/; /* 04/12/2026: dicitura della ver227, attesa aggiornata e non aggirata */
 const K = require('/home/user/rendicontazione-usoint/collaudo/interconnessioni/ic-01-comune.cjs');
 const { FO, ADMIN, PWD, ADMIN_UID, chk } = K;
 const MENS = { mensilizzato: true, mensilizzatoDal: '01/10/2026' };
@@ -23,7 +24,7 @@ async function entra(page, cartella) {
 }
 async function pill(page) {
   await K.attesa(1200);
-  return page.evaluate(() => { const p = document.querySelector('.emp-head .chiu-pill'); return p ? p.textContent.trim() : '(nessuna)'; });
+  return page.evaluate(() => { const ps = Array.from(document.querySelectorAll('.emp-head .chiu-pill')).map(x => x.textContent.replace(/\s+/g, ' ').trim()); return ps.length ? ps.join(' · ') : '(nessuna)'; /* dalla ver227 le pastiglie possono essere due (stato + risposta) */ });
 }
 const vai = async (page) => { await K.dipMese(page, 'Ott'); await K.dipMese(page, 'Nov'); };
 const cambia = (page, ts) => page.evaluate(([p, d]) => __fakefb.seed(p, { 'timesheets/W1__2026_11_0': d }), [FO, ts]);
@@ -46,8 +47,8 @@ const avanza = (page, ms) => page.evaluate(ms => { window.__dt += ms; }, ms);
   const VERF = (require('fs').readFileSync(__dirname + '/../index.html', 'utf8').match(/APP_VER = "(ver\d+)"/) || [])[1];   /* la targhetta si legge dal file (dalla ver211) */
   chk('V01', 'Dipendenti', 'targhetta', VERF, VERF, await d.evaluate(() => APP_VER), (await d.evaluate(() => APP_VER)) === VERF);
   let p = await pill(d);
-  chk('V02', 'Fogli ore → Dipendenti', 'pastiglia iniziale', 'mese non ancora chiuso', '«Mese non ancora chiuso in Fogli ore»', p, /non ancora chiuso/.test(p));
-  const casi = [[TS(true, 'si'), /Chiede ferie\/permessi/], [TS(true, 'no'), /Lascia così/], [TS(false), /non ancora chiuso/]];
+  chk('V02', 'Fogli ore → Dipendenti', 'pastiglia iniziale', 'mese non ancora chiuso', '«Mese non ancora chiuso in Fogli ore» (dalla ver227 «mese NON chiuso»)', p, NC.test(p));
+  const casi = [[TS(true, 'si'), /Chiede ferie\/permessi/], [TS(true, 'no'), /Lascia così/], [TS(false), NC]];
   for (let c = 0; c < 3; c++) {
     await cambia(d, casi[c][0]);
     await avanza(d, 60000); await vai(d); p = await pill(d);
@@ -60,7 +61,7 @@ const avanza = (page, ms) => page.evaluate(ms => { window.__dt += ms; }, ms);
   await cambia(d, TS(true, 'si')); await avanza(d, 301000);
   await d.evaluate(() => { __fakefb.failReads = true; }); await vai(d); p = await pill(d);
   const errTxt = await d.evaluate(() => /confronto Fogli ore non disponibile/.test(document.body.innerText));
-  chk('V05', 'Dipendenti', 'rilettura caduta dopo 5 minuti', 'tiene la pastiglia di prima, niente errore a video', 'non ancora chiuso · nessun errore', p + ' · errore a video: ' + errTxt, /non ancora chiuso/.test(p) && !errTxt);
+  chk('V05', 'Dipendenti', 'rilettura caduta dopo 5 minuti', 'tiene la pastiglia di prima, niente errore a video', 'non ancora chiuso · nessun errore', p + ' · errore a video: ' + errTxt, NC.test(p) && !errTxt);
   await d.evaluate(() => { __fakefb.failReads = false; }); await avanza(d, 301000); await vai(d); p = await pill(d);
   chk('V06', 'Dipendenti', 'tornata la linea, dopo 5 minuti', 'pastiglia aggiornata', 'Chiede ferie/permessi', p, /Chiede ferie\/permessi/.test(p));
   /* un account nuovo in Fogli ore entra nell'elenco senza ricaricare (aggancio) */
