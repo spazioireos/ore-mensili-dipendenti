@@ -700,7 +700,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver232";
+const APP_VER = "ver233";
 const APP_DATA = "05dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -4532,6 +4532,28 @@ function anaCenApplica(st){   /* stato nuovo se qualcosa cambia, altrimenti null
   return cambia ? Object.assign({}, st, { dipendenti: dips }) : null;
 }
 
+/* ver233 (05/12/2026, Christian: «voglio la stessa cosa anche per Dipendenti, cioè una persona segnata «Dipendente» in Anagrafiche
+   che compare in Dipendenti da creare»). Dalla rev 6 di Anagrafiche una scheda segnata «Dipendente» senza legame riceve
+   legami.dip = il suo identificativo interno. Qui: le schede segnate «Dipendente», non archiviate, il cui legame non corrisponde a
+   nessun dipendente, si propongono «da creare»; il dipendente nasce con id = quel legame, così anaCenApplica lo collega da sé.
+   Se c'è già un dipendente con lo stesso codice fiscale o lo stesso nome NON si propone di crearlo (sarebbe un doppione):
+   si dice di collegarlo in Anagrafiche con «⬅ Trasferisci da Dipendenti». ⚠ Diciture nuove, scritte da Claude. */
+function anaNomeK(s){ let t = String(s == null ? "" : s); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e){} return t.toUpperCase().replace(/[^A-Z ]/g, " ").replace(/\s+/g, " ").trim(); }
+function anaDipDaCreare(st, ac){
+  if (!st || !ac || !ac.perDip) return [];
+  const ids = {}; (st.dipendenti || []).forEach(function(dp){ ids[String(dp.id)] = 1; });
+  const out = [];
+  Object.keys(ac.perDip).forEach(function(k){
+    const c = ac.perDip[k]; if (!c || c.dip !== true || c.archiviata || ids[k]) return;
+    const nome = ((c.cognome || "") + " " + (c.nome || "")).replace(/\s+/g, " ").trim().toUpperCase();
+    const cf = String(c.cf || "").toUpperCase().replace(/\s/g, "");
+    const gia = (st.dipendenti || []).filter(function(dp){ const a = dp.ana || {};
+      return (cf && String(a.cf || "").toUpperCase().replace(/\s/g, "") === cf) || (nome && anaNomeK(dp.nome) === anaNomeK(nome)); })[0];
+    out.push({ k: k, c: c, nome: nome, gia: gia ? gia.nome : "" });
+  });
+  return out.sort(function(a, b){ return a.nome.localeCompare(b.nome); });
+}
+
 const LS_TEMPLATE = "spazioireos_contratto_template_v1";
 /* ver159 (12/11/2026, Christian: «bordami in fucsia le celle dell'anagrafica che devo
    compilare non a inizio contratto, ma in itinere, ad esempio il tfr maturato, cioe'
@@ -7573,6 +7595,14 @@ function Anagrafica(props){
         {/* ver158 (TR-03): l'aggancio all'account di Fogli ore, fatto una volta sola. */}
         <button className="btn btn-gray" title="Collega una volta per tutte ogni persona al suo account di Fogli ore: da lì in poi il legame non dipende più dal nome" onClick={function(){ if (props.onAgganciaFO) props.onAgganciaFO(function(t){ setMsg(t); }); }}>🔗 Aggancia gli account di Fogli ore</button>
       </div>
+      {(function(){ const l = anaDipDaCreare(state, props.anaCen); if (!l.length) return null;   /* ver233 */
+        return <div className="ana-crea-box" style={{ background:"#ecfdf5", border:"1.5px solid #86efac", borderRadius:"8px", padding:"8px 10px", marginBottom:"10px", color:"#14532d", fontSize:"13px" }}>
+          🗂 In <b>Anagrafiche</b> {l.length===1 ? <span>c’è <b>1</b> persona segnata «Dipendente» che qui non ha ancora una scheda</span> : <span>ci sono <b>{l.length}</b> persone segnate «Dipendente» che qui non hanno ancora una scheda</span>}:
+          <div style={{ display:"flex", flexWrap:"wrap", gap:"6px", marginTop:"6px", alignItems:"center" }}>
+            {l.map(function(x){ return x.gia
+              ? <span key={x.k} className="ana-crea-gia" style={{ fontSize:"12.5px", color:"#7c2d12", background:"#fff7ed", border:"1px solid #fdba74", borderRadius:"6px", padding:"4px 8px" }}>{x.nome}: c’è già «{x.gia}» qui — collegali in Anagrafiche con «⬅ Trasferisci da Dipendenti»</span>
+              : <button key={x.k} className="btn ana-crea" style={{ background:"#14532d", color:"#fff" }} title={"Crea la scheda di " + x.nome + ": i dati anagrafici arriveranno da Anagrafiche"} onClick={function(){ if (props.onCreaDaAna) props.onCreaDaAna(x.k); }}>+ Crea scheda {x.nome}</button>; })}
+          </div></div>; })()}
       {mtOpen ?
         <div style={{ background:"#ecfdf5", border:"2px solid #6ee7b7", borderRadius:"10px", padding:"12px 14px", marginBottom:"12px" }}>
           <div style={{ fontSize:"14px", fontWeight:800, color:"#065f46", marginBottom:"6px" }}>Mensilizza più persone in una volta</div>
@@ -9485,6 +9515,24 @@ function App(){
     touch(next); setAnaSel(nuovo.id); setVista("ana");
     showToast("Scheda creata: scrivi Cognome e Nome, poi premi 💾");
   };
+  // ver233: crea il dipendente di una persona segnata «Dipendente» in Anagrafiche (id = il legame scritto da Anagrafiche).
+  const creaDaAna = function(k){
+    const c = ANA_CEN && ANA_CEN.perDip ? ANA_CEN.perDip[k] : null; if (!c) return;
+    if ((state.dipendenti || []).some(function(x){ return String(x.id) === String(k); })) return;
+    const next = JSON.parse(JSON.stringify(state));
+    const nome = ((c.cognome || "") + " " + (c.nome || "")).replace(/\s+/g, " ").trim().toUpperCase() || "NUOVO DIPENDENTE";
+    const ana = {}; ANA_CEN_CAMPI.forEach(function(f){ ana[f] = c[f] == null ? "" : String(c[f]); });
+    const nuovo = { id: String(k), nome: nome, livello:"", oreSett:0,
+      tipoContratto:"indeterminato", scadenza:"", proroghe:[], trasformazioni:[], orariTemp:[],
+      mensilizzato:true, mensilizzatoDal:MENS_DAL_DEFAULT, tettoAnnuo:"", tettoPeriodo:"scolastico", tettiAnnui:[],
+      ana: ana, anaId: c.id, dataAssunzione:"", dataCessazione:"", cessManuale:false, colore:PALETTE[next.dipendenti.length % PALETTE.length] };
+    const cod = String(c.codice || "").trim().toUpperCase();
+    if (cod && !next.dipendenti.some(function(x){ return String(x.sigla || "").toUpperCase() === cod; })) nuovo.sigla = cod;
+    next.dipendenti.push(nuovo);
+    next.dipendenti.sort(function(a,b){ return a.nome.localeCompare(b.nome); });
+    touch(next); setAnaSel(nuovo.id); setVista("ana");
+    showToast("Scheda di " + nome + " creata con i dati di Anagrafiche: completa contratto e orario, poi premi 💾");
+  };
   // La matita apre la scheda ANAGRAFICA di quella persona (la finestrella non c'e' piu').
   const apriScheda = function(d){ setAnaSel(d.id); setVista("ana"); };
   const askDelDip = function(dp){
@@ -9935,7 +9983,7 @@ function App(){
 
       <div className="content" style={{ zoom: zoom / 100 }}>
         {vista === "rep" ? <Riepiloghi state={state} anno={anno} /> :
-         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
+         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} onCreaDaAna={creaDaAna} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
          vista === "costo" ? <CostoOrario state={state} anno={anno} onCostoPatch={onCostoPatch} onCostoPatchMulti={onCostoPatchMulti} onCostoComune={onCostoComune} onCCNLAdd={onCCNLAdd} onCCNLDel={onCCNLDel} onSave={doSave} dirty={dirty} /> :
          vista === "query" ? <QueryPanel state={state} /> :
           <div>
