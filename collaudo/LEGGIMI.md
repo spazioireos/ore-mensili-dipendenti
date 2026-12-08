@@ -117,3 +117,4 @@ Esito **13/0**. `ver187.cjs 8340` 32/0.
 
 **03/12/2026, ver223** (semaforo del Tetto annuo: verde disponibili, ambra quasi finito, rosso superato): `ver223.cjs` **15/0** (`python3 collaudo/rigenera.py ver222`; argomento facoltativo: cartella per i PNG).
 - `ver224.cjs` (ver224, 03/12/2026, banco comune 8340 con `/dip223/` = ver223 passata da `localizza.py`): riquadro «📋 Totale ore mese da Fogli ore» al posto della riga del confronto, totale + una riga per servizio. **22/0**. Aggiornati `ver187` V07 e, nel repo USOINT, `ic-01-b1` e `ic-01-b5`.
+- `ver234.cjs` (ver234, 08/12/2026, `python3 collaudo/rigenera.py ver233`): «NOTE DEL MESE» sotto lo schema di ogni persona nel report paghe; numeri e giorni identici alla ver233, due persone per foglio. **12/0** (argomento facoltativo: cartella per i PNG).

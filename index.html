@@ -700,8 +700,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver233";
-const APP_DATA = "05dic26";
+const APP_VER = "ver234";
+const APP_DATA = "08dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -3436,15 +3436,29 @@ function esportaPDFPaghe(state, pairs){
           if (/^ORE SUPPLEMENTARI/.test(l) && TS.supp > 0.004) data.cell.styles.textColor = [176,42,42];
         }
       }; };
+      /* ver234 (Christian, 08/12/2026: «Nel report paghe mancano, sotto ogni dipendente, le note che io metto a tabellone,
+         es. Rimborso km»): sotto lo schema le «Note del mese» della scheda (vociLines: voci della tendina col dettaglio, più la
+         nota libera), nello stesso riquadro ambra del Report storico. Nessun numero cambia. */
+      const noteP = vociLines(rec);
+      const optN = function(y, fs, pad, x, W){ return {
+        startY: y,
+        head: [["NOTE DEL MESE"]],
+        body: noteP.map(function(t){ return ["\u2022 " + t]; }),
+        styles:{ fontSize:fs, cellPadding:pad, valign:"middle", lineColor:[245,158,11], lineWidth:0.1, overflow:"linebreak", fillColor:[255,249,224], textColor:[40,30,10] },
+        headStyles:{ fillColor:[255,236,179], textColor:[146,64,14], fontSize:fs, fontStyle:"bold" },
+        columnStyles:{ 0:{ halign:"left", cellWidth:W } },
+        tableWidth: W, margin:{ left:x, right: 297 - x - W, bottom: 6 }, pageBreak: "avoid"
+      }; };
       const altR = function(fs, pad){ return fs * 0.3528 * 1.18 + 2 * pad + 0.25; };
       const puoMis = !!(doc.addPage && doc.deletePage && doc.setPage && doc.internal && doc.internal.getNumberOfPages);
       /* prova una misura: tabella dei giorni + schema stanno in una pagina, larghi W? */
       const prova = function(W, fs, pad, fsS, padS){
-        if (!puoMis) return Y_T + (rows.length + 2) * altR(fs, pad) * (W < 200 ? 1.6 : 1) + 3 + (sch.length + 1) * altR(fsS, padS) * (W < 200 ? 1.6 : 1) + 1 <= 203;
+        if (!puoMis) return Y_T + (rows.length + 2) * altR(fs, pad) * (W < 200 ? 1.6 : 1) + 3 + (sch.length + 1) * altR(fsS, padS) * (W < 200 ? 1.6 : 1) + 1 + (noteP.length ? 3 + (noteP.length + 1) * altR(fsS, padS) * (W < 200 ? 1.6 : 1) : 0) <= 203;
         const p0 = doc.internal.getNumberOfPages();
         doc.addPage(); doc.autoTable(optT(fs, pad, SX, W));
         const yT = doc.lastAutoTable.finalY; let p1 = doc.internal.getNumberOfPages(); let yS = 999;
         if (p1 === p0 + 1){ doc.autoTable(optS(yT + 3, fsS, padS, SX, W)); yS = doc.lastAutoTable.finalY; p1 = doc.internal.getNumberOfPages(); }
+        if (noteP.length && p1 === p0 + 1 && yS <= 205){ doc.autoTable(optN(yS + 3, fsS, padS, SX, W)); yS = doc.lastAutoTable.finalY; p1 = doc.internal.getNumberOfPages(); }
         const ok = (p1 === p0 + 1) && yS <= 205;
         for (let k = doc.internal.getNumberOfPages(); k > p0; k--) doc.deletePage(k);
         doc.setPage(p0);
@@ -3481,6 +3495,11 @@ function esportaPDFPaghe(state, pairs){
       let ySch = doc.lastAutoTable.finalY + 3;
       if (schemaASe){ doc.addPage(); intesta(" — schema del cedolino"); ySch = 21; posto = 0; }
       doc.autoTable(optS(ySch, mis.fsS, mis.padS, x0, mis.W));
+      if (noteP.length){
+        const pS = doc.internal.getNumberOfPages ? doc.internal.getNumberOfPages() : 0;
+        doc.autoTable(optN(doc.lastAutoTable.finalY + 3, mis.fsS, mis.padS, x0, mis.W));
+        if (doc.internal.getNumberOfPages && doc.internal.getNumberOfPages() > pS) posto = 0;   /* le note sono andate su un foglio nuovo: la persona dopo riparte da capo */
+      }
     });
     if (dipsMese.length > 0 && senzaDati.length === dipsMese.length){
       nuovaPagina(); prodotto = true;
