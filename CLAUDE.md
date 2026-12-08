@@ -23,7 +23,7 @@ Banca ore, tetto annuo, contratti e export.
   nomi dei file esportati: incrementarla, non affiancarle un secondo numero.
 - 📝 **ver234 (08/12/2026, Christian: «Nel report paghe mancano, sotto ogni dipendente, le note che io metto a tabellone, es. Rimborso km»)**: nel
   «🖨️ Report PDF A4 per le paghe», sotto lo schema del cedolino di ogni persona, il riquadro ambra **«NOTE DEL MESE»** (stesso stile e stesso
-  titolo del Report storico) con le righe di `vociLines(rec)`: ogni voce della tendina col suo dettaglio («INSERIRE RIMBORSO KM: 120 €»; le voci
+  titolo del Report storico; poi, Christian: «Mettilo con sfondo giallino», sfondo giallino `#fff59d` con l'intestazione gialla `#fde047` e la cornice ambra, tutte le righe uguali) con le righe di `vociLines(rec)`: ogni voce della tendina col suo dettaglio («INSERIRE RIMBORSO KM: 120 €»; le voci
   senza dettaglio come «CHIUDERE ANCHE CON TFR» da sole) e la nota libera. Chi non ha note non ha il riquadro. Le note entrano nella prova della
   mezza pagina (`prova`, `optN`): se servono, il carattere della persona scende (es. 6 note → 6 pt) per restare a due persone per foglio; se non ci
   stanno nemmeno così la persona va a foglio intero come prima. **Nessun numero cambia** (giorni, schema, totali identici alla ver233); il Report

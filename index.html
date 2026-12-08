@@ -3444,8 +3444,9 @@ function esportaPDFPaghe(state, pairs){
         startY: y,
         head: [["NOTE DEL MESE"]],
         body: noteP.map(function(t){ return ["\u2022 " + t]; }),
-        styles:{ fontSize:fs, cellPadding:pad, valign:"middle", lineColor:[245,158,11], lineWidth:0.1, overflow:"linebreak", fillColor:[255,249,224], textColor:[40,30,10] },
-        headStyles:{ fillColor:[255,236,179], textColor:[146,64,14], fontSize:fs, fontStyle:"bold" },
+        styles:{ fontSize:fs, cellPadding:pad, valign:"middle", lineColor:[245,158,11], lineWidth:0.1, overflow:"linebreak", fillColor:[255,245,157], textColor:[40,30,10] },   /* ver234: sfondo giallino (Christian: «Mettilo con sfondo giallino») */
+        headStyles:{ fillColor:[253,224,71], textColor:[120,53,15], fontSize:fs, fontStyle:"bold" },
+        alternateRowStyles:{ fillColor:[255,245,157] },
         columnStyles:{ 0:{ halign:"left", cellWidth:W } },
         tableWidth: W, margin:{ left:x, right: 297 - x - W, bottom: 6 }, pageBreak: "avoid"
       }; };
