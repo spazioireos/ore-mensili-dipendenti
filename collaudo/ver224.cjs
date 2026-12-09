@@ -49,7 +49,7 @@ const scheda=(pg,n)=>pg.locator('.emp-card').filter({has:pg.locator('.emp-head .
     T('V02-'+W+' titolo', /📋 Totale ore mese da Fogli ore — ALFA PROVA/.test(tb), tb.slice(0,80));
     T('V03-'+W+' totale: ordinarie 13 · indirette 1 · ord.+ind. 14 · giorni 4 · permessi 2 · spole 1 · pause 1 · non imp. 1 · FERIE 1 gg',
       /Ordinarie: 13,000 h/.test(tb)&&/Indirette: 1,000 h/.test(tb)&&/Ordinarie \+ indirette: 14,000 h/.test(tb)&&/Giorni lavorati: 4/.test(tb)&&/Permessi: 2,000 h/.test(tb)&&/Spole: 1/.test(tb)&&/Pause pranzo: 1/.test(tb)&&/Non imputabili: 1/.test(tb)&&/Assenze: FERIE 1 gg/.test(tb), tb.slice(0,330));
-    const righe=await box.locator('tbody tr').evaluateAll(rs=>rs.map(r=>[...r.querySelectorAll('td')].map(td=>td.innerText.replace(/\s+/g,' ').trim())));
+    const righe=await box.locator('tbody tr:not(.fo-tot-ass)').evaluateAll(/* ver235: solo le righe dei servizi */rs=>rs.map(r=>[...r.querySelectorAll('td')].map(td=>td.innerText.replace(/\s+/g,' ').trim())));
     T('V04-'+W+' 1° servizio: EDUCATORE (SCUOLA PROVA · VIA UNO 1 · PROVOPOLI) 9 · 1 · 10 · 3 gg · 2 · 1 · 1 · 1',
       JSON.stringify(righe[0])===JSON.stringify(['1° servizio — EDUCATORE (SCUOLA PROVA · VIA UNO 1 · PROVOPOLI)','9,000','1,000','10,000','3','2,000','1','1','1']), JSON.stringify(righe[0]));
     T('V05-'+W+' 2° servizio: INSEGNANTE 4 · — · 4 · 2 gg (formati 14.30 / 16h30)',

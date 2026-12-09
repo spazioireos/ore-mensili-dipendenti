@@ -657,6 +657,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 .fo-tot-tab td.fo-tot-nome{ text-align:left; white-space:normal; min-width:220px; }
 .fo-tot-diff{ margin-top:4px; font-weight:700; }
 .fo-tot-nota{ margin-top:3px; font-style:italic; font-size:12.5px; }
+/* ver235: titolo un po' più grande e incorniciato; righe di assenze/permessi/chiusura nel colore del lavoratore */
+.fo-tot-tit{ font-size:16.5px; margin-bottom:5px; }
+.fo-tot-cornice{ display:inline-block; border:2px solid var(--tl-bordo,#1f4e82); border-radius:6px; background:#fff; padding:2px 10px; }
+.fo-tot-tab tr.fo-tot-ass td{ background:var(--tl-box,#eef5fc); border-color:var(--tl-bordo,#cbd5e1); }
+.fo-tot-tab td.fo-tot-ass-txt{ text-align:left; white-space:normal; }
+.fo-tot-tab .chiu-piu{ color:#0033ff; font-weight:900; font-size:18px; line-height:1; }
 /* ver227 (04/12/2026, Christian: «le risultanze da foglio ore mettimele con font nero»): scritte del riquadro in nero (la pastiglia blu «Ordinarie + indirette» resta bianca sul blu) */
 .fo-tot, .fo-tot.diff, .fo-tot-pill > span:not(.fo-tot-forte), .fo-tot-tab th, .fo-tot-tab td { color:#000; }
 /* ver228: i riquadri che erano azzurrini prendono il colore del lavoratore (variabili messe sulla .emp-card) */
@@ -700,8 +706,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver234";
-const APP_DATA = "08dic26";
+const APP_VER = "ver235";
+const APP_DATA = "09dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -3994,10 +4000,16 @@ function EmployeeCard(props){
         const cassette = Object.keys(fo.assConta || {}).sort();
         const n0 = function(v){ return v ? String(v) : "—"; };
         const h0 = function(v){ return v > 0.0005 ? fmtH(v) : "—"; };
+        const righeAss = Object.keys(det.assGiorni || {}).sort();
+        const permG = det.permGiorni || [];
+        const chF = fo.chiusura;
+        const rigaChiu = (chF && chF.chiuso) ? (chF.completamento === "si" ? <span><b className="chiu-piu">+</b> <b>Chiede ferie/permessi a completamento</b></span>
+                          : (chF.completamento === "no" ? <span><b>Lascia così</b> (non chiede ferie/permessi a completamento)</span> : <span>mese chiuso, nessuna risposta sul completamento</span>))
+                       : ((det.svc.length > 0 || righeAss.length > 0) ? <span>mese <b>non ancora chiuso</b>: nessuna risposta sul completamento</span> : null);
         const nomeSvc = function(r){ const dove = [r.sede, r.via, r.com, r.alu].filter(function(x){ return x && x.trim(); }).join(" · ");
           return (r.si + 1) + "° servizio" + (r.mans ? " — " + r.mans : "") + (dove ? " (" + dove + ")" : ""); };
         return <div className={"fo-tot" + (info ? "" : " diff")}>
-          <div className="fo-tot-tit"><b>📋 Totale ore mese da Fogli ore</b> — {dp.nome}</div>
+          <div className="fo-tot-tit"><span className="fo-tot-cornice"><b>📋 Totale ore mese da Fogli ore</b> — {dp.nome}</span></div>
           <div className="fo-tot-pill">
             <span>Ordinarie: <b>{fmtH(T.o)} h</b></span>
             <span>Indirette: <b>{fmtH(T.i)} h</b></span>
@@ -4009,12 +4021,22 @@ function EmployeeCard(props){
             <span>Non imputabili: <b>{n0(T.ni)}</b></span>
             <span>Assenze: <b>{cassette.length > 0 ? cassette.map(function(k){ return k + " " + fo.assConta[k] + " gg"; }).join(" · ") : "nessuna"}</b></span>
           </div>
-          {det.svc.length > 0 ? <div className="fo-tot-scroll"><table className="fo-tot-tab"><thead><tr>
+          {(det.svc.length > 0 || righeAss.length > 0 || permG.length > 0 || rigaChiu) ? <div className="fo-tot-scroll"><table className="fo-tot-tab"><thead><tr>
             <th>Servizio</th><th>Ordinarie</th><th>Indirette</th><th>Ord. + ind.</th><th>Giorni lavorati</th><th>Permessi (h)</th><th>Spole</th><th>Pause</th><th>Non imp.</th>
           </tr></thead><tbody>
             {det.svc.map(function(r){ return <tr key={"s" + r.si}>
               <td className="fo-tot-nome">{nomeSvc(r)}</td><td>{h0(r.o)}</td><td>{h0(r.i)}</td><td><b>{h0(r.o + r.i)}</b></td><td>{n0(r.gg)}</td><td>{h0(r.perm)}</td><td>{n0(r.sp)}</td><td>{n0(r.pause)}</td><td>{n0(r.ni)}</td>
             </tr>; })}
+            {/* ver235: assenze, permessi e risposta della chiusura, su sfondo del colore del lavoratore. ⚠ Diciture nuove, scritte da Claude. */}
+            {righeAss.map(function(k){ const gg = det.assGiorni[k]; return <tr key={"a" + k} className="fo-tot-ass">
+              <td className="fo-tot-nome"><b>🏖 Assenza: {k}</b></td><td colSpan={8} className="fo-tot-ass-txt"><b>{gg.length} {gg.length === 1 ? "giorno" : "giorni"}</b>: {gg.join(", ")} {MONTH_LABEL[m-1].toLowerCase()}</td>
+            </tr>; })}
+            {permG.length > 0 ? <tr key="perm" className="fo-tot-ass">
+              <td className="fo-tot-nome"><b>⏱ Permessi orari</b></td><td colSpan={8} className="fo-tot-ass-txt"><b>{fmtH(permG.reduce(function(a, x){ return a + x.h; }, 0))} h</b>: {permG.map(function(x){ return "giorno " + x.d + " " + fmtH(x.h) + " h"; }).join(" · ")}</td>
+            </tr> : null}
+            {rigaChiu ? <tr key="chiu" className="fo-tot-ass">
+              <td className="fo-tot-nome"><b>🔒 Chiusura del mese</b></td><td colSpan={8} className="fo-tot-ass-txt">{rigaChiu}</td>
+            </tr> : null}
           </tbody></table></div> : null}
           {(fo.diffTot || fo.giorni.length > 0) ? <div className="fo-tot-diff">
             {fo.diffTot ? <span>⚠ totale mese: tu: <b>{fmtH(fo.totMio)} h</b> · Fogli ore: <b>{fmtH(fo.totFo)} h</b></span> : null}
@@ -8770,7 +8792,7 @@ function foDettaglioMese(tsList){
     Object.keys(days).forEach(function(k){ const d = parseInt(k, 10), e = days[k]; if (isNaN(d) || !e || typeof e !== "object") return;
       const ab = foNorm(e.absence); if (ab !== "" && !ass[d]) ass[d] = ab; }); });
   const ore2 = function(e, da, a){ let t = 0; for (let i = da; i < a; i++){ const x = foParseMin(e[FO_FASCE[i][0]]), z = foParseMin(e[FO_FASCE[i][1]]); if (x !== null && z !== null && z > x) t += (z - x) / 60; } return t; };
-  const svc = [], ggTot = {};
+  const svc = [], ggTot = {}, permG = {};   /* ver235: permG = ore di permesso per giorno (tutti i servizi) */
   const tot = { o:0, i:0, perm:0, sp:0, pause:0, ni:0 };
   (tsList || []).slice().sort(function(a, b){ return (parseInt(a && a.serviceIdx, 10) || 0) - (parseInt(b && b.serviceIdx, 10) || 0); }).forEach(function(t){
     const days = (t && t.days && typeof t.days === "object") ? t.days : {};
@@ -8780,7 +8802,7 @@ function foDettaglioMese(tsList){
     Object.keys(days).forEach(function(k){ const d = parseInt(k, 10), e = days[k]; if (isNaN(d) || d < 1 || d > 31 || !e || typeof e !== "object") return;
       if (e.spole){ const v = parseInt(e.spole, 10) || 0; r.sp += v; if (v) dati = true; }
       if (e.pausa){ const v = parseInt(e.pausa, 10) || 0; r.pause += v; if (v) dati = true; }
-      if (e.perm){ const v = parseFloat(String(e.perm).replace(",", ".").replace(/h/i, "")); if (!isNaN(v)){ r.perm += v; dati = true; } }
+      if (e.perm){ const v = parseFloat(String(e.perm).replace(",", ".").replace(/h/i, "")); if (!isNaN(v)){ r.perm += v; dati = true; if (v > 0) permG[d] = (permG[d] || 0) + v; } }
       if (e.nonImp && !e.absence){ r.ni++; dati = true; }
       if (ass[d]){ if (foNorm(e.absence) !== "") dati = true; return; }
       const o = ore2(e, 0, 4), i = ore2(e, 4, 6);
@@ -8790,7 +8812,12 @@ function foDettaglioMese(tsList){
   });
   tot.gg = Object.keys(ggTot).length;
   const assConta = {}; Object.keys(ass).forEach(function(d){ assConta[ass[d]] = (assConta[ass[d]] || 0) + 1; });
-  return { svc:svc, tot:tot, assConta:assConta };
+  /* ver235 (Christian: «non mi segni in tabellina che la persona ha chiesto ferie o permessi o quant'altro»): i giorni di ogni assenza
+     e le ore di permesso giorno per giorno. Solo lettura, stessi dati di sopra. */
+  const assGiorni = {}; Object.keys(ass).map(function(d){ return parseInt(d, 10); }).sort(function(a, b){ return a - b; })
+    .forEach(function(d){ (assGiorni[ass[d]] = assGiorni[ass[d]] || []).push(d); });
+  const permGiorni = Object.keys(permG).map(function(d){ return { d:parseInt(d, 10), h:permG[d] }; }).sort(function(a, b){ return a.d - b.d; });
+  return { svc:svc, tot:tot, assConta:assConta, assGiorni:assGiorni, permGiorni:permGiorni };
 }
 /* codice-assenza di QUESTA app per una cella: null se vuota, numerica, "--" o "AN" */
 function foCodiceMio(v){

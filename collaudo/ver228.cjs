@@ -30,7 +30,7 @@ const tinta=(hex,a)=>{ const h=hex.replace('#',''); const v=[0,2,4].map(i=>Math.
 const sfondi=async(pg,n)=>{ const c=carta(pg,n); return { carta:await stile(c,'backgroundColor'), ced:await stile(c.locator('.ced-box').first(),'backgroundColor'),
   cedB:await stile(c.locator('.ced-box').first(),'borderTopColor'), f:await stile(c.locator('.foot-noner').first(),'backgroundColor'),
   fB:await stile(c.locator('.foot-noner').first(),'borderTopColor'), th:(await c.locator('.fo-tot-tab th').count())?await stile(c.locator('.fo-tot-tab th').first(),'backgroundColor'):null }; };
-const pagina=async pg=>(await pg.locator('.emp-card').allInnerTexts()).join('\n');
+const pagina=async pg=>{ await pg.evaluate(()=>document.querySelectorAll('.fo-tot-tab tr.fo-tot-ass').forEach(r=>r.remove())); return (await pg.locator('.emp-card').allInnerTexts()).join('\n'); };   /* ver235: le righe nuove di assenze/permessi/chiusura si tolgono prima del confronto */
 (async()=>{
   const br=await K.chromium.launch();
   const V=await apri(br,'dip227','v228-old',10); const v=await sfondi(V.pg,'ALFA PROVA'); const vt=await pagina(V.pg);
