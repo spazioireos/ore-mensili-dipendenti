@@ -37,13 +37,15 @@ async function hTab(pg,ver,st){ const out={}; await K.annoA(pg,2026);
   R.T('Z09 GAMMA (non mensilizzata): ore fatte + erosive = H di novembre', num(per(4).ced[2])+num(per(4).ero[2])===num(H.NovGAMMA), per(4).ced[2]+' + '+per(4).ero[2]);
   /* 3) Query personale */
   await K.vai(pg,'query'); await pg.locator('button',{hasText:'🎯 Massimali'}).click(); await pg.waitForTimeout(400);
+  /* dalla ver232 la Query dei massimali si apre senza nessuno scelto: si tocca il nome nella pulsantiera (attesa aggiornata, non aggirata) */
+  if(await pg.locator('.pulsp button').count()){ await pg.locator('.pulsp button',{hasText:'ALFA'}).first().click(); await pg.waitForTimeout(400); }
   const q=async()=>pg.locator('body').innerText();
   let t=await q();
   R.T('Z10 Query: pulsante e pastiglie', /Massimo a\.s\. 2026\/27: 500,000 h/.test(t) && /Già usate: 499,834 h/.test(t) && /Restano: 0,166 h/.test(t));
   await K.vai(pg,'Nov'); const rq=await K.carta(pg,'ALFA').innerText(); const usT=(rq.match(/Già usate[^\d]*([\d.,]+)/)||[])[1];
   R.T('Z11 «Già usate» = riquadro 🎯 Tetto annuo del Tabellone', usT==='499,834', usT);
   await K.vai(pg,'query'); await pg.locator('button',{hasText:'🎯 Massimali'}).click(); await pg.waitForTimeout(300);
-  await pg.locator('select').filter({hasText:'BETA'}).first().selectOption('b'); await pg.waitForTimeout(300); t=await q();
+  if(await pg.locator('.pulsp button').count()){ await pg.locator('.pulsp button',{hasText:'BETA'}).first().click(); } else { await pg.locator('select').filter({hasText:'BETA'}).first().selectOption('b'); } await pg.waitForTimeout(300); t=await q();
   R.T('Z12 BETA: 408,500 · 262,167 · 146,333 e «Come è diviso»', /408,500 h/.test(t)&&/Già usate: 262,167/.test(t)&&/Restano: 146,333/.test(t)&&/CAG 200,000 h · CASA DI QUARTIERE 208,500 h/.test(t));
   R.T('Z13 «Usate fin qui» progressivo (Novembre = 262,167)', /Novembre 2026\s+84,000\s+3,167\s+87,167\s+262,167\s+146,333/.test(t));
   await pg.locator('select').filter({hasText:'GAMMA'}).first().selectOption('c'); await pg.waitForTimeout(300); t=await q();
