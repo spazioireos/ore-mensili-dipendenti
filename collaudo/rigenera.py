@@ -6,8 +6,12 @@ B = os.path.join(QUI, '.banco'); N = os.path.join(QUI, '.strumenti', 'node_modul
 LIB = {'react.js':'react/umd/react.production.min.js','react-dom.js':'react-dom/umd/react-dom.production.min.js',
        'babel.js':'@babel/standalone/babel.min.js','xlsx.js':'xlsx/dist/xlsx.full.min.js',
        'jspdf.js':'jspdf/dist/jspdf.umd.min.js','autotable.js':'jspdf-autotable/dist/jspdf.plugin.autotable.min.js'}
+# ver236: pdf.js 3.11.174 (si carica solo quando serve, per leggere il prospetto TFR): se non c'è in .strumenti si salta
+LIB_OPZ = {'pdfjs.js':'pdfjs-dist/build/pdf.min.js','pdfjs.worker.js':'pdfjs-dist/build/pdf.worker.min.js'}
 os.makedirs(os.path.join(B,'lib'), exist_ok=True)
 for k,v in LIB.items(): shutil.copy(os.path.join(N,v), os.path.join(B,'lib',k))
+for k,v in LIB_OPZ.items():
+    if os.path.exists(os.path.join(N,v)): shutil.copy(os.path.join(N,v), os.path.join(B,'lib',k))
 io.open(os.path.join(B,'lib','stub.js'),'w').write('window.firebase=window.firebase||{};\n')
 MAP=[('react-dom','../lib/react-dom.js'),('/react@','../lib/react.js'),('babel','../lib/babel.js'),('xlsx','../lib/xlsx.js'),
      ('autotable','../lib/autotable.js'),('jspdf/','../lib/jspdf.js')]
@@ -24,6 +28,7 @@ def localizza(src):
         out.append(ln)
     d='\n'.join(out)
     # modalità locale con PIN, senza Firebase: i dati di prova si mettono in localStorage
+    d=d.replace('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','../lib/pdfjs.js').replace('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js','../lib/pdfjs.worker.js')
     return d.replace('const FB_READY = firebaseConfig.projectId && firebaseConfig.apiKey;','const FB_READY = false; // BANCO DI PROVA')
 def scrivi(nome, src):
     os.makedirs(os.path.join(B,nome), exist_ok=True)

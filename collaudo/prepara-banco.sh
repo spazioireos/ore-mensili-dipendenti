@@ -10,6 +10,7 @@ mkdir -p .strumenti out
 if [ ! -d .strumenti/node_modules/jspdf ]; then
   (cd .strumenti && echo '{"name":"strumenti-collaudo","private":true}' > package.json && npm i -s @babel/core@7.24.0 @babel/preset-react@7.23.3 react@18.2.0 react-dom@18.2.0 @babel/standalone@7.24.0 xlsx@0.18.5 jspdf@2.5.1 jspdf-autotable@3.8.2)
 fi
+[ -d .strumenti/node_modules/pdfjs-dist ] || (cd .strumenti && npm i -s pdfjs-dist@3.11.174)   # ver236: lettura del prospetto TFR
 python3 rigenera.py "${1:-}"
 node controlla-sintassi.js ../index.html
 if ! curl -s -o /dev/null http://127.0.0.1:8300/dip/index.html; then

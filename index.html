@@ -675,6 +675,33 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 .pulsp{ display:flex; flex-wrap:wrap; gap:6px; }
 .pulsp button{ text-align:left; padding:8px 12px; min-height:40px; border-radius:8px; border:1px solid #e2e8f0; background:#fff; color:#1f4e82; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; }
 .pulsp button:hover{ background:#eef5fc; }
+/* ver236 · A1 prospetto TFR, B3 Verifica incongruenze, B4 Chiudi il mese: riquadri di controllo (solo aspetto) */
+.tfr-box,.ver-box,.chm-box{ background:#f8fafc; border:2px solid #b9d5f1; border-radius:10px; padding:10px 12px; margin:0 0 10px; font-size:13.5px; color:#0f172a; }
+.tfr-box.tfr-err{ background:#fef2f2; border-color:#fca5a5; color:#7f1d1d; }
+.tfr-tit{ font-size:15.5px; font-weight:800; color:#1f4e82; margin-bottom:3px; }
+.tfr-sub{ font-size:12.5px; color:#475569; margin-bottom:8px; line-height:1.35; }
+.tfr-scroll{ overflow-x:auto; }
+.tfr-tab{ border-collapse:collapse; width:100%; background:#fff; }
+.tfr-tab th{ background:#eef5fc; color:#1f4e82; font-size:12.5px; text-align:left; padding:5px 7px; border:1px solid #cbd5e1; }
+.tfr-tab td{ padding:5px 7px; border:1px solid #e2e8f0; vertical-align:top; font-size:13px; }
+.tfr-sez{ font-size:12.5px; color:#64748b; }
+.tfr-no{ color:#64748b; font-style:italic; }
+.tfr-ok{ color:#15803d; font-weight:700; }
+.tfr-avv{ color:#b45309; font-weight:700; font-size:12.5px; margin-top:3px; }
+.tfr-scelta{ display:flex; align-items:center; gap:6px; cursor:pointer; min-height:26px; }
+.ver-gr{ margin-top:6px; }
+.ver-gr-tit{ font-weight:800; color:#1f4e82; font-size:13.5px; margin-bottom:2px; }
+.ver-riga{ display:flex; align-items:center; gap:8px; padding:3px 0; border-bottom:1px dashed #e2e8f0; }
+.ver-riga span{ flex:1; min-width:0; }
+.btn.ver-apri,.btn.chm-btn{ min-height:32px; padding:4px 10px; }
+.chm-passo{ border-left:6px solid #cbd5e1; background:#fff; border-radius:6px; padding:6px 9px; margin:5px 0; }
+.chm-passo.ok{ border-left-color:#16a34a; }
+.chm-passo.ko{ border-left-color:#dc2626; background:#fff7f7; }
+.chm-passo.az{ border-left-color:#f59e0b; }
+.chm-riga{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.chm-ic{ width:22px; text-align:center; }
+.chm-el{ margin:3px 0 0 30px; padding-left:14px; color:#7f1d1d; }
+.chm-nota{ margin:3px 0 0 30px; font-size:12.5px; color:#475569; }
 </style>
 </head>
 <body>
@@ -706,8 +733,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver235";
-const APP_DATA = "09dic26";
+const APP_VER = "ver236";
+const APP_DATA = "11dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -6099,6 +6126,174 @@ function istatAl(state, anno, difetto){
   }
   return difetto;
 }
+/* ver236 (11/12/2026, Christian: «Forse possiamo creare pulsante per allegarti annualmente il prospetto?» → «1a 2a»):
+   il PROSPETTO RIASSUNTIVO T.F.R. di fine anno (PDF del programma paghe, formato «Paghe Infinity») si legge NEL
+   BROWSER con pdf.js, caricato solo quando serve; il file non si salva da nessuna parte. Per ogni persona si prende
+   «T.F.R. al 12/AAAA» e si propone una riga dell'elenco «TFR accantonato per anno» (`dp.ana.tfrFondi`, ver161).
+   1a: se la stessa persona compare con importi diversi (due prospetti nello stesso file) si sceglie a mano.
+   2a: il tasso di rivalutazione del prospetto (rivalutazione ÷ fondo dell'anno prima) si MOSTRA soltanto: l'ISTAT dei
+   valori comuni non si tocca. ⚠️ Non tocca nessun calcolo: scrive solo l'elenco, poi serve il 💾. */
+const PDFJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+let _pdfjsP = null;
+function caricaPdfJs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (_pdfjsP) return _pdfjsP;
+  _pdfjsP = new Promise(function(ok, ko){
+    const s = document.createElement("script"); s.src = PDFJS_URL; s.async = true;
+    s.onload = function(){ if (window.pdfjsLib){ try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; } catch(e){} ok(window.pdfjsLib); } else { _pdfjsP = null; ko(new Error("libreria PDF non caricata")); } };
+    s.onerror = function(){ _pdfjsP = null; ko(new Error("non riesco a scaricare la libreria per leggere i PDF (serve la linea)")); };
+    document.head.appendChild(s);
+  });
+  return _pdfjsP;
+}
+/* Le righe di testo di ogni pagina, ricostruite dalla posizione dei pezzi. Il prospetto è una pagina RUOTATA (testo in
+   verticale nel PDF): si usa la direzione del testo di ogni pezzo, così vale sia per le pagine dritte sia per quelle ruotate.
+   «lungo» = posizione nella riga, «riga» = posizione fra le righe (dall'alto in basso). */
+function pdfRighePagina(items){
+  const pz = items.filter(function(it){ return it && typeof it.str === "string" && it.str.trim() !== "" && it.transform; })
+    .map(function(it){ const t = it.transform; const na = Math.hypot(t[0], t[1]) || 1, nc = Math.hypot(t[2], t[3]) || 1;
+      return { s: it.str, lungo: (t[4]*t[0] + t[5]*t[1]) / na, riga: -(t[4]*t[2] + t[5]*t[3]) / nc }; });
+  pz.sort(function(a,b){ return (a.riga - b.riga) || (a.lungo - b.lungo); });
+  const righe = [];
+  pz.forEach(function(p){ const r = righe.find(function(q){ return Math.abs(q.r - p.riga) <= 2.5; }); if (r) r.p.push(p); else righe.push({ r: p.riga, p: [p] }); });
+  righe.sort(function(a,b){ return a.r - b.r; });
+  return righe.map(function(r){ r.p.sort(function(a,b){ return a.lungo - b.lungo; });
+    return r.p.map(function(p){ return p.s; }).join(" ").replace(/\s+/g, " ").trim(); });
+}
+async function pdfLeggiRighe(buf){
+  const lib = await caricaPdfJs();
+  const doc = await lib.getDocument({ data: buf }).promise;
+  const pagine = [];
+  for (let i = 1; i <= doc.numPages; i++){ const pg = await doc.getPage(i); const tc = await pg.getTextContent(); pagine.push(pdfRighePagina(tc.items)); }
+  return pagine;
+}
+function tfrNum(s){ const t = String(s||"").trim(); if (!/^-?[\d.]+(,\d+)?$/.test(t)) return null;
+  const v = parseFloat(t.replace(/\./g, "").replace(",", ".")); return isNaN(v) ? null : v; }
+/* Legge le righe del prospetto. Torna {anno, periodo, persone:[{cod,nome,assunz,cessaz,liquidato,ap,riv,fondo,anno,mese,sezione}], ok}. */
+function tfrProspettoLeggi(pagine){
+  const out = { periodo: "", persone: [], riconosciuto: false };
+  let sez = "", cur = null;
+  const chiudi = function(){ if (cur){ out.persone.push(cur); cur = null; } };
+  (pagine || []).forEach(function(righe){
+    (righe || []).forEach(function(r){
+      if (/Prospetto riassuntivo T\.?F\.?R\.?/i.test(r)){ out.riconosciuto = true; return; }   /* una persona può continuare nella pagina dopo: non si chiude qui */
+      let m = r.match(/Periodo di elaborazione:\s*(.+?)(\s+Norm\.?)?$/i); if (m){ out.periodo = m[1].trim(); return; }
+      if (/^Dipendenti\s/i.test(r)){ sez = r.replace(/\s+/g, " ").trim(); return; }
+      if (/^TOTALI\b/i.test(r)){ chiudi(); return; }
+      m = r.match(/^(\d{5,8})\s+(.+?)\s+(\d{2}\/\d{2}\/\d{4})\s+\d{1,3}\s+SITUAZIONE al\s+(\d{2})\/(\d{4})(?:\s+([\d.,]+))?/i);
+      if (m){ chiudi(); cur = { cod: m[1], nome: m[2].trim(), assunz: m[3], cessaz: "", liquidato: false, ap: m[6] ? (tfrNum(m[6])||0) : 0,
+        riv: 0, fondo: null, anno: null, mese: null, sezione: sez }; return; }
+      if (!cur) return;
+      if (/Interamente liquidato/i.test(r)) cur.liquidato = true;
+      m = r.match(/^(?:Interamente liquidato\s+)?(\d{2}\/\d{2}\/\d{4})\s+\d+-\d+/i); if (m){ cur.cessaz = m[1]; }
+      m = r.match(/Rivalutazione\s+\d{4}\s+([\d.,]+)/i); if (m){ cur.riv = tfrNum(m[1]) || 0; }
+      m = r.match(/T\.?F\.?R\.?\s+al\s+(\d{2})\/(\d{4})(?:\s+([\d.,]+))?/i);
+      if (m){ cur.mese = parseInt(m[1],10); cur.anno = parseInt(m[2],10); cur.fondo = m[3] ? (tfrNum(m[3])||0) : 0; }
+    });
+  });
+  chiudi();
+  const anni = {}; out.persone.forEach(function(p){ if (p.anno) anni[p.anno] = (anni[p.anno]||0) + 1; });
+  out.anno = Object.keys(anni).length ? parseInt(Object.keys(anni).sort(function(a,b){ return anni[b]-anni[a]; })[0],10) : null;
+  out.mese = (out.persone.find(function(p){ return p.mese; })||{}).mese || null;
+  const mp = MONTH_LABEL.findIndex(function(l){ return new RegExp("^" + l + "\\b", "i").test(out.periodo || ""); });
+  out.mesePeriodo = mp >= 0 ? mp + 1 : null;   /* il mese scritto in «Periodo di elaborazione» */
+  out.ok = out.riconosciuto && out.persone.some(function(p){ return p.fondo != null; });
+  return out;
+}
+/* Il fondo dell'anno che c'è già nella scheda: l'elenco per anno, oppure le due caselle vecchie se l'elenco è vuoto. */
+function tfrAttuale(dp, anno){
+  const l = tfrFondiList(dp);
+  if (l.length){ for (let i=0;i<l.length;i++){ if (annoNum(l[i].anno)===anno) return cNum(l[i].eur, 0); } return null; }
+  if (annoNum(anaVoceTesto(dp,"tfrFondoAnno"))===anno){ const v = anaVoceNum(dp,"tfrFondo"); return v==null ? null : v; }
+  return null;
+}
+/* Abbina le persone del prospetto alle schede (stessa chiave di nome; se no, un nome contiene l'altro, purché uno solo)
+   e raggruppa le versioni diverse della stessa persona. */
+function tfrProspettoRighe(state, letto){
+  const dips = (state && state.dipendenti) || [];
+  const gruppi = [];
+  letto.persone.forEach(function(p){
+    const k = p.cod + "|" + foChiave(p.nome);
+    let g = gruppi.find(function(x){ return x.k === k; });
+    if (!g){ g = { k: k, cod: p.cod, nome: p.nome, assunz: p.assunz, cessaz: p.cessaz, liquidato: false, versioni: [] }; gruppi.push(g); }
+    if (p.liquidato) g.liquidato = true; if (p.cessaz) g.cessaz = p.cessaz;
+    if (p.fondo == null) return;
+    const v = g.versioni.find(function(x){ return Math.abs(x.fondo - p.fondo) < 0.005; });
+    const tasso = (p.ap > 0 && p.riv > 0) ? (p.riv / p.ap * 100) : null;
+    if (v){ if (v.sezioni.indexOf(p.sezione) < 0) v.sezioni.push(p.sezione); }
+    else g.versioni.push({ fondo: p.fondo, anno: p.anno, mese: p.mese, ap: p.ap, riv: p.riv, tasso: tasso, sezioni: [p.sezione] });
+  });
+  gruppi.forEach(function(g){
+    const kk = foChiave(g.nome);
+    let dp = dips.find(function(d){ return foChiave(d.nome) === kk; }) || null;
+    if (!dp){ const c = dips.filter(function(d){ const kd = foChiave(d.nome); return kd && (kk.indexOf(kd + " ") === 0 || kd.indexOf(kk + " ") === 0); }); if (c.length === 1) dp = c[0]; }
+    g.dp = dp;
+    g.attuale = (dp && letto.anno) ? tfrAttuale(dp, letto.anno) : null;
+  });
+  return gruppi;
+}
+/* La nuova lista tfrFondi di una scheda con la riga dell'anno al valore scelto. Se l'elenco era vuoto e le caselle
+   vecchie avevano un ALTRO anno, quella riga entra anche lei nell'elenco: senza, appena l'elenco si riempie le caselle
+   non valgono più e quell'anno andrebbe perso. */
+function tfrListaCon(dp, anno, eur){
+  let l = tfrFondiList(dp).slice();
+  if (!l.length){ const va = annoNum(anaVoceTesto(dp,"tfrFondoAnno")), vv = anaVoceNum(dp,"tfrFondo");
+    if (va != null && va !== anno && vv != null && vv > 0) l.push({ id: "t" + Date.now() + Math.round(Math.random()*1e6), anno: String(va), eur: fmt2(vv) }); }
+  const testo = fmt2(eur);
+  const i = l.findIndex(function(r){ return annoNum(r.anno) === anno; });
+  if (i >= 0) l[i] = Object.assign({}, l[i], { eur: testo });
+  else l.push({ id: "t" + Date.now() + Math.round(Math.random()*1e6), anno: String(anno), eur: testo });
+  l.sort(function(a,b){ return (annoNum(a.anno)||0) - (annoNum(b.anno)||0); });
+  return l;
+}
+/* ver236 · B3 (11/12/2026, Christian: «Solo A1, b3, b4»): «✔ Verifica incongruenze». Solo LETTURA: elenca i dati mancanti
+   o incoerenti di tutto l'archivio, ognuno con dove si sistema. Nessun dato viene scritto. ⚠️ Testi scritti da Claude. */
+function verificaIncongruenze(state, anaCen, oggi){
+  const out = [];
+  const add = function(gruppo, dp, testo, vai){ out.push({ gruppo: gruppo, id: dp ? dp.id : null, nome: dp ? dp.nome : "", testo: testo, vai: vai || null }); };
+  const dips = dipSorted(state);
+  const yO = oggi.getFullYear(), mO = oggi.getMonth() + 1, ymO = yO * 100 + mO, dO = yO * 10000 + mO * 100 + oggi.getDate();
+  dips.forEach(function(dp){
+    const scheda = { tipo: "scheda" };
+    const inForza = inForceAt(dp, dO);
+    if (!assunzInt(dp)) add("Contratto", dp, "manca la data di assunzione", scheda);
+    if (!String(dp.livello || "").trim()) add("Contratto", dp, "manca il livello", scheda);
+    if (!(Number(String(dp.oreSett == null ? "" : dp.oreSett).replace(",", ".")) > 0)) add("Contratto", dp, "mancano le ore settimanali", scheda);
+    if (tipoNow(dp) === "determinato" && !ymdIt(dp.scadenza) && !ymdIt(dp.dataCessazione)) add("Contratto", dp, "tempo determinato senza data di scadenza", scheda);
+    if (!inForza) return;
+    if (!siglaDi(dp)) add("Collegamenti", dp, "manca il codice operatore (si assegna con «🔖 Assegna i codici mancanti»)", null);
+    if (!dp.foUid) add("Collegamenti", dp, "non è agganciata a un account di Fogli ore (si aggancia con «🔗 Aggancia gli account di Fogli ore»)", null);
+    if (anaCen && !dp.anaId) add("Collegamenti", dp, "non è collegata ad Anagrafiche", null);
+    const aI = assunzInt(dp);
+    if (aI && aI < yO * 10000 + 101 && tfrAttuale(dp, yO - 1) == null)
+      add("Costo orario", dp, "manca il TFR accantonato al 31/12/" + (yO - 1) + " (si inserisce con «📎 Carica prospetto TFR» o nell'elenco «TFR accantonato per anno»)", scheda);
+  });
+  const amb = dipOmonimi(state);
+  Object.keys(amb).forEach(function(k){ add("Doppioni", null, "due o più schede con lo stesso nome: " + k, null); });
+  const sd = sigleDoppie(state);
+  Object.keys(sd).forEach(function(s){ add("Doppioni", null, "lo stesso codice operatore " + s + " su più persone: " + sd[s].join(", "), null); });
+  Object.keys(state.dati || {}).sort().forEach(function(k){
+    const mm = k.match(/^(\d{4})-(\d{1,2})$/); if (!mm) return;
+    const y = parseInt(mm[1], 10), m = parseInt(mm[2], 10), ym = y * 100 + m;
+    const mese = state.dati[k] || {};
+    dips.forEach(function(dp){
+      const rec = mese[dp.id]; if (!rec || !rec.giorni) return;
+      const vai = { tipo: "mese", y: y, m: m };
+      const ign = celleIgnoteMese(rec, y, m);
+      if (ign.length) add("Tabellone", dp, MONTH_LABEL[m-1] + " " + y + ": scritte non riconosciute nei giorni " + ign.join(", "), vai);
+      const fp = celleFuoriPassoMese(rec, y, m);
+      if (fp.length) add("Tabellone", dp, MONTH_LABEL[m-1] + " " + y + ": minuti fuori dai valori ammessi nei giorni " + fp.join(", "), vai);
+      if (!recHasData(rec)) return;
+      const aMon = assunzInt(dp) ? Math.floor(assunzInt(dp) / 100) : 0;
+      const ceInt = ymdIt(cessEffStr(dp)); const ceMon = ceInt ? Math.floor(ceInt / 100) : 0;
+      if ((aMon && ym < aMon) || (ceMon && ym > ceMon)) add("Tabellone", dp, MONTH_LABEL[m-1] + " " + y + ": ore scritte fuori dal periodo di contratto", vai);
+      if (ym >= BM_DAL_YM && ym < ymO && String(rec.dich == null ? "" : rec.dich).trim() === "") add("Tabellone", dp, MONTH_LABEL[m-1] + " " + y + ": mancano le ore dichiarate", vai);
+    });
+  });
+  return out;
+}
+
 
 // mette insieme i dati della scheda, i valori comuni e gli scostamenti della persona
 function datiCosto(state, dp, pairs){
@@ -7551,6 +7746,44 @@ function Anagrafica(props){
   const tplRef = React.useRef(null);
   const tplProRef = React.useRef(null);
   const tplTrasfRef = React.useRef(null);
+  /* ver236 · A1: prospetto TFR letto dal PDF (in memoria), e B3: elenco delle incongruenze (solo lettura). */
+  const tfrRef = React.useRef(null);
+  const [tfrP, setTfrP] = useState(null);
+  const [verOpen, setVerOpen] = useState(false);
+  const onTfrFile = function(ev){
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    setTfrP({ carico: true, nomeFile: f.name }); setMsg("");
+    f.arrayBuffer().then(function(buf){ return pdfLeggiRighe(buf); }).then(function(pagine){
+      const letto = tfrProspettoLeggi(pagine);
+      if (!letto.ok){ setTfrP({ err: "Non riconosco questo file come «Prospetto riassuntivo T.F.R.»: non ho scritto niente. Controlla di aver scelto il prospetto TFR di fine anno (PDF del programma paghe, non una scansione).", nomeFile: f.name }); return; }
+      if (letto.mese !== 12 || (letto.mesePeriodo && letto.mesePeriodo !== 12)){ setTfrP({ err: "Questo prospetto è di «" + (letto.periodo || "?") + "»: il fondo non è quello al 31 dicembre, quindi non lo inserisco. Serve il prospetto di dicembre.", nomeFile: f.name }); return; }
+      const gruppi = tfrProspettoRighe(state, letto);
+      const scelte = {};
+      gruppi.forEach(function(g){
+        if (!g.dp || !g.versioni.length) { scelte[g.k] = -1; return; }
+        const utili = g.versioni.filter(function(v){ return v.fondo > 0.005; });
+        if (!utili.length) { scelte[g.k] = -1; return; }
+        if (g.versioni.length > 1) {   /* 1a: si sceglie a mano; se in scheda c'è già uno dei due importi, si parte da «non inserire» */
+          scelte[g.k] = (g.attuale != null && g.versioni.some(function(v){ return Math.abs(g.attuale - v.fondo) < 0.005; })) ? -1 : null; return; }
+        scelte[g.k] = (g.attuale != null && Math.abs(g.attuale - g.versioni[0].fondo) < 0.005) ? -1 : 0;
+      });
+      setTfrP({ letto: letto, gruppi: gruppi, scelte: scelte, nomeFile: f.name });
+    }).catch(function(e){ setTfrP({ err: "Non riesco a leggere il PDF: " + ((e && e.message) || e) + ". Non ho scritto niente.", nomeFile: f.name }); });
+  };
+  const tfrInserisci = function(){
+    if (!tfrP || !tfrP.gruppi) return;
+    const anno = tfrP.letto.anno;
+    const daScegliere = tfrP.gruppi.filter(function(g){ return tfrP.scelte[g.k] === null; });
+    if (daScegliere.length){ window.alert("Prima scegli quale importo tenere per: " + daScegliere.map(function(g){ return g.nome; }).join(", ") + "."); return; }
+    const lista = [];
+    tfrP.gruppi.forEach(function(g){ const i = tfrP.scelte[g.k]; if (i == null || i < 0 || !g.dp) return; lista.push({ dipId: g.dp.id, nome: g.dp.nome, anno: anno, eur: g.versioni[i].fondo }); });
+    if (!lista.length){ window.alert("Non c'è niente da inserire."); return; }
+    if (!window.confirm("Inserire il TFR accantonato al 31/12/" + anno + " per " + lista.length + (lista.length===1?" persona":" persone") + "?\n\n" + lista.map(function(x){ return "• " + x.nome + ": " + fmt2(x.eur) + " €"; }).join("\n") + "\n\nSi scrive nell'elenco «TFR accantonato per anno» di ogni scheda (la riga del " + anno + " si sostituisce se c'è già). Poi serve il 💾 per salvare.")) return;
+    const n = props.onTfrProspetto ? props.onTfrProspetto(lista) : 0;
+    setTfrP(null);
+    setMsg("📎 TFR al 31/12/" + anno + " inserito per " + n + (n===1?" persona":" persone") + " dal prospetto «" + (tfrP.nomeFile || "") + "». Premi 💾 per salvare.");
+  };
   const scelto = dips.find(function(x){ return x.id===selId; }) || null;
   const dp = scelto || dips[0];   /* ver232: dp serve al resto; a video la scheda si vede solo con `scelto` */
   if (!dp) return <div style={{padding:"20px",color:"#64748b"}}>Nessun dipendente. Aggiungine uno dalla vista mensile o col pulsante qui sopra.</div>;
@@ -7636,7 +7869,62 @@ function Anagrafica(props){
         }}>🔖 Assegna i codici mancanti</button>
         {/* ver158 (TR-03): l'aggancio all'account di Fogli ore, fatto una volta sola. */}
         <button className="btn btn-gray" title="Collega una volta per tutte ogni persona al suo account di Fogli ore: da lì in poi il legame non dipende più dal nome" onClick={function(){ if (props.onAgganciaFO) props.onAgganciaFO(function(t){ setMsg(t); }); }}>🔗 Aggancia gli account di Fogli ore</button>
+        {/* ver236 · A1 e B3 */}
+        <button className="btn btn-gray" title="Legge il «Prospetto riassuntivo T.F.R.» di dicembre (PDF del programma paghe) e propone il TFR accantonato al 31/12 di ogni persona. Il file non si salva." onClick={function(){ tfrRef.current.click(); }}>📎 Carica prospetto TFR (PDF)</button>
+        <button className="btn btn-gray" title="Elenca i dati mancanti o incoerenti di tutte le schede e di tutti i mesi. Non cambia niente." onClick={function(){ setVerOpen(!verOpen); setMsg(""); }}>✔ Verifica incongruenze</button>
+        <input ref={tfrRef} type="file" accept=".pdf,application/pdf" style={{ display:"none" }} onChange={onTfrFile} />
       </div>
+      {tfrP ? (function(){
+        if (tfrP.carico) return <div className="tfr-box">📎 Leggo il prospetto «{tfrP.nomeFile}»…</div>;
+        if (tfrP.err) return <div className="tfr-box tfr-err">⚠️ {tfrP.err} <button className="btn btn-gray" onClick={function(){ setTfrP(null); }}>Chiudi</button></div>;
+        const L = tfrP.letto, anno = L.anno;
+        const cc = costoComune(state); const istatApp = istatAl(state, anno, cc.istat);
+        const setScelta = function(k, v){ const sc = Object.assign({}, tfrP.scelte); sc[k] = v; setTfrP(Object.assign({}, tfrP, { scelte: sc })); };
+        const pct = function(x){ return (x == null) ? "" : String(R2(x, 3)).replace(".", ",") + "%"; };
+        return <div className="tfr-box">
+          <div className="tfr-tit">📎 Prospetto TFR · {L.periodo} · TFR accantonato al 31/12/{anno}</div>
+          <div className="tfr-sub">Controlla le righe: si inserisce solo ciò che è spuntato. Il file «{tfrP.nomeFile}» non si salva. Nei valori comuni l’ISTAT del {anno} è <b>{pct(istatApp)}</b>: il tasso del prospetto qui sotto si mostra soltanto, non cambia niente.</div>
+          <div className="tfr-scroll"><table className="tfr-tab"><thead><tr><th>Nel prospetto</th><th>Scheda in Dipendenti</th><th>TFR al 31/12/{anno}</th><th>Adesso in scheda</th><th>Rivalutazione {anno} (tasso del prospetto)</th></tr></thead><tbody>
+            {tfrP.gruppi.map(function(g){
+              const sc = tfrP.scelte[g.k];
+              const utili = g.versioni.filter(function(v){ return v.fondo > 0.005; });
+              let cella;
+              if (!g.dp) cella = <span className="tfr-no">nessuna scheda con questo nome: non si scrive</span>;
+              else if (!utili.length) cella = <span className="tfr-no">fondo zero{g.liquidato ? " (TFR liquidato)" : ""}: niente da scrivere</span>;
+              else if (g.versioni.length > 1) cella = <div>{g.versioni.map(function(v, i){ return <label key={i} className="tfr-scelta"><input type="radio" name={"tfr-"+g.k} checked={sc===i} onChange={function(){ setScelta(g.k, i); }} /> <b>{fmt2(v.fondo)} €</b> <span className="tfr-sez">({v.sezioni.join(" · ")})</span></label>; })}
+                  <label className="tfr-scelta"><input type="radio" name={"tfr-"+g.k} checked={sc===-1} onChange={function(){ setScelta(g.k, -1); }} /> non inserire</label>
+                  {sc===null ? <div className="tfr-avv">⚠ Il prospetto contiene due importi diversi: scegli quale tenere.</div> : null}
+                  {(g.attuale != null && g.versioni.some(function(v){ return Math.abs(g.attuale - v.fondo) < 0.005; })) ? <div className="tfr-ok">In scheda c’è già {fmt2(g.attuale)} €, uno dei due: se va bene lascia «non inserire».</div> : null}</div>;
+              else if (g.attuale != null && Math.abs(g.attuale - g.versioni[0].fondo) < 0.005) cella = <span className="tfr-ok">{fmt2(g.versioni[0].fondo)} € · già uguale: niente da fare</span>;
+              else cella = <label className="tfr-scelta"><input type="checkbox" checked={sc===0} onChange={function(e){ setScelta(g.k, e.target.checked ? 0 : -1); }} /> <b>{fmt2(g.versioni[0].fondo)} €</b> inserisci</label>;
+              const tassi = g.versioni.filter(function(v){ return v.tasso != null; });
+              return <tr key={g.k}>
+                <td><b>{g.nome}</b><div className="tfr-sez">assunz. {g.assunz}{g.cessaz ? " · cessaz. " + g.cessaz : ""}</div></td>
+                <td>{g.dp ? g.dp.nome : <span className="tfr-no">—</span>}</td>
+                <td>{cella}</td>
+                <td>{g.attuale != null ? fmt2(g.attuale) + " €" : <span className="tfr-sez">—</span>}</td>
+                <td>{tassi.length ? tassi.map(function(v, i){ return <div key={i}>{fmt2(v.riv)} € su {fmt2(v.ap)} € = <b>{pct(v.tasso)}</b> <span className="tfr-sez">(ISTAT implicito ≈ {pct((v.tasso - 1.5) / 0.75)})</span></div>; }) : <span className="tfr-sez">—</span>}</td>
+              </tr>; })}
+          </tbody></table></div>
+          <div style={{ display:"flex", gap:"8px", flexWrap:"wrap", marginTop:"8px" }}>
+            <button className="btn btn-blue" onClick={tfrInserisci}>✔ Inserisci le righe spuntate</button>
+            <button className="btn btn-gray" onClick={function(){ setTfrP(null); }}>Annulla</button>
+          </div>
+        </div>; })() : null}
+      {verOpen ? (function(){
+        const el = verificaIncongruenze(state, props.anaCen, new Date());
+        const gruppi = ["Contratto","Collegamenti","Costo orario","Tabellone","Doppioni"];
+        return <div className="ver-box">
+          <div className="tfr-tit">✔ Verifica incongruenze — {el.length ? el.length + (el.length===1 ? " cosa da guardare" : " cose da guardare") : "tutto a posto"}</div>
+          <div className="tfr-sub">Solo controllo: non cambia niente. Rifallo dopo aver sistemato; il pulsante «Apri» porta alla scheda o al mese.</div>
+          {!el.length ? <div className="tfr-ok">✅ Nessun dato mancante o incoerente trovato.</div> :
+            gruppi.map(function(gr){ const r = el.filter(function(x){ return x.gruppo === gr; }); if (!r.length) return null;
+              return <div key={gr} className="ver-gr"><div className="ver-gr-tit">{gr} ({r.length})</div>
+                {r.map(function(x, i){ return <div key={i} className="ver-riga"><span>{x.nome ? <b>{x.nome}</b> : null}{x.nome ? ": " : ""}{x.testo}</span>
+                  {x.vai && x.id ? <button className="btn btn-gray ver-apri" onClick={function(){ if (x.vai.tipo === "mese"){ if (props.onVaiMese) props.onVaiMese(x.vai.y, x.vai.m); } else { setSelId(x.id); } }}>Apri</button> : null}</div>; })}
+              </div>; })}
+          <div style={{ marginTop:"8px" }}><button className="btn btn-gray" onClick={function(){ setVerOpen(false); }}>Chiudi</button></div>
+        </div>; })() : null}
       {(function(){ const l = anaDipDaCreare(state, props.anaCen); if (!l.length) return null;   /* ver233 */
         return <div className="ana-crea-box" style={{ background:"#ecfdf5", border:"1.5px solid #86efac", borderRadius:"8px", padding:"8px 10px", marginBottom:"10px", color:"#14532d", fontSize:"13px" }}>
           🗂 In <b>Anagrafiche</b> {l.length===1 ? <span>c’è <b>1</b> persona segnata «Dipendente» che qui non ha ancora una scheda</span> : <span>ci sono <b>{l.length}</b> persone segnate «Dipendente» che qui non hanno ancora una scheda</span>}:
@@ -9254,6 +9542,19 @@ function App(){
     Object.keys(campi).forEach(function(k){ dp[k] = campi[k]; });
     touch(next);
   };
+  /* ver236 · A1: il TFR letto dal prospetto, scritto in una sola copia dello stato (una riga per persona nell'elenco per anno). */
+  const onTfrProspetto = function(lista){
+    const next = JSON.parse(JSON.stringify(state)); let n = 0;
+    (lista || []).forEach(function(x){
+      const dp = next.dipendenti.find(function(d){ return d.id === x.dipId; }); if (!dp) return;
+      if (!dp.ana) dp.ana = {};
+      dp.ana.tfrFondi = tfrListaCon(dp, x.anno, x.eur); n++;
+    });
+    if (n) touch(next);
+    return n;
+  };
+  /* ver236 · B3: dal riquadro delle incongruenze al mese da sistemare. */
+  const onVaiMese = function(y, m){ setAnno(y); setVista("m" + m); };
   const onAnaSet = function(dipId, patch){
     const next = JSON.parse(JSON.stringify(state));
     const dp = next.dipendenti.find(function(d){ return d.id===dipId; }); if (!dp) return;
@@ -9710,6 +10011,8 @@ function App(){
      riuscito nel cloud, se i residui sono cambiati, senza domanda; il pulsante resta per farlo a mano. Le collection "users" e
      "timesheets" restano in sola lettura, come sempre. */
   const [pubEsito, setPubEsito] = useState("");
+  const [chmOpen, setChmOpen] = useState(false);          /* ver236 · B4: riquadro «🧭 Chiudi il mese» */
+  const [chmFatto, setChmFatto] = useState({});          /* ver236 · B4: report e backup fatti, per mese, solo in questa sessione */
   /* ver149 (10/11/2026, due risposte di Christian all'elenco delle interconnessioni:
      punto 6 «Se tolgo il tetto, non deve vedere più niente» e punto 5 «Ricorda»).
      PUNTO 6: togliendo il massimale a una persona, il suo documento `residui` restava dov'era e
@@ -9959,6 +10262,31 @@ function App(){
     return function(){ vivo = false; };
   }, [authState, anno, mese]);
   const foPerNome = foData || null;
+  /* ver236 · B4: le stesse quattro letture di Fogli ore della scheda (prima stavano dentro il disegno del Tabellone),
+     così le usa anche il riquadro «🧭 Chiudi il mese». Codice identico, solo spostato in una funzione. */
+  const foInfoDi = function(dp, recDp){
+    const foLeg = (dp && dp.foUid && foPerNome && foPerNome.__perUid) ? (foPerNome.__perUid[dp.foUid] || null) : null;
+    const foOmon = (function(){ if (dp && dp.foUid) return null; try { const k = foChiave(dp.nome);
+      const a = (foPerNome && foPerNome.__ambigue) ? foPerNome.__ambigue[k] : null;
+      const b = dipAmb[k] || null;
+      return (a || b) ? { fo:(a || null), dip:(b || null) } : null; } catch (e){ return null; } })();
+    const foDiff = (function(){ try { if (foOmon) return null; if (!foPerNome) return null;
+      const agg = foLeg || foPerNome[foChiave(dp.nome)];   /* ver158: prima l'account agganciato, poi il nome (ver149 punto 8) */
+      return agg ? foConfronta(recDp, anno, mese, agg) : null; } catch (e){ console.error("confronto Fogli ore", e); return null; } })();
+    /* ver227 (04/12/2026, Christian: «evidenziami bene se il foglio ore è stato compilato e se è stato chiuso»):
+       "chiuso" · "aperto" (compilato, non chiuso) · "vuoto" (ha l'account ma niente scritto: solo da novembre 2026,
+       quando la chiusura è diventata obbligatoria, e non nei mesi futuri) · null (nessun account, omonimi, lettura assente). */
+    const foStato = (function(){ try { if (foOmon || !foPerNome) return null;
+      const agg = foLeg || foPerNome[foChiave(dp.nome)];
+      if (agg){ if (agg.chiusura && agg.chiusura.chiuso) return "chiuso";
+        if ((agg.tot || 0) > 0.005 || (agg.ass && Object.keys(agg.ass).length)) return "aperto"; }
+      const conAcc = (dp.foUid && foPerNome.__uidAcc && foPerNome.__uidAcc[dp.foUid]) || (foPerNome.__chiaviAcc && foPerNome.__chiaviAcc[foChiave(dp.nome)]);
+      if (!conAcc) return null;
+      const oggi = new Date(); const ymSel = anno * 100 + mese; const ymOggi = oggi.getFullYear() * 100 + oggi.getMonth() + 1;
+      if (ymSel < 202611 || ymSel > ymOggi) return null;
+      return "vuoto"; } catch (e){ return null; } })();
+    return { foLeg: foLeg, foOmon: foOmon, foDiff: foDiff, foStato: foStato };
+  };
 
   if (FB_READY && authState === "checking") return <div style={{ padding:"40px", textAlign:"center" }}>Caricamento…</div>;
   if (FB_READY && denied) return (
@@ -10030,7 +10358,7 @@ function App(){
 
       <div className="content" style={{ zoom: zoom / 100 }}>
         {vista === "rep" ? <Riepiloghi state={state} anno={anno} /> :
-         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} onCreaDaAna={creaDaAna} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
+         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} onTfrProspetto={onTfrProspetto} onVaiMese={onVaiMese} onCreaDaAna={creaDaAna} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
          vista === "costo" ? <CostoOrario state={state} anno={anno} onCostoPatch={onCostoPatch} onCostoPatchMulti={onCostoPatchMulti} onCostoComune={onCostoComune} onCCNLAdd={onCCNLAdd} onCCNLDel={onCCNLDel} onSave={doSave} dirty={dirty} /> :
          vista === "query" ? <QueryPanel state={state} /> :
           <div>
@@ -10038,6 +10366,7 @@ function App(){
               <strong style={{ fontSize:"15px", color:"#1f4e82" }}>{MONTH_LABEL[mese-1]} {anno}</strong>
               {mLocked ? <span className="lock-badge">🔒 Mese bloccato</span> : null}
               <div className="spacer"></div>
+              <button className={"btn " + (chmOpen ? "btn-blue" : "btn-gray")} title="Procedura guidata: controlla passo per passo che il mese sia pronto per le paghe e per essere bloccato" onClick={function(){ setChmOpen(!chmOpen); }}>🧭 Chiudi il mese</button>
               <button className={"btn " + (mLocked ? "btn-red" : "btn-gray")} title={mLocked ? "Sblocca il mese per poterlo modificare" : "Blocca il mese: nessuna cella potrà più essere modificata"}
                 onClick={toggleLock}>{mLocked ? "🔓 Sblocca mese" : "🔒 Blocca mese"}</button>
               <button className="btn btn-blue" disabled={mLocked} onClick={addDipDiretto}>+ Dipendente</button>
@@ -10045,6 +10374,57 @@ function App(){
                 title="Manda a ogni dipendente, dentro Fogli ore, quante ore gli restano del suo massimale annuo. Ognuno vede solo il proprio.">📤 Pubblica i residui</button>
               {pubEsito ? <span style={{ fontSize:"12.5px", color:"#475569" }}>{pubEsito}</span> : null}
             </div>
+            {/* ver236 · B4 (11/12/2026, Christian: «Solo A1, b3, b4»): la chiusura del mese guidata. Ogni passo dice se è a posto
+                e, se no, chi e che cosa sistemare. Controlla soltanto: le azioni sono i pulsanti di sempre (💾, report, backup, blocco).
+                ⚠️ Testi scritti da Claude. */}
+            {chmOpen ? (function(){
+              const mkC = monthKey(anno, mese); const fatto = chmFatto[mkC] || {};
+              const persone = dipSorted(state).filter(function(dp){
+                const r = getRecFrom(state, anno, mese, dp.id); const ym = anno*100 + mese;
+                const aI = assunzInt(dp); const aMon = aI ? Math.floor(aI/100) : 0; const ceI = ymdIt(cessEffStr(dp)); const ceMon = ceI ? Math.floor(ceI/100) : 0;
+                return ((!aMon || ym >= aMon) && (!ceMon || ym <= ceMon)) || recHasData(r); });
+              const fo = [], foNV = [], celle = [], dichM = [], nonT = [];
+              persone.forEach(function(dp){
+                const r = getRecFrom(state, anno, mese, dp.id);
+                const st = foInfoDi(dp, r).foStato;
+                if (st === "aperto") fo.push(dp.nome + ": compilato ma mese NON chiuso"); else if (st === "vuoto") fo.push(dp.nome + ": foglio ore NON compilato");
+                else if (st == null) foNV.push(dp.nome);
+                const ig = celleIgnoteMese(r, anno, mese), fp = celleFuoriPassoMese(r, anno, mese);
+                if (ig.length) celle.push(dp.nome + ": scritte non riconosciute nei giorni " + ig.join(", "));
+                if (fp.length) celle.push(dp.nome + ": minuti fuori dai valori ammessi nei giorni " + fp.join(", "));
+                if (!recHasData(r)) return;
+                const ds = String(r.dich == null ? "" : r.dich).trim();
+                if (ds === ""){ dichM.push(dp.nome); return; }
+                const dn = parseFloat(ds.replace(",", ".")); if (isNaN(dn)){ nonT.push(dp.nome + ": ore dichiarate non valide"); return; }
+                const Sg = Math.round((saldoPrec(state, anno, mese, dp.id) || 0) * 100) / 100;
+                const diff = R2(totOfRec(r, anno, mese) - R2(Sg + dn, 3), 3);
+                if (Math.abs(diff) > 0.01) nonT.push(dp.nome + (diff < 0 ? ": mancano " + fmtH(-diff) + " h nel Tabellone" : ": nel Tabellone ci sono " + fmtH(diff) + " h in più"));
+              });
+              const foDisp = FB_READY && !!foPerNome;
+              const passi = [
+                { t:"Fogli ore chiusi", ok: foDisp && !fo.length, nv: !foDisp, el: fo,
+                  nota: !foDisp ? "Non verificabile adesso: Fogli ore non risponde (serve l’accesso col cloud)." : (foNV.length ? "Senza account o non verificabili: " + foNV.join(", ") + "." : "") },
+                { t:"Celle del Tabellone a posto", ok: !celle.length, el: celle },
+                { t:"Ore dichiarate inserite", ok: !dichM.length, el: dichM.map(function(n){ return n + ": manca la casella «Ore dichiarate»"; }) },
+                { t:"Le ore dichiarate tornano col Tabellone", ok: !nonT.length, el: nonT },
+                { t:"Modifiche salvate", ok: !dirty, el: dirty ? ["ci sono modifiche non salvate"] : [], btn: dirty ? { l:"💾 Salva", f: doSave } : null },
+                { t:"Residui pubblicati in Fogli ore", ok: !residuiDaRifare, el: residuiDaRifare ? [residuiDaRifare.join(", ")] : [], btn: residuiDaRifare ? { l:"📤 Pubblica i residui", f: function(){ pubblicaResidui(); } } : null },
+                { t:"Report PDF A4 per le paghe", ok: !!fatto.paghe, az: true, el: [], btn: { l:"🖨️ Report di " + MONTH_LABEL[mese-1], f: function(){ esportaPDFPaghe(state, [{ y: anno, m: mese }]); const n = Object.assign({}, chmFatto); n[mkC] = Object.assign({}, fatto, { paghe: true }); setChmFatto(n); } } },
+                { t:"Backup JSON", ok: !!fatto.backup, az: true, el: [], btn: { l:"⬇ Backup JSON", f: function(){ doBackup(); const n = Object.assign({}, chmFatto); n[mkC] = Object.assign({}, fatto, { backup: true }); setChmFatto(n); } } },
+                { t:"Mese bloccato", ok: mLocked, el: [], btn: mLocked ? null : { l:"🔒 Blocca mese", f: toggleLock }, nota: mLocked ? "" : "Bloccalo per ultimo, quando tutto il resto è a posto: le celle non si potranno più modificare (si sblocca con «🔓 Sblocca mese»)." }
+              ];
+              const daFare = passi.filter(function(x){ return !x.ok && !x.nv; }).length;
+              return <div className="chm-box">
+                <div className="tfr-tit">🧭 Chiudi il mese di {MONTH_LABEL[mese-1]} {anno} — {daFare ? (daFare === 1 ? "1 passo da completare" : daFare + " passi da completare") : "tutto pronto"}</div>
+                <div className="tfr-sub">Controlla soltanto: i pulsanti fanno le stesse cose di quelli in alto. Report e backup risultano fatti solo se li premi da qui, in questa sessione.</div>
+                {passi.map(function(x, i){ return <div key={i} className={"chm-passo " + (x.ok ? "ok" : (x.nv ? "nv" : (x.az ? "az" : "ko")))}>
+                  <div className="chm-riga"><span className="chm-ic">{x.ok ? "✅" : (x.nv ? "➖" : (x.az ? "▶" : "⚠️"))}</span><b>{i + 1}. {x.t}</b>
+                    {x.btn ? <button className="btn btn-gray chm-btn" onClick={x.btn.f}>{x.btn.l}</button> : null}</div>
+                  {x.el.length ? <ul className="chm-el">{x.el.map(function(e, j){ return <li key={j}>{e}</li>; })}</ul> : null}
+                  {x.nota ? <div className="chm-nota">{x.nota}</div> : null}
+                </div>; })}
+                <div style={{ marginTop:"8px" }}><button className="btn btn-gray" onClick={function(){ setChmOpen(false); }}>Chiudi il riquadro</button></div>
+              </div>; })() : null}
             {/* ver149 (punto 5, risposta di Christian: «Ricorda»): il residuo che l'operatore vede
                 dentro Fogli ore e' una fotografia. Se i numeri di oggi sono diversi da quelli
                 pubblicati l'ultima volta, qui lo ricorda. ⚠️ Dicitura nuova, scritta da Claude. */}
@@ -10079,26 +10459,7 @@ function App(){
                    perche' mostrerebbe le ore di una sola persona come se fossero di questa. */
                 /* ver158 (TR-03): se la persona ha l'account di Fogli ore AGGANCIATO in
                    scheda, il nome non conta piu': niente ambiguita' da omonimia. */
-                const foLeg = (dp && dp.foUid && foPerNome && foPerNome.__perUid) ? (foPerNome.__perUid[dp.foUid] || null) : null;
-                const foOmon = (function(){ if (dp && dp.foUid) return null; try { const k = foChiave(dp.nome);
-                  const a = (foPerNome && foPerNome.__ambigue) ? foPerNome.__ambigue[k] : null;
-                  const b = dipAmb[k] || null;
-                  return (a || b) ? { fo:(a || null), dip:(b || null) } : null; } catch (e){ return null; } })();
-                const foDiff = (function(){ try { if (foOmon) return null; if (!foPerNome) return null;
-                  const agg = foLeg || foPerNome[foChiave(dp.nome)];   /* ver158: prima l'account agganciato, poi il nome (ver149 punto 8) */
-                  return agg ? foConfronta(recDp, anno, mese, agg) : null; } catch (e){ console.error("confronto Fogli ore", e); return null; } })();
-                /* ver227 (04/12/2026, Christian: «evidenziami bene se il foglio ore è stato compilato e se è stato chiuso»):
-                   "chiuso" · "aperto" (compilato, non chiuso) · "vuoto" (ha l'account ma niente scritto: solo da novembre 2026,
-                   quando la chiusura è diventata obbligatoria, e non nei mesi futuri) · null (nessun account, omonimi, lettura assente). */
-                const foStato = (function(){ try { if (foOmon || !foPerNome) return null;
-                  const agg = foLeg || foPerNome[foChiave(dp.nome)];
-                  if (agg){ if (agg.chiusura && agg.chiusura.chiuso) return "chiuso";
-                    if ((agg.tot || 0) > 0.005 || (agg.ass && Object.keys(agg.ass).length)) return "aperto"; }
-                  const conAcc = (dp.foUid && foPerNome.__uidAcc && foPerNome.__uidAcc[dp.foUid]) || (foPerNome.__chiaviAcc && foPerNome.__chiaviAcc[foChiave(dp.nome)]);
-                  if (!conAcc) return null;
-                  const oggi = new Date(); const ymSel = anno * 100 + mese; const ymOggi = oggi.getFullYear() * 100 + oggi.getMonth() + 1;
-                  if (ymSel < 202611 || ymSel > ymOggi) return null;
-                  return "vuoto"; } catch (e){ return null; } })();
+                const _fi = foInfoDi(dp, recDp); const foOmon = _fi.foOmon, foDiff = _fi.foDiff, foStato = _fi.foStato;   /* ver236: spostato in foInfoDi */
                 return <EmployeeCard key={dp.id} dp={dp} rec={recDp} fuoriPeriodo={fuoriPeriodo} anno={anno} mese={mese} fset={fuoriMilano(dp) ? festivitaDip(anno, dp) : fset} mLocked={mLocked}
                   dipList={dipList} onCell={onCell} onEro={onEro} onNota={onNota} onFestConfirm={onFestConfirm} onQuickFill={onQuickFill}
                   onSvuotaRosso={onSvuotaRosso}   /* ver155 */
