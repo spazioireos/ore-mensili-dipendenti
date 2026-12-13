@@ -14,7 +14,10 @@ for k,v in LIB_OPZ.items():
     if os.path.exists(os.path.join(N,v)): shutil.copy(os.path.join(N,v), os.path.join(B,'lib',k))
 io.open(os.path.join(B,'lib','stub.js'),'w').write('window.firebase=window.firebase||{};\n')
 MAP=[('react-dom','../lib/react-dom.js'),('/react@','../lib/react.js'),('babel','../lib/babel.js'),('xlsx','../lib/xlsx.js'),
-     ('autotable','../lib/autotable.js'),('jspdf/','../lib/jspdf.js')]
+     ('autotable','../lib/autotable.js'),('jspdf/','../lib/jspdf.js'),('jszip','../lib/jszip.js')]
+# ver237: JSZip (lettere .docx) dal banco comune, se c'e'
+_JZ='/home/user/rendicontazione-usoint/collaudo/comune/.banco/lib/jszip.js'
+if os.path.exists(_JZ): shutil.copy(_JZ, os.path.join(B,'lib','jszip.js'))
 def localizza(src):
     out=[]; stub=False
     for ln in src.split('\n'):

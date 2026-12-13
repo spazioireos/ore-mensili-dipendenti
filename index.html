@@ -733,8 +733,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver236";
-const APP_DATA = "11dic26";
+const APP_VER = "ver237";
+const APP_DATA = "13dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -4669,6 +4669,70 @@ function xmlEsc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/<
 function b64ToU8(b64){ const bin=atob(b64); const u=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
 function getTemplateB64(){ try{ const t=localStorage.getItem(LS_TEMPLATE); if (t) return t; }catch(e){ } return window.TEMPLATE_CONTRATTO_B64; }
 function templatePersonalizzato(){ try{ return !!localStorage.getItem(LS_TEMPLATE); }catch(e){ return false; } }
+/* ver237 (13/12/2026, audit del sistema contrattuale, Christian: «P1, p2, p3 nu*», autorizzati M1-M11; niente merge su main).
+   P3/M3 la lettera CONTRATTO riporta livello e ore alla DATA DI STIPULA (data contratto; se manca, data di avvio): livello e ore di assunzione
+         piu' le sole trasformazioni gia' decorse a quel giorno. Proroga e Trasformazione restano come prima.
+   M5    segnaposto uniformi: i nomi si riducono alla stessa forma di Collaboratori (maiuscole, niente parole di collegamento, sinonimi:
+         CF = CODICE_FISCALE, IND_RESIDENZA = INDIRIZZO_RESIDENZA, DATA_nascita = DATA_NASCITA…); in piu' SESSO, CAP_RESIDENZA, EMAIL in tutte e tre.
+   M4    prima di scaricare: segnaposto spezzati da Word ricomposti; se il modello usa dati vuoti o segnaposto che l'app non conosce, domanda con scelta.
+   M9    dopo la lettera: avviso se si e' usato il modello di serie, o se il modello personalizzato non e' entrato nel cloud (troppo grande).
+   ⚠ Diciture nuove scritte da Claude: la domanda prima di scaricare e i due avvisi sul modello. */
+const SEGN_COLLEG={DI:1,DEL:1,DELLO:1,DELLA:1,DELL:1,DEI:1,DEGLI:1,DELLE:1,DA:1,DAL:1,DALLA:1,IL:1,LO:1,LA:1,L:1,I:1,GLI:1,LE:1,E:1,ED:1};
+const SEGN_SINON={INDIRIZZO_RESIDENZA:"IND_RESIDENZA",INDIRIZZO_DOMICILIO:"IND_DOMICILIO",CF:"CODICE_FISCALE",C_F:"CODICE_FISCALE",
+  CAP_RES:"CAP_RESIDENZA",CAP_DOM:"CAP_DOMICILIO",IND_RES:"IND_RESIDENZA",IND_DOM:"IND_DOMICILIO",LUOGO_RES:"LUOGO_RESIDENZA",LUOGO_DOM:"LUOGO_DOMICILIO",
+  INDIRIZZO_EMAIL:"EMAIL",E_MAIL:"EMAIL",MAIL:"EMAIL"};
+function canonSegn(s){
+  const acc={"À":"A","Á":"A","È":"E","É":"E","Ì":"I","Í":"I","Ò":"O","Ó":"O","Ù":"U","Ú":"U"};
+  const u=String(s||"").toUpperCase(); let t="";
+  for(let i=0;i<u.length;i++){ let c=u.charAt(i); if(acc[c]) c=acc[c]; t+=((c>="A"&&c<="Z")||(c>="0"&&c<="9"))?c:"_"; }
+  const n=t.split("_").filter(function(p){ return p!=="" && !SEGN_COLLEG[p]; }).join("_");
+  return SEGN_SINON[n]||n;
+}
+/* come Collaboratori rev 26: un segnaposto spezzato da Word in piu' blocchi si ricompone; mai a cavallo di paragrafi o tabelle */
+function normalizzaSegnaposto(xml){
+  return xml.replace(/\{\{((?:[^<>{}]|<[^>]*>)*?)\}\}/g, function(tutto, dentro){
+    if (dentro.indexOf("</w:p>")>=0 || dentro.indexOf("<w:p ")>=0 || dentro.indexOf("<w:tbl")>=0) return tutto;
+    const piano=dentro.replace(/<[^>]*>/g,"").replace(/&apos;|&#39;/g,"'").trim();
+    if (piano.length>0 && piano.length<=60 && /^[A-Za-z0-9À-ÿ _'’.\-]+$/.test(piano)){ const c=canonSegn(piano); if (c) return "{{"+c+"}}"; }
+    return tutto;
+  });
+}
+function segnRimasti(xml){ const r=xml.replace(/<[^>]*>/g,"").match(/\{\{[^{}]{1,80}\}\}/g)||[]; return r.filter(function(x,i){ return r.indexOf(x)===i; }); }
+/* compila il modello: valori con i nomi ridotti alla forma comune; restituisce anche i dati vuoti usati e i segnaposto rimasti */
+function compilaModello(xml, vals, dueGiri){
+  const cv={}; Object.keys(vals).forEach(function(k){ const c=canonSegn(k); const v=vals[k]==null?"":String(vals[k]); if(!(c in cv) || (cv[c]==="" && v!=="")) cv[c]=v; });
+  const vuoti=[];
+  const cb=function(m,k){ const c=canonSegn(k); if(c in cv){ if(cv[c].trim()==="" && vuoti.indexOf(c)<0) vuoti.push(c); return xmlEsc(cv[c]); } return m; };
+  let out=normalizzaSegnaposto(xml).replace(/\{\{([^}]+)\}\}/g, cb);
+  if (dueGiri) out=out.replace(/\{\{([^}]+)\}\}/g, cb);
+  return { xml:out, vuoti:vuoti, rimasti:segnRimasti(out) };
+}
+/* domanda prima di scaricare (scelta, non blocco): false = l'utente ha annullato */
+function lettereControllo(cosa, r){
+  if (!r.vuoti.length && !r.rimasti.length) return true;
+  let t="⚠️ La lettera «"+cosa+"» non è completa.\n";
+  if (r.vuoti.length) t+="\n• Dati vuoti nella scheda (nella lettera resteranno in bianco): "+r.vuoti.join(", ");
+  if (r.rimasti.length) t+="\n• Segnaposto che l'app non conosce (resteranno scritti così): "+r.rimasti.slice(0,12).join(" ")+(r.rimasti.length>12?" …":"");
+  t+="\n\nOK = genera lo stesso · Annulla = non generare e completa prima la scheda o il modello.";
+  return window.confirm(t);
+}
+let _modelliFuoriCloud=[];   /* chiavi dei modelli personalizzati rimasti fuori dal cloud all'ultimo 💾 (troppo grandi) */
+function avvisoModello(chiave, personalizzato){
+  if (!personalizzato) return " ⚠️ Usato il modello di serie: in questo browser non c'è un modello personalizzato per questa lettera (se l'hai caricato su un altro computer, premi 💾 lì e qui ricarica la pagina).";
+  if (_modelliFuoriCloud.indexOf(chiave)>=0) return " ⚠️ Il tuo modello personalizzato è troppo grande per il cloud: c'è solo in questo browser e nel ⬇ Backup; su un altro computer uscirebbe quello di serie.";
+  return "";
+}
+/* livello e ore alla data di stipula: valori di assunzione + trasformazioni gia' decorse a quel giorno (non le temporanee) */
+function valoriStipula(dp){
+  const a=dp.ana||{}; const d=ymdIt(a.dataContratto)||ymdIt(dp.dataAssunzione);
+  if (!d) return valoriNow(dp);
+  let liv=(dp.livello==null?"":String(dp.livello)), ore=Number(dp.oreSett)||0;
+  trasfOrder(dp).forEach(function(t){ if (ymdIt(t.data) && ymdIt(t.data)<=d){
+    if (t.livello!=null && String(t.livello).trim()!=="") liv=String(t.livello).trim();
+    if (t.oreSett!=null && String(t.oreSett)!=="" && !isNaN(Number(t.oreSett))) ore=Number(t.oreSett);
+  }});
+  return { livello:liv, oreSett:ore };
+}
 function contractValues(dp){
   const a=dp.ana||{};
   const strut = (a.specificaStruttura && String(a.specificaStruttura).trim()!=="") ? a.specificaStruttura : (a.luogo||"");
@@ -4676,25 +4740,28 @@ function contractValues(dp){
     "NOME":a.nome||"", "COGNOME":a.cognome||"", "LUOGO_NASCITA":a.luogoNascita||"", "DATA_nascita":dlong(a.dataNascita),
     "CODICE_FISCALE":a.cf||"", "INDIRIZZO_RESIDENZA":a.indRes||"", "LUOGO_RESIDENZA":a.luogoRes||"",
     "INDIRIZZO_DOMICILIO":a.indDom||"", "CAP_DOMICILIO":a.capDom||"", "LUOGO_DOMICILIO":a.luogoDom||"", "INDIRIZZO_EMAIL":a.email||"",
-    "DETERMINATOINDETERMINATO": (tipoNow(dp)==="determinato"?"DETERMINATO":"INDETERMINATO"), "LIVELLO":valoriNow(dp).livello||"",
+    "DETERMINATOINDETERMINATO": (tipoNow(dp)==="determinato"?"DETERMINATO":"INDETERMINATO"), "LIVELLO":valoriStipula(dp).livello||"",
     "DATA_CONTRATTO":dlong(a.dataContratto), "DATA_AVVIO":dlong(dp.dataAssunzione), "DATA_conclusione":dlong(dp.scadenza),
     "PART_O_FULL_TIME":a.partFull||"", "ORIZZONTALE_O_VERTICALE_O_MISTO":a.orizz||"", "QUALIFICA":a.qualifica||"",
     "STRUTTURA_EO_LOCALITA_EO_INDIRIZZO":strut, "LOCALITA_STRUTTURA":a.ubicazione||"",
-    "MONTE_ORE_SETTIMANALE":fmt2(valoriNow(dp).oreSett||0), "PERIODO_DI_LAVORO_NELLANNO":a.periodo||"",
+    "MONTE_ORE_SETTIMANALE":fmt2(valoriStipula(dp).oreSett||0), "PERIODO_DI_LAVORO_NELLANNO":a.periodo||"",
     "GIORNI_DI_LAVORO_NELLA_SETTIMANA":a.giorniLav||"", "GIORNI_DI_PROVA":a.giorniProva||"",
     "IMPORTO_ORARIO_BASE":a.impBase||"", "IMPORTO_ORARIO_SUPERMINIMO":a.impSuper||"", "TIPOLOGIA_SUPERMINIMO":a.tipoSuper||"",
     "ALTRO_IMPORTO_ORARIO":a.impAltro||"", "TIPOLOGIA_ALTRO":a.tipoAltro||"", "IMPORTO_ORARIO_TOTALE":anaTot(dp),
     "NOTE":a.note||"", "NOTE_2":a.note2||"",
+    "SESSO":a.sesso||"", "CAP_RESIDENZA":a.capRes||"",   /* ver237 (M5) */
     "ORARIO_LUN":a.orarioLun||"", "ORARIO_MAR":a.orarioMar||"", "ORARIO_MER":a.orarioMer||"", "ORARIO_GIO":a.orarioGio||"", "ORARIO_VEN":a.orarioVen||"", "ORARIO_SAB":a.orarioSab||""
   };
 }
-function generaContratto(dp, onErr){
+function generaContratto(dp, onErr, onOk){
   const _bd=firstBadDate(dp); if(_bd){ if(onErr) onErr(new Error('Data non valida: "'+_bd+'". Correggi le date in formato gg/mm/aaaa nella scheda prima di generare.')); return; }
   const vals=contractValues(dp);
+  const pers=templatePersonalizzato();
   JSZip.loadAsync(b64ToU8(getTemplateB64())).then(function(zip){
     return zip.file("word/document.xml").async("string").then(function(xml){
-      const filled=xml.replace(/\{\{([^}]+)\}\}/g, function(m,k){ return (k in vals)?xmlEsc(vals[k]):m; });
-      zip.file("word/document.xml", filled);
+      const r=compilaModello(xml, vals, false);   /* ver237: M4/M5 */
+      if (!lettereControllo("Contratto", r)) throw new Error("Lettera non generata (annullata da te): completa la scheda o il modello e riprova.");
+      zip.file("word/document.xml", r.xml);
       return zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     });
   }).then(function(blob){
@@ -4704,6 +4771,7 @@ function generaContratto(dp, onErr){
     const url=URL.createObjectURL(blob); const link=document.createElement("a");
     link.href=url; link.download=fn; document.body.appendChild(link); link.click();
     setTimeout(function(){ URL.revokeObjectURL(url); link.remove(); }, 1500);
+    if (onOk) onOk(avvisoModello("c", pers));   /* ver237 (M9) */
   }).catch(function(e){ if (onErr) onErr(e); });
 }
 function convertMergeFields(xml){
@@ -4755,7 +4823,8 @@ function prorogaValues(dp){
     "LUOGO_NASCITA":a.luogoNascita||"", "DATA_NASCITA":dlong(a.dataNascita), "LUOGO_RESIDENZA":a.luogoRes||"", "IND_RESIDENZA":a.indRes||"",
     "CF":a.cf||"", "DETERMINATO":(tipoNow(dp)==="determinato"?"DETERMINATO":"INDETERMINATO"),
     "COMMITTENTE_FONDI":a.committenteFondi||"", "NUMERO_APPALTO":a.numeroAppalto||"",
-    "DATA_ATTO":dlong(a.dataProrogaAtto)
+    "DATA_ATTO":dlong(a.dataProrogaAtto),
+    "SESSO":a.sesso||"", "CAP_RESIDENZA":a.capRes||"", "EMAIL":a.email||""   /* ver237 (M5) */
   };
 }
 function trasformazioneValues(dp){
@@ -4768,18 +4837,20 @@ function trasformazioneValues(dp){
     "NOME":a.nome||"", "COGNOME":a.cognome||"", "IND_DOM":a.indDom||"", "CAP_DOM":a.capDom||"", "LUOGO_DOM":a.luogoDom||"",
     "LUOGO_NASCITA":a.luogoNascita||"", "DATA_NASCITA":dlong(a.dataNascita), "LUOGO_RESIDENZA":a.luogoRes||"", "IND_RESIDENZA":a.indRes||"",
     "CF":a.cf||"", "DETERMINATO":(tipoNow(dp)==="determinato"?"DETERMINATO":"INDETERMINATO"),
-    "CONTENUTO_MODIFICA":(a.contenutoModifica&&String(a.contenutoModifica).trim()!=="")?a.contenutoModifica:autoContenuto(dp), "DATA_ATTO":dlong(a.dataProrogaAtto)
+    "CONTENUTO_MODIFICA":(a.contenutoModifica&&String(a.contenutoModifica).trim()!=="")?a.contenutoModifica:autoContenuto(dp), "DATA_ATTO":dlong(a.dataProrogaAtto),
+    "SESSO":a.sesso||"", "CAP_RESIDENZA":a.capRes||"", "EMAIL":a.email||""   /* ver237 (M5) */
   };
 }
-function generaProroga(dp, onErr){
+function generaProroga(dp, onErr, onOk){
   if (prorogheList(dp).length === 0){ if (onErr) onErr(new Error("Questo dipendente non ha proroghe: aggiungine una nella scheda (sezione Proroghe, dal tasto ✎) prima di generare la lettera di proroga.")); return; }
   const _bd=firstBadDate(dp); if(_bd){ if(onErr) onErr(new Error('Data non valida: "'+_bd+'". Correggi le date in formato gg/mm/aaaa nella scheda prima di generare.')); return; }
   const vals=prorogaValues(dp);
+  const pers=templateProPersonalizzato();
   JSZip.loadAsync(b64ToU8(getTemplateProB64())).then(function(zip){
     return zip.file("word/document.xml").async("string").then(function(xml){
-      const cb=function(m,k){ return (k in vals)?xmlEsc(vals[k]):m; };
-      let filled=xml.replace(/\{\{([^}]+)\}\}/g, cb);
-      filled=filled.replace(/\{\{([^}]+)\}\}/g, cb);
+      const r=compilaModello(xml, vals, true);   /* ver237: M4/M5 (due giri come prima) */
+      if (!lettereControllo("Proroga", r)) throw new Error("Lettera non generata (annullata da te): completa la scheda o il modello e riprova.");
+      let filled=r.xml;
       const na=String(vals.NUMERO_APPALTO==null?"":vals.NUMERO_APPALTO).trim();
       if (na !== ""){ filled = filled.split("[NUMERO APPALTO/CONVENZIONE]").join(xmlEsc(na)); }
       zip.file("word/document.xml", filled);
@@ -4792,6 +4863,7 @@ function generaProroga(dp, onErr){
     const url=URL.createObjectURL(blob); const link=document.createElement("a");
     link.href=url; link.download=fn; document.body.appendChild(link); link.click();
     setTimeout(function(){ URL.revokeObjectURL(url); link.remove(); }, 1500);
+    if (onOk) onOk(avvisoModello("p", pers));   /* ver237 (M9) */
   }).catch(function(e){ if (onErr) onErr(e); });
 }
 function aggiornaModelloProroga(file, onDone){
@@ -4814,13 +4886,15 @@ function ripristinaModelloProroga(){ try{ localStorage.removeItem(LS_TEMPLATE_PR
 const LS_TEMPLATE_TRASF = "spazioireos_trasformazione_template_v1";
 function getTemplateTrasfB64(){ try{ const t=localStorage.getItem(LS_TEMPLATE_TRASF); if(t) return t; }catch(e){ } return window.TEMPLATE_TRASFORMAZIONE_B64; }
 function templateTrasfPersonalizzato(){ try{ return !!localStorage.getItem(LS_TEMPLATE_TRASF); }catch(e){ return false; } }
-function generaTrasformazione(dp, onErr){
+function generaTrasformazione(dp, onErr, onOk){
   const _bd=firstBadDate(dp); if(_bd){ if(onErr) onErr(new Error('Data non valida: "'+_bd+'". Correggi le date in formato gg/mm/aaaa nella scheda prima di generare.')); return; }
   const vals=trasformazioneValues(dp);
+  const pers=templateTrasfPersonalizzato();
   JSZip.loadAsync(b64ToU8(getTemplateTrasfB64())).then(function(zip){
     return zip.file("word/document.xml").async("string").then(function(xml){
-      const filled=xml.replace(/\{\{([^}]+)\}\}/g, function(m,k){ return (k in vals)?xmlEsc(vals[k]):m; });
-      zip.file("word/document.xml", filled);
+      const r=compilaModello(xml, vals, false);   /* ver237: M4/M5 */
+      if (!lettereControllo("Trasformazione", r)) throw new Error("Lettera non generata (annullata da te): completa la scheda o il modello e riprova.");
+      zip.file("word/document.xml", r.xml);
       return zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     });
   }).then(function(blob){
@@ -4830,6 +4904,7 @@ function generaTrasformazione(dp, onErr){
     const url=URL.createObjectURL(blob); const link=document.createElement("a");
     link.href=url; link.download=fn; document.body.appendChild(link); link.click();
     setTimeout(function(){ URL.revokeObjectURL(url); link.remove(); }, 1500);
+    if (onOk) onOk(avvisoModello("t", pers));   /* ver237 (M9) */
   }).catch(function(e){ if (onErr) onErr(e); });
 }
 function aggiornaModelloTrasformazione(file, onDone){
@@ -4889,7 +4964,7 @@ function shrinkZipImages(zip){
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function collectTemplates(){ const m={}; const c=lsGet(LS_TEMPLATE), p=lsGet(LS_TEMPLATE_PRO), t=lsGet(LS_TEMPLATE_TRASF); if(c) m.c=c; if(p) m.p=p; if(t) m.t=t; return m; }
 function applyTemplates(mods){ if(!mods||typeof mods!=="object") return; try{ if(typeof mods.c==="string"&&mods.c.length>100) localStorage.setItem(LS_TEMPLATE, mods.c); if(typeof mods.p==="string"&&mods.p.length>100) localStorage.setItem(LS_TEMPLATE_PRO, mods.p); if(typeof mods.t==="string"&&mods.t.length>100) localStorage.setItem(LS_TEMPLATE_TRASF, mods.t); }catch(e){ } }
-function withTemplatesForCloud(state){ const obj=Object.assign({}, state); const LIMIT=950000; let used=0; try{ used=JSON.stringify(obj).length; }catch(e){ return obj; } const mods={}; const cand=[["p",lsGet(LS_TEMPLATE_PRO)],["t",lsGet(LS_TEMPLATE_TRASF)],["c",lsGet(LS_TEMPLATE)]]; cand.forEach(function(pr){ const k=pr[0], v=pr[1]; if(typeof v==="string" && v.length>100 && (used + v.length + 30) < LIMIT){ mods[k]=v; used += v.length + 30; } }); if(Object.keys(mods).length) obj.modelli=mods; return obj; }
+function withTemplatesForCloud(state){ const obj=Object.assign({}, state); const LIMIT=950000; let used=0; try{ used=JSON.stringify(obj).length; }catch(e){ return obj; } const mods={}; const cand=[["p",lsGet(LS_TEMPLATE_PRO)],["t",lsGet(LS_TEMPLATE_TRASF)],["c",lsGet(LS_TEMPLATE)]]; const fuori=[]; cand.forEach(function(pr){ const k=pr[0], v=pr[1]; if(typeof v==="string" && v.length>100 && (used + v.length + 30) < LIMIT){ mods[k]=v; used += v.length + 30; } else if(typeof v==="string" && v.length>100) fuori.push(k); }); _modelliFuoriCloud=fuori;   /* ver237 (M9) */ if(Object.keys(mods).length) obj.modelli=mods; return obj; }
 
 // ===== SCHEDA CONTRATTO (dentro ANAGRAFICA) ==================================
 // Blocchi che prima stavano SOLO nella finestrella "Modifica dipendente":
@@ -7808,13 +7883,13 @@ function Anagrafica(props){
   };
   const genera = function(){
     if (firstBadDate(dp)){ setMsg("⚠️ Correggi le date in formato gg/mm/aaaa (evidenziate in rosso) prima di generare il documento."); return; }
-    generaContratto(dp, function(e){ setMsg("⚠️ Errore nella generazione del contratto: " + (e && e.message ? e.message : e)); });
     setMsg("📄 Contratto generato per " + dp.nome + " (scaricato).");
+    generaContratto(dp, function(e){ setMsg("⚠️ Errore nella generazione del contratto: " + (e && e.message ? e.message : e)); }, function(av){ setMsg("📄 Contratto generato per " + dp.nome + " (scaricato)." + (av||"")); });
   };
   const generaPro = function(){
     if (firstBadDate(dp)){ setMsg("⚠️ Correggi le date in formato gg/mm/aaaa (evidenziate in rosso) prima di generare il documento."); return; }
-    generaProroga(dp, function(e){ setMsg("⚠️ " + (e && e.message ? e.message : e)); });
     if (prorogheList(dp).length > 0) setMsg("📄 Proroga generata per " + dp.nome + " (scaricata).");
+    generaProroga(dp, function(e){ setMsg("⚠️ " + (e && e.message ? e.message : e)); }, function(av){ setMsg("📄 Proroga generata per " + dp.nome + " (scaricata)." + (av||"")); });
   };
   const onTplPro = function(ev){
     const f=ev.target.files && ev.target.files[0]; ev.target.value="";
@@ -7823,8 +7898,8 @@ function Anagrafica(props){
   };
   const generaTrasf = function(){
     if (firstBadDate(dp)){ setMsg("⚠️ Correggi le date in formato gg/mm/aaaa (evidenziate in rosso) prima di generare il documento."); return; }
-    generaTrasformazione(dp, function(e){ setMsg("⚠️ " + (e && e.message ? e.message : e)); });
     setMsg("📄 Trasformazione generata per " + dp.nome + " (scaricata).");
+    generaTrasformazione(dp, function(e){ setMsg("⚠️ " + (e && e.message ? e.message : e)); }, function(av){ setMsg("📄 Trasformazione generata per " + dp.nome + " (scaricata)." + (av||"")); });
   };
   const onTplTrasf = function(ev){
     const f=ev.target.files && ev.target.files[0]; ev.target.value="";
