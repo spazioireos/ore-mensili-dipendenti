@@ -34,14 +34,14 @@ async function lettera(pg, quale, modello, risposta){
     await V.ctx.close(); }
   const A = await C.apri(br, { stato: stato() }); const pg = A.pg;
   const VERF = (fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/APP_VER = "(ver\d+)"/) || [])[1];
-  T('V01 targhetta ' + VERF, VERF === 'ver237' && new RegExp(VERF).test(await pg.evaluate(() => document.querySelector('.app-rev').textContent)));
+  T('V01 targhetta ' + VERF + ' (letta dal file)', /^ver\d+$/.test(VERF) && new RegExp(VERF).test(await pg.evaluate(() => document.querySelector('.app-rev').textContent)));
   /* P3 */
   let r = await lettera(pg, 'c', MOD_C, true);
   T('V02 P3: lettera Contratto con D2 e 19 ore (valori alla stipula del 10/09/2025), non D3/25', /Livello D2 ore 19,00/.test(r.testo), r.testo.slice(0, 120));
   T('V03 M5: DATA_nascita e «DATA NASCITA» a parole compilati uguali', /Nata il 1 gennaio 1980 \/ 1 gennaio 1980/.test(r.testo), r.testo);
   T('V04 M4/M5: CODICE_FISCALE spezzato da Word ricomposto; {{CF}} = CODICE_FISCALE', /CF BTAPRV80A01F205X e BTAPRV80A01F205X/.test(r.testo));
   T('V05 M5: SESSO, CAP_RESIDENZA, EMAIL e INDIRIZZO_EMAIL compilati', /Sesso F CAP 20100 mail beta@prova\.it \/ beta@prova\.it/.test(r.testo));
-  T('V06 M4: domanda prima di scaricare con il segnaposto sconosciuto {{PIPPO}}; con OK si scarica e {{PIPPO}} resta', r.dialoghi.length === 1 && /\{\{PIPPO\}\}/.test(r.dialoghi[0]) && /Ignoto \{\{PIPPO\}\}/.test(r.testo) && /^Contratto - BETA PROVA - .* - ver237 - /.test(r.nome), (r.dialoghi[0] || '').slice(0, 200));
+  T('V06 M4: domanda prima di scaricare con il segnaposto sconosciuto {{PIPPO}}; con OK si scarica e {{PIPPO}} resta', r.dialoghi.length === 1 && /\{\{PIPPO\}\}/.test(r.dialoghi[0]) && /Ignoto \{\{PIPPO\}\}/.test(r.testo) && new RegExp('^Contratto - BETA PROVA - .* - ' + VERF + ' - ').test(r.nome), (r.dialoghi[0] || '').slice(0, 200));
   r = await lettera(pg, 'c', MOD_C, false);
   T('V07 M4: con Annulla la lettera non si scarica e il messaggio lo dice', r.testo === '' && /^ERR Lettera non generata \(annullata da te\)/.test(r.msg), r.msg);
   /* dati vuoti */

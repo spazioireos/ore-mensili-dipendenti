@@ -18,6 +18,9 @@ MAP=[('react-dom','../lib/react-dom.js'),('/react@','../lib/react.js'),('babel',
 # ver237: JSZip (lettere .docx) dal banco comune, se c'e'
 _JZ='/home/user/rendicontazione-usoint/collaudo/comune/.banco/lib/jszip.js'
 if os.path.exists(_JZ): shutil.copy(_JZ, os.path.join(B,'lib','jszip.js'))
+# ver238: ExcelJS 4.4.0 (Excel A4, caricata solo quando serve) dal banco comune, se c'e'
+_EJ='/home/user/rendicontazione-usoint/collaudo/comune/.banco/lib/exceljs.js'
+if os.path.exists(_EJ): shutil.copy(_EJ, os.path.join(B,'lib','exceljs.js'))
 def localizza(src):
     out=[]; stub=False
     for ln in src.split('\n'):
@@ -31,6 +34,7 @@ def localizza(src):
         out.append(ln)
     d='\n'.join(out)
     # modalità locale con PIN, senza Firebase: i dati di prova si mettono in localStorage
+    d=d.replace('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','../lib/exceljs.js')
     d=d.replace('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','../lib/pdfjs.js').replace('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js','../lib/pdfjs.worker.js')
     return d.replace('const FB_READY = firebaseConfig.projectId && firebaseConfig.apiKey;','const FB_READY = false; // BANCO DI PROVA')
 def scrivi(nome, src):

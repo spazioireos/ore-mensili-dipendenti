@@ -52,7 +52,7 @@ const n=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   T('A06.13 Riepiloghi: nome «Riepiloghi - … - '+K.APPV+'» (ver181), autore', d && NOMEF.test(d.nome) && /Riepiloghi/.test(d.nome) && (wb.Props||{}).Author==='Christian', d&&d.nome);
   /* Anagrafica */
   await K.vai(pg,'ana'); d=await K.scarica(pg,()=>pg.locator('.toolbar').getByRole('button',{name:'📊 Esporta Excel'}).click()); wb=d&&XLSX.readFile(d.f);
-  const ncol=wb?(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1})[0]||[]).length:0;
+  const ncol=wb?wb.SheetNames.reduce((t,sn)=>{ const rr=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1}); const h=rr.find(r=>r&&r[0]==='COGNOME NOME')||[]; return t+Math.max(0,h.length-1); },0):0;   /* ver238: un foglio per sezione, si contano le colonne di tutti i fogli (attesa aggiornata, non aggirata) */
   T('A06.14 Anagrafica: nome «Anagrafica dipendenti - … - '+K.APPV+'» (ver181), autore, intestazioni', d && NOMEF.test(d.nome) && /Anagrafica dipendenti/.test(d.nome) && (wb.Props||{}).Author==='Christian' && ncol>40, d&&d.nome+' · colonne '+ncol);
   /* Query personale */
   await K.vai(pg,'query');

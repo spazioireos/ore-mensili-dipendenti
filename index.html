@@ -733,7 +733,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver237";
+const APP_VER = "ver238";
 const APP_DATA = "13dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -1952,7 +1952,19 @@ function inForceAt(dp, D){ const a=assunzInt(dp); if(!a) return false; if(a>D) r
 function intToIt(n){ if(!n) return ""; const y=Math.floor(n/10000), m=Math.floor((n%10000)/100), d=n%100; return pad2(d)+"/"+pad2(m)+"/"+y; }
 function cellCode(v){ const s=String(v==null?"":v).trim().toUpperCase(); if(s==="") return ""; if(isNumeric(v)) return ""; return s.split(/\s+/)[0]; }
 function sumOverRange(state, dipId, fromInt, toInt, what){ let total=0; let y=Math.floor(fromInt/10000), m=Math.floor((fromInt%10000)/100); const ty=Math.floor(toInt/10000), tm=Math.floor((toInt%10000)/100); while(y<ty || (y===ty && m<=tm)){ const rec=getRecFrom(state,y,m,dipId); if(rec && rec.giorni){ const dim=daysInMonth(y,m); for(let d=1; d<=dim; d++){ const di=y*10000+m*100+d; if(di<fromInt||di>toInt) continue; const v=rec.giorni[d]; if(v==null||v==="") continue; if(what==="ORE") total+=parseHour(v); else if(cellCode(v)===what) total+=1; } } m++; if(m>12){m=1;y++;} } return total; }
-function qExport(nome, aoa){ const wb=XLSX.utils.book_new(); wb.Props={ Title:"Query personale", Author:"Christian", Company:"Spazio Ireos Societa' Cooperativa Sociale", CreatedDate:new Date() }; const ws=XLSX.utils.aoa_to_sheet(aoa); XLSX.utils.book_append_sheet(wb, ws, "Query"); /* ver181: nome secondo la convenzione (Spazio Ireos … - ggmmmaa - verN - HH.MM), senza trattino basso */ XLSX.writeFile(wb, fileName("xlsx", String(nome).replace(/\.xlsx$/,"").replace(/_/g," al "))); }
+function qExport(nome, aoa){ /* ver238: standard A4 del §10.9 (ExcelJS). Righe del titolo fino alla prima riga vuota, poi intestazioni; una riga di una sola scritta = gruppo; «TOTALE…» = totale. Stessi numeri. */
+  let i = 0; const testa = []; while (i < aoa.length && aoa[i] && aoa[i].length){ testa.push(String(aoa[i][0]||"")); i++; } while (i < aoa.length && (!aoa[i] || !aoa[i].length)) i++;
+  const tit = aoa[i] || []; const corpo = aoa.slice(i+1); const nc = Math.max(tit.length, corpo.reduce(function(a,r){ return Math.max(a, (r||[]).length); }, 0));
+  const solo1 = function(r){ return r && r.length >= 1 && typeof r[0] === "string" && r.slice(1).every(function(v){ return v===""||v==null; }) && r.length < nc; };
+  const datiR = corpo.filter(function(r){ return r && r.length && !solo1(r) && !/^TOTALE/i.test(String(r[0]||"")); });
+  const tipi = []; for (let c = 0; c < nc; c++){ const v = datiR.map(function(r){ return r[c]; }).filter(function(x){ return x!==""&&x!=null; });
+    tipi.push(!v.length ? "testo" : v.every(function(x){ return typeof x==="number"; }) ? ((/\bORE\b/i.test(String(tit[c]||"")) || !v.every(function(x){ return Number.isInteger(x); })) ? "dec3" : "intero") : v.every(function(x){ return /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(x).trim()); }) ? "data" : "testo"); }
+  const colonne = []; for (let c = 0; c < nc; c++){ let l = String(tit[c]||"").length; corpo.forEach(function(r){ if (r && r[c]!=null && !solo1(r)) l = Math.max(l, Math.min(36, String(r[c]).length)); });
+    colonne.push({ tit:String(tit[c]==null?"":tit[c]), larg: tipi[c]==="testo" ? Math.max(9, Math.min(34, l+2)) : (tipi[c]==="data" ? 10 : Math.max(10, Math.min(16, String(tit[c]||"").length/1.6+4))), tipo:tipi[c], al:(tipi[c]==="intero"?"center":undefined) }); }
+  const righe = []; corpo.forEach(function(r){ if (!r || !r.length) return; if (solo1(r)){ righe.push({ t:"gruppo", unisci:true, c:[r[0]] }); return; }
+    const c = []; for (let k = 0; k < nc; k++){ const v = r[k]; c.push(tipi[k]==="data" && typeof v==="string" && v ? xdData(v) : (v===undefined?null:v)); } righe.push({ t: /^TOTALE/i.test(String(r[0]||"")) ? "totale" : "dato", c:c }); });
+  return xa4Report({ file:fileName("xlsx", String(nome).replace(/\.xlsx$/,"").replace(/_/g," al ")), titolo:testa[0]||"Query personale", soggetto:"Query personale", rif:xdRif(),
+    fogli:[{ nome:"Query", sottotitolo:testa.slice(1).join(" "), colonne:colonne, righe:righe }] }).catch(xdErr); }
 function cfClean(s){ return String(s==null?"":s).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z]/g,""); }
 function cfCons(s){ return s.replace(/[AEIOU]/g,""); }
 function cfVow(s){ return s.replace(/[^AEIOU]/g,""); }
@@ -2315,109 +2327,162 @@ function fileName(ext, desc){
     String(now.getFullYear()).slice(2) + " - " + APP_VER + " - " + pad2(now.getHours()) + "." + pad2(now.getMinutes()) + "." + ext;
 }
 
+/* ===== Report Excel A4 (standard di Christian del 12/12/2026, §10.9) — ver238 =====
+   Stesso modulo di Fogli ore (rev 38) e Collaboratori (rev 33), ES5, ExcelJS 4.4.0 caricata solo quando serve.
+   Aggiunte compatibili: R.stili {colonna:{fondo,colore,grassetto}} (colore di una sola cella: codici del Tabellone, giorni rossi),
+   R.note {colonna:"testo"} (commento della cella: permessi orari). */
+var XA4_URL="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+var _xa4P=null;
+function xa4Carica(){
+  if(window.ExcelJS)return Promise.resolve(window.ExcelJS);
+  if(_xa4P)return _xa4P;
+  _xa4P=new Promise(function(ok,ko){var s=document.createElement("script");s.src=XA4_URL;s.onload=function(){window.ExcelJS?ok(window.ExcelJS):ko(new Error("ExcelJS non caricata"))};s.onerror=function(){_xa4P=null;ko(new Error("Non riesco a scaricare la libreria Excel: controlla la linea e riprova."))};document.head.appendChild(s)});
+  return _xa4P;
+}
+var XA4_FMT={testo:"@",ore:"#,##0.00",euro:"€ #,##0.00",perc:"0.00%",intero:"#,##0",data:"dd/mm/yy",dec3:"#,##0.000"};
+var XA4_COL={blu:"FF1F4E82",bluChiaro:"FFEAF1F9",alt:"FFF5F8FC",gruppo:"FFDCE7F5",subtot:"FFEEF3FA",tot:"FFFFF2C2",bordo:"FFB5C9E3",bordoTot:"FF1F4E82",tit:"FF0E3460",grigio:"FF475569"};
+function xa4Report(opz){
+  return xa4Carica().then(function(EJ){
+    var wb=new EJ.Workbook();wb.creator="Christian";wb.lastModifiedBy="Christian";wb.company="Spazio Ireos Soc. Coop. Sociale";wb.title=opz.titolo||"";wb.subject=opz.soggetto||"";wb.created=new Date();wb.modified=new Date();
+    (opz.fogli||[]).forEach(function(F){xa4Foglio(wb,opz,F)});
+    return wb.xlsx.writeBuffer();
+  }).then(function(buf){
+    var blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=opz.file;document.body.appendChild(a);a.click();
+    setTimeout(function(){try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);
+    return true;
+  });
+}
+function xa4Nome(n){n=String(n||"Foglio").replace(/[\\\/\?\*\[\]:]/g," ").trim();return n.slice(0,31)||"Foglio"}
+function xa4Foglio(wb,opz,F){
+  var cols=F.colonne||[];var nc=Math.max(1,cols.length);
+  var largTot=0;cols.forEach(function(c){largTot+=(c.larg||12)});
+  var orient=F.orient&&F.orient!=="auto"?F.orient:(largTot>110?"landscape":"portrait");
+  var ws=wb.addWorksheet(xa4Nome(F.nome),{properties:{defaultRowHeight:16},views:[{state:"frozen",ySplit:0,showGridLines:false}]});
+  ws.pageSetup={paperSize:9,orientation:orient,fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:0.4,right:0.4,top:0.55,bottom:0.6,header:0.25,footer:0.3}};
+  ws.headerFooter={oddFooter:"&L&8Spazio Ireos Soc. Coop. Sociale — "+String(opz.titolo||"").replace(/&/g,"&&")+"&R&8Pagina &P di &N",evenFooter:"&L&8Spazio Ireos Soc. Coop. Sociale&R&8Pagina &P di &N"};
+  cols.forEach(function(c,i){ws.getColumn(i+1).width=c.larg||12});
+  var r=1;
+  var tit=ws.getRow(r);tit.getCell(1).value=F.titolo||opz.titolo||"";tit.getCell(1).font={name:"Calibri",size:15,bold:true,color:{argb:XA4_COL.tit}};tit.height=22;ws.mergeCells(r,1,r,nc);r++;
+  if(F.sottotitolo||opz.sottotitolo){var st=ws.getRow(r);st.getCell(1).value=F.sottotitolo||opz.sottotitolo;st.getCell(1).font={name:"Calibri",size:11,bold:true,color:{argb:XA4_COL.blu}};st.getCell(1).alignment={wrapText:true,vertical:"top"};st.height=Math.max(16,15*Math.ceil(String(F.sottotitolo||opz.sottotitolo).length/Math.max(40,largTot*1.05)));ws.mergeCells(r,1,r,nc);r++}
+  var info=ws.getRow(r);info.getCell(1).value=(opz.rif?opz.rif+" · ":"")+"Spazio Ireos Soc. Coop. Sociale · creato il "+xa4Oggi();info.getCell(1).font={name:"Calibri",size:9,italic:true,color:{argb:XA4_COL.grigio}};ws.mergeCells(r,1,r,nc);r++;
+  r++;
+  var hr=r;var hrow=ws.getRow(r);
+  cols.forEach(function(c,i){var cell=hrow.getCell(i+1);cell.value=c.tit;cell.font={name:"Calibri",size:10,bold:true,color:{argb:"FFFFFFFF"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:XA4_COL.blu}};cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};cell.border=xa4Bordi(XA4_COL.blu)});
+  hrow.height=Math.max(20,14*xa4Righe(cols));
+  ws.views=[{state:"frozen",ySplit:hr,showGridLines:false}];
+  ws.pageSetup.printTitlesRow=hr+":"+hr;
+  r++;var alt=0;
+  (F.righe||[]).forEach(function(R){
+    var row=ws.getRow(r);var t=R.t||"dato";
+    if(R.salto&&r>hr+1){try{ws.getRow(r-1).addPageBreak()}catch(e){}}
+    var fill=null;if(t==="dato"){fill=R.fondo||((alt%2)?XA4_COL.alt:null);alt++}else if(t==="gruppo")fill=XA4_COL.gruppo;else if(t==="subtot")fill=XA4_COL.subtot;else if(t==="totale")fill=XA4_COL.tot;else alt=0;
+    if(t==="gruppo"||t==="totale"||t==="subtot")alt=0;
+    for(var i=0;i<nc;i++){var c=cols[i]||{};var v=R.c[i];var cell=row.getCell(i+1);
+      if(v===undefined||v===null||v==="")cell.value=null;else cell.value=v;
+      var tipo=c.tipo||"testo";
+      if(v instanceof Date)cell.numFmt=XA4_FMT.data;else if(typeof v==="number")cell.numFmt=(tipo==="data"||tipo==="testo")?"General":XA4_FMT[tipo];   /* ver238: un numero in una colonna di date o di testo resta un numero */
+      var sc=(R.stili&&R.stili[i])||null;
+      cell.font={name:"Calibri",size:(F.compatta?9:10),bold:(t!=="dato"&&t!=="nota")||!!(sc&&sc.grassetto),italic:(t==="nota"),color:{argb:(sc&&sc.colore)||(t==="totale"?"FF3A2E00":(t==="nota"?XA4_COL.grigio:"FF111111"))}};
+      cell.alignment=(t!=="dato"&&!R.unisciDa&&typeof v==="string")?{vertical:"middle",wrapText:false,horizontal:"left"}:{vertical:"top",wrapText:(tipo==="testo"),horizontal:c.al||((tipo==="testo")?"left":"right")};
+      var fz=(sc&&sc.fondo)||fill;
+      if(fz)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:fz}};
+      cell.border=(t==="totale")?{top:{style:"medium",color:{argb:XA4_COL.bordoTot}},bottom:{style:"medium",color:{argb:XA4_COL.bordoTot}},left:{style:"thin",color:{argb:XA4_COL.bordo}},right:{style:"thin",color:{argb:XA4_COL.bordo}}}:xa4Bordi(XA4_COL.bordo);
+      if(R.note&&R.note[i])cell.note={texts:[{text:String(R.note[i])}],editAs:"oneCells"};
+    }
+    if((t==="gruppo"||t==="subtot")&&R.unisci){ws.mergeCells(r,1,r,nc)}
+    if(F.compatta&&t==="dato")row.height=13;
+    if(R.unisciDa&&R.unisciDa<nc){var lw=0;for(var u=R.unisciDa-1;u<nc;u++)lw+=(cols[u]&&cols[u].larg)||12;ws.mergeCells(r,R.unisciDa,r,nc);row.getCell(R.unisciDa).alignment={vertical:"top",wrapText:true,horizontal:"left"};row.height=Math.max(15,13.5*Math.ceil(String(R.c[R.unisciDa-1]||"").length/Math.max(20,lw*1.05)))}
+    r++;
+  });
+  if(F.note&&F.note.length){r++;F.note.forEach(function(n){var nr=ws.getRow(r);nr.getCell(1).value=n;nr.getCell(1).font={name:"Calibri",size:9,italic:true,color:{argb:XA4_COL.grigio}};nr.getCell(1).alignment={wrapText:true,vertical:"top"};ws.mergeCells(r,1,r,nc);nr.height=Math.max(14,13*Math.ceil(String(n).length/Math.max(40,largTot*1.1)));r++})}
+  ws.pageSetup.printArea="A1:"+xa4Lettera(nc)+(r-1);
+  return ws;
+}
+function xa4Righe(cols){var m=1;cols.forEach(function(c){var w=Math.max(4,(c.larg||12)-1);var n=String(c.tit||"").split("\n").reduce(function(a,p){return a+Math.max(1,Math.ceil(p.length/w))},0);if(n>m)m=n});return Math.min(m,5)}
+function xa4Bordi(col){var b={style:"thin",color:{argb:col}};return {top:b,left:b,bottom:b,right:b}}
+function xa4Lettera(n){var s="";while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+function xa4Oggi(){var d=new Date();function p(n){return (n<10?"0":"")+n}return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(-2)}
+/* ===== fine modulo Report Excel A4 ===== */
+
+/* ver238: aiuti per gli Excel di Dipendenti. Numeri veri (ore a tre decimali come nell'app, euro con due), date gg/mm/aa. */
+var XD_RIF = "C.F./P.IVA 06314390961";
+function xdRif(){ return XD_RIF + " · Dati al " + xa4Oggi(); }
+function xdErr(e){ window.alert("Excel non creato: " + (e && e.message ? e.message : e)); }
+/* «gg/mm/aaaa» → data vera (le altre scritte restano testo) */
+function xdData(s){ if (s instanceof Date) return s; const t=String(s==null?"":s).trim(); const m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!m) return t; const d=parseInt(m[1],10), mo=parseInt(m[2],10), y=parseInt(m[3],10); const D=new Date(Date.UTC(y,mo-1,d)); return (D.getUTCDate()===d && D.getUTCMonth()===mo-1) ? D : t; }
+/* Da una tabella semplice (riga 0 = intestazioni) a un foglio A4: il tipo di ogni colonna si ricava dai valori
+   (tipi[i] lo impone). Le date «gg/mm/aaaa» diventano date vere; una riga che comincia con «TOTALE» è il totale. */
+function xdFoglio(nome, aoa, opz){
+  opz = opz || {}; const tit = aoa[0] || []; const dati = aoa.slice(1);
+  const tipi = tit.map(function(h, i){
+    if (opz.tipi && opz.tipi[i]) return opz.tipi[i];
+    const vals = dati.filter(function(r){ return !/^TOTALE/i.test(String(r[0]||"")); }).map(function(r){ return r[i]; }).filter(function(v){ return v!==null && v!==undefined && v!==""; });
+    if (!vals.length) return "testo";
+    if (vals.every(function(v){ return typeof v === "number"; })) return /€/.test(String(h)) ? "euro" : (vals.every(function(v){ return Number.isInteger(v); }) ? "intero" : "dec3");
+    if (vals.every(function(v){ return /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(v).trim()); })) return "data";
+    return "testo";
+  });
+  const colonne = tit.map(function(h, i){
+    const t = tipi[i]; let l = String(h).length;
+    dati.forEach(function(r){ const v = r[i]; if (v!==null && v!==undefined) l = Math.max(l, Math.min(40, String(typeof v==="number" ? v.toFixed(3) : v).length)); });
+    const larg = (opz.larg && opz.larg[i]) || (t==="testo" ? Math.max(8, Math.min(34, Math.ceil(l*0.95)+2)) : (t==="data" ? 10 : Math.max(9, Math.min(13, String(h).length > 12 ? 12 : String(h).length+2))));
+    return { tit:String(h), larg:larg, tipo:t, al:(t==="intero"?"center":undefined) };
+  });
+  const righe = dati.map(function(r){
+    const tot = /^TOTALE/i.test(String(r[0]||""));
+    return { t: tot ? "totale" : "dato", c: r.map(function(v, i){ return (tipi[i]==="data" && typeof v==="string" && v) ? xdData(v) : v; }) };
+  });
+  return { nome:nome, titolo:opz.titolo, sottotitolo:opz.sottotitolo, orient:opz.orient, colonne:colonne, righe:righe, note:opz.note };
+}
+
 /* ===================== EXPORT EXCEL ===================== */
+/* ver238 (13/12/2026, Christian: «Nu* per quanto rimane da fare», standard A4 del §10.9): lo stesso foglio di prima (un foglio per
+   mese, giorni × dipendenti, codici e giorni rossi colorati, permessi nel commento della cella, TOT, note e permessi sotto),
+   ora in A4 orizzontale, una pagina in larghezza, intestazione ripetuta, «Pagina N di M». Stessi numeri. */
 function esportaExcel(state, pairs){
   ggComuneAggiorna(state);
-  const wb = XLSX.utils.book_new();
-  wb.Props = { Title:"Report Ore mensile", Author:"Christian", Company:"Spazio Ireos Società Cooperativa Sociale", CreatedDate:new Date() };
-  const F = "Nunito";
-  const styTitle = { font:{ name:F, bold:true, sz:14, color:{rgb:"FFFFFFFF"} }, fill:{ patternType:"solid", fgColor:{rgb:"FF0F2740"} }, alignment:{ horizontal:"left", vertical:"center" } };
-  const styGiornoHead = { font:{ name:F, bold:true, sz:11, color:{rgb:"FFFFFFFF"} }, fill:{ patternType:"solid", fgColor:{rgb:"FF0F2740"} }, alignment:{ horizontal:"center", vertical:"center" } };
-  const styEmpHead = { font:{ name:F, bold:true, sz:10, color:{rgb:"FFFFFFFF"} }, fill:{ patternType:"solid", fgColor:{rgb:"FF0F2740"} }, alignment:{ horizontal:"center", vertical:"center", wrapText:true } };
-  const styDay = { font:{ name:F, bold:true, sz:10, color:{rgb:"FF0F2740"} }, alignment:{ horizontal:"left", vertical:"center" }, fill:{ patternType:"solid", fgColor:{rgb:"FFF1F5F9"} } };
-  const styDayR = { font:{ name:F, bold:true, sz:10, color:{rgb:"FFFFFFFF"} }, alignment:{ horizontal:"left", vertical:"center" }, fill:{ patternType:"solid", fgColor:{rgb:"FFB22222"} } };
-  const styTotLbl = { font:{ name:F, bold:true, sz:11, color:{rgb:"FF0F2740"} }, alignment:{ horizontal:"left" }, fill:{ patternType:"solid", fgColor:{rgb:"FFEEF2FF"} } };
-  const styTot = { font:{ name:F, bold:true, sz:11, color:{rgb:"FF0F2740"} }, alignment:{ horizontal:"center" }, fill:{ patternType:"solid", fgColor:{rgb:"FFEEF2FF"} } };
-  const styNote = { font:{ name:F, italic:true, sz:10, color:{rgb:"FF7C3AED"} }, alignment:{ horizontal:"left", wrapText:true } };
-  const styPerm = { font:{ name:F, sz:10, color:{rgb:"FF6D28D9"} }, alignment:{ horizontal:"left", wrapText:true } };
-  const hourStyle = function(val){
-    const s = String(val === undefined ? "" : val).trim();
-    const base = { font:{ name:F, bold:true, sz:11 }, alignment:{ horizontal:"center" },
-      border:{ top:{style:"thin",color:{rgb:"FFE2E8F0"}}, bottom:{style:"thin",color:{rgb:"FFE2E8F0"}}, left:{style:"thin",color:{rgb:"FFE2E8F0"}}, right:{style:"thin",color:{rgb:"FFE2E8F0"}} } };
-    if (CODE_SET[s]){
-      base.fill = { patternType:"solid", fgColor:{ rgb:"FF"+CODE_SET[s].bg.replace("#","") } };
-      base.font = { name:F, bold:true, sz:9, color:{ rgb:"FF"+lumaText(CODE_SET[s].bg).replace("#","") } };
-    }
-    return base;
-  };
   const dips = dipSorted(state);
+  const fogli = [];
   pairs.forEach(function(pr){
     const anno = pr.y, m = pr.m;
     const nd = daysInMonth(anno, m);
-    const rows = []; const merges = []; const styleMap = {}; const commentMap = {};
-    const put = function(rr, cc, val, st){
-      while (rows.length <= rr) rows.push([]);
-      const row = rows[rr]; while (row.length <= cc) row.push(null);
-      row[cc] = val; if (st) styleMap[rr+"_"+cc] = st;
-    };
-    // titolo
-    put(0, 0, "Report Ore mensile — " + MONTH_LABEL[m-1] + " " + anno, styTitle);
-    merges.push({ s:{r:0,c:0}, e:{r:0,c:dips.length} });
-    // intestazioni
-    put(1, 0, "Giorno", styGiornoHead);
-    dips.forEach(function(dp, i){
+    const fset = festivitaSet(anno);
+    const colonne = [{ tit:"Giorno", larg:8 }];
+    dips.forEach(function(dp){
       const info = hoursDisp(oreSettAt(dp,anno,m)) + " h/sett · " + contrLabelAt(dp,anno,m) + (livelloAt(dp,anno,m) ? " · Liv. " + livelloAt(dp,anno,m) : "");
-      put(1, i+1, dp.nome + "\n" + info, styEmpHead);
+      colonne.push({ tit: dp.nome + "\n" + info, larg:12, tipo:"dec3", al:"center" });
     });
-    // giorni
+    const righe = [];
     const tot = dips.map(function(){ return 0; });
     for (let d = 1; d <= nd; d++){
-      const rr = 1 + d;
-      const rosso = isRosso(festivitaSet(anno), anno, m, d);
-      put(rr, 0, d + " " + WD[weekdayOf(anno, m, d)], rosso ? styDayR : styDay);
+      const rosso = isRosso(fset, anno, m, d);
+      const R = { c:[d + " " + WD[weekdayOf(anno, m, d)]], stili:{}, note:{} };
+      if (rosso) R.stili[0] = { fondo:"FFB22222", colore:"FFFFFFFF", grassetto:true };
       dips.forEach(function(dp, i){
         const rec = getRecFrom(state, anno, m, dp.id);
         const val = (rec.giorni && rec.giorni[d] !== undefined) ? rec.giorni[d] : "";
         const num = parseHour(val); tot[i] += num;
-        const cell = (val === "" ? (rosso ? "–" : null) : (num !== 0 && !CODE_SET[String(val).trim()] ? num : val));
-        put(rr, i+1, cell, hourStyle(val));
+        const s = String(val === undefined ? "" : val).trim();
+        R.c.push(val === "" ? (rosso ? "–" : null) : (num !== 0 && !CODE_SET[s] ? num : val));
+        if (CODE_SET[s]) R.stili[i+1] = { fondo:"FF" + CODE_SET[s].bg.replace("#","").toUpperCase(), colore:"FF" + lumaText(CODE_SET[s].bg).replace("#","").toUpperCase(), grassetto:true };
         const perm = (rec.permessi && rec.permessi[d]) ? rec.permessi[d] : null;
-        if (perm){ commentMap[rr+"_"+(i+1)] = "Permesso orario: " + fmt2(perm.ore) + " h (" + perm.tipo + ")"; if (rows[rr][i+1] === null || rows[rr][i+1] === undefined) rows[rr][i+1] = ""; }
+        if (perm) R.note[i+1] = "Permesso orario: " + fmt2(perm.ore) + " h (" + perm.tipo + ")";
       });
+      righe.push(R);
     }
-    // TOT
-    const rTot = 2 + nd;
-    put(rTot, 0, "TOT", styTotLbl);
-    dips.forEach(function(dp, i){ put(rTot, i+1, R2(tot[i]), styTot); });
-    // note e permessi del mese, sotto
-    let rr = rTot + 2;
+    righe.push({ t:"totale", c:["TOT"].concat(dips.map(function(dp, i){ return R2(tot[i]); })) });
     dips.forEach(function(dp){
-      const rec = getRecFrom(state, anno, m, dp.id);
-      const vl = vociLines(rec);
-      vl.forEach(function(line){
-        put(rr, 0, "Nota — " + dp.nome + ": " + line, styNote);
-        merges.push({ s:{r:rr,c:0}, e:{r:rr,c:dips.length} }); rr++;
-      });
+      vociLines(getRecFrom(state, anno, m, dp.id)).forEach(function(line){ righe.push({ t:"nota", unisciDa:1, c:["Nota — " + dp.nome + ": " + line] }); });
     });
     dips.forEach(function(dp){
       const rec = getRecFrom(state, anno, m, dp.id);
-      if (rec.permessi){
-        Object.keys(rec.permessi).forEach(function(d){
-          const pr = rec.permessi[d];
-          put(rr, 0, "Permesso orario — " + dp.nome + " g." + d + ": " + fmt2(pr.ore) + " h (" + pr.tipo + ") — non incluso nel TOT", styPerm);
-          merges.push({ s:{r:rr,c:0}, e:{r:rr,c:dips.length} }); rr++;
-        });
-      }
+      if (rec.permessi) Object.keys(rec.permessi).forEach(function(d){ const p = rec.permessi[d];
+        righe.push({ t:"nota", unisciDa:1, c:["Permesso orario — " + dp.nome + " g." + d + ": " + fmt2(p.ore) + " h (" + p.tipo + ") — non incluso nel TOT"] }); });
     });
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    Object.keys(styleMap).forEach(function(key){
-      const parts = key.split("_");
-      const ref = XLSX.utils.encode_cell({ r:parseInt(parts[0],10), c:parseInt(parts[1],10) });
-      if (ws[ref]) ws[ref].s = styleMap[key];
-    });
-    Object.keys(commentMap).forEach(function(key){
-      const parts = key.split("_");
-      const ref = XLSX.utils.encode_cell({ r:parseInt(parts[0],10), c:parseInt(parts[1],10) });
-      if (!ws[ref]) ws[ref] = { t:"s", v:"" };
-      ws[ref].c = [{ a:"Christian", t:commentMap[key] }];
-      ws[ref].c.hidden = true;
-    });
-    ws["!merges"] = merges;
-    const cols = [{wch:11}]; for (let i=0;i<dips.length;i++) cols.push({wch:14}); ws["!cols"] = cols;
-    const wrows = [{hpt:20},{hpt:46}]; ws["!rows"] = wrows;
-    XLSX.utils.book_append_sheet(wb, ws, MONTH_ABBR[m-1] + String(anno).slice(2));
+    fogli.push({ nome: MONTH_ABBR[m-1] + String(anno).slice(2), titolo:"Report Ore mensile — " + MONTH_LABEL[m-1] + " " + anno, orient:"landscape", colonne:colonne, righe:righe });
   });
-  XLSX.writeFile(wb, fileName("xlsx"));
+  return xa4Report({ file:fileName("xlsx"), titolo:"Report Ore mensile", soggetto:"Report Ore mensile", rif:xdRif(), fogli:fogli }).catch(xdErr);
 }
 
 /* ===================== EXPORT PDF A4 verticale (matrice) ===================== */
@@ -7024,15 +7089,14 @@ function CostoOrario(props){
                   dd.oreMancanti ? 0 : R2(dd.res.H38), org, R2(dd.res.J35),
                   dd.oreMancanti ? "non calcolabile" : R2(dd.res.orario)]);
     });
-    const wb = XLSX.utils.book_new();
-    wb.Props = { Title:"Costo orario dipendenti", Author:"Christian", Company:"Spazio Ireos Società Cooperativa Sociale", CreatedDate:new Date() };
-    const ws = XLSX.utils.aoa_to_sheet(righe);
-    const hdr = { font:{ name:"Arial", bold:true, color:{rgb:"FFFFFFFF"} }, fill:{ patternType:"solid", fgColor:{rgb:"FF0F2740"} }, alignment:{horizontal:"center"} };
-    (righe[0]||[]).forEach(function(_,i){ const ref=XLSX.utils.encode_cell({r:0,c:i}); if (ws[ref]) ws[ref].s=hdr; });
-    ws["!cols"] = righe[0].map(function(){ return { wch:18 }; });
-    XLSX.utils.book_append_sheet(wb, ws, "Costo orario");
+    /* ver238: standard A4 del §10.9 (ExcelJS); in fondo il TOTALE di ore e costo. Stesso nome del file, stessi numeri. */
+    let sO=0, sC=0; righe.slice(1).forEach(function(r){ if (typeof r[7]==="number") sO+=r[7]; if (typeof r[9]==="number") sC+=r[9]; });
+    righe.push(["TOTALE","","","","","","",R2(sO),"",R2(sC),""]);
     const ora=new Date(); const p2=function(n){ return (n<10?"0":"")+n; };
-    XLSX.writeFile(wb, "Spazio Ireos Costo orario - " + p2(ora.getDate()) + MESE_ABBR_FILE[ora.getMonth()] + String(ora.getFullYear()).slice(2) + " - " + APP_VER + " - " + p2(ora.getHours()) + "." + p2(ora.getMinutes()) + ".xlsx");
+    return xa4Report({ file:"Spazio Ireos Costo orario - " + p2(ora.getDate()) + MESE_ABBR_FILE[ora.getMonth()] + String(ora.getFullYear()).slice(2) + " - " + APP_VER + " - " + p2(ora.getHours()) + "." + p2(ora.getMinutes()) + ".xlsx",
+      titolo:"Costo orario dipendenti", soggetto:"Costo orario", rif:xdRif(),
+      fogli:[ xdFoglio("Costo orario", righe, { sottotitolo:"Periodo: " + periodoLabel, tipi:{3:"ore",4:"ore",6:"euro",7:"ore",9:"euro",10:"euro"},
+        larg:{0:26,1:22,2:13,3:7,4:7,5:7,6:11,7:14,8:13,9:13,10:11} }) ] }).catch(xdErr);
   };
 
   /* ver113: quarto parametro facoltativo `nota` = l'aliquota o il parametro di riferimento,
@@ -8855,18 +8919,15 @@ function Riepiloghi(props){
 
   const tabMax = dips.filter(function(dp){ return tettiList(dp).length > 0; }).map(function(dp){ return Object.assign({ dp:dp }, consumoMassimaleRighe(state, dp, scopePairs)); });   /* ver206 */
   const esportaRiepiloghi = function(){
-    const wb = XLSX.utils.book_new();
-    wb.Props = { Title:"Riepiloghi", Author:"Christian", Company:"Spazio Ireos Società Cooperativa Sociale", CreatedDate:new Date() };
-    const hdr = { font:{ name:"Arial", bold:true, color:{rgb:"FFFFFFFF"} }, fill:{ patternType:"solid", fgColor:{rgb:"FF0F2740"} }, alignment:{horizontal:"center"} };
-    const mkSheet = function(name, aoa){
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      (aoa[0]||[]).forEach(function(_, c){ const ref=XLSX.utils.encode_cell({r:0,c:c}); if (ws[ref]) ws[ref].s=hdr; });
-      XLSX.utils.book_append_sheet(wb, ws, name);
-    };
+    /* ver238: standard A4 del §10.9 (ExcelJS): stessi otto fogli e stessi numeri; in «Per mese» il TOTALE dei mesi. */
+    const fogli = [];
+    const mkSheet = function(name, aoa, opz){ opz = opz || {}; opz.titolo = name; opz.sottotitolo = "Riepiloghi — " + periodoLabel; fogli.push(xdFoglio(name, aoa, opz)); };
     const aAnnuo=[["DIPENDENTE"].concat(scopePairs.map(function(pr){ return mAbbrY(pr.y,pr.m); })).concat(["TOT"])];
-    tabPeriodo.forEach(function(r){ aAnnuo.push([r.dp.nome].concat(r.perMese.map(function(v){ return R2(v); })).concat([r.tot])); }); mkSheet("Per mese", aAnnuo);
+    tabPeriodo.forEach(function(r){ aAnnuo.push([r.dp.nome].concat(r.perMese.map(function(v){ return R2(v); })).concat([r.tot])); });
+    aAnnuo.push(["TOTALE"].concat(scopePairs.map(function(pr, k){ return R2(tabPeriodo.reduce(function(a, r){ return a + R2(r.perMese[k]); }, 0)); })).concat([R2(tabPeriodo.reduce(function(a, r){ return a + r.tot; }, 0))]));
+    mkSheet("Per mese", aAnnuo, { larg:{0:26}, tipi:aAnnuo[0].map(function(_, k){ return k ? "dec3" : null; }) });
     const aTeor=[["DIPENDENTE","ORE LAVORATE","ORE TEORICHE","SCOSTAMENTO"]];
-    tabTeor.forEach(function(r){ aTeor.push([r.dp.nome, r.lav, r.teor, r.scost]); }); mkSheet("Ore vs teoriche", aTeor);
+    tabTeor.forEach(function(r){ aTeor.push([r.dp.nome, r.lav, r.teor, r.scost]); }); mkSheet("Ore vs teoriche", aTeor, { tipi:{1:"dec3",2:"dec3",3:"dec3"} });
     const aAss=[["DIPENDENTE"].concat(codeCols)];
     tabAssenze.forEach(function(r){ aAss.push([r.dp.nome].concat(codeCols.map(function(c){ return r.counts[c]; }))); }); mkSheet("Assenze per codice", aAss);
     const aPay=[["DIPENDENTE","GG RETRIBUITI","GG NON RETRIBUITI"]];
@@ -8876,11 +8937,11 @@ function Riepiloghi(props){
     const aNote=[["MESE","DIPENDENTE","NOTA"]];
     tabNote.forEach(function(r){ aNote.push([r.mese, r.dp, r.nota]); }); mkSheet("Note", aNote);
     const aPerm=[["DIPENDENTE","MESE","GIORNO","ORE","TIPO"]];
-    tabPerm.forEach(function(r){ aPerm.push([r.dp, r.mese, r.giorno, r.ore, r.tipo]); }); mkSheet("Permessi orari", aPerm);
+    tabPerm.forEach(function(r){ aPerm.push([r.dp, r.mese, r.giorno, r.ore, r.tipo]); }); mkSheet("Permessi orari", aPerm, { tipi:{2:"intero",3:"dec3"} });
     const aVoci=[["DIPENDENTE","MESE"].concat(CAT_NOTE.map(function(c){ return c.c; })).concat(["TOT VOCI"])];
     tabVoci.forEach(function(r){ aVoci.push([r.dp, r.mese].concat(CAT_NOTE.map(function(c){ return r.counts[c.c]; })).concat([r.tot])); });
     aVoci.push(["TOTALE",""].concat(CAT_NOTE.map(function(c){ return totVoci[c.c]; })).concat([CAT_NOTE.reduce(function(a,c){ return a+totVoci[c.c]; },0)])); mkSheet("Voci note", aVoci);
-    XLSX.writeFile(wb, fileName("xlsx", "Riepiloghi"));   /* ver181: non piu' lo stesso nome dell'Excel del mese */
+    return xa4Report({ file:fileName("xlsx", "Riepiloghi"), titolo:"Riepiloghi", soggetto:"Riepiloghi", rif:xdRif(), fogli:fogli }).catch(xdErr);   /* ver181: non piu' lo stesso nome dell'Excel del mese */
   };
 
   const mOpts = MONTH_LABEL.map(function(l,i){ return <option key={i} value={i+1}>{l}</option>; });
@@ -9804,27 +9865,27 @@ function App(){
     showToast("Anagrafiche importate: " + matched + " dipendenti, " + count + " campi riempiti (i vuoti). Premi 💾 per salvare.");
   };
   const onExportAna = function(){
+    /* ver238: standard A4 del §10.9 (ExcelJS). Prima un foglio solo di 70 colonne, illeggibile stampato: ora un foglio per ogni
+       sezione della scheda, con COGNOME NOME davanti. Stessi campi e stessi valori (l'importo orario totale sta in «Economico»). */
     const dips = dipSorted(state);
-    const cols = [];
-    ANA_SECTIONS.forEach(function(sec){ sec.f.forEach(function(f){ const k=f[2];
-      if (k && String(k).indexOf("roauto:")===0){ const w=String(k).slice(7); if (w==="proroAvvio" || w==="trasfAvvio") cols.push([f[0], f[1]]); return; }  // le due date automatiche restano nell'export, al posto di prima
-      if (k!=="auto" && k!=="cess" && k!=="roblock") cols.push([f[0], f[1]]); }); });
-    cols.push(["impTot","Importo orario totale €"]);
-    const hdrStyle = { font:{ name:"Arial", bold:true, color:{rgb:"FFFFFFFF"} }, fill:{ patternType:"solid", fgColor:{rgb:"FF0F2740"} }, alignment:{horizontal:"center"} };
-    const aoa = [cols.map(function(c){ return c[1].toUpperCase(); })];
-    dips.forEach(function(dp){ aoa.push(cols.map(function(c){
-      if (c[0]==="impTot") return anaTot(dp);
-      if (c[0]==="__proroAvvio") return proroAvvioAuto(dp);
-      if (c[0]==="__trasfAvvio") return trasfAvvioAuto(dp);
-      return String(anaVal(dp, c[0])); })); });
-    const wb = XLSX.utils.book_new();
-    wb.Props = { Title:"Anagrafica dipendenti", Author:"Christian", Company:"Spazio Ireos Società Cooperativa Sociale", CreatedDate:new Date() };
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    (aoa[0]||[]).forEach(function(_, c){ const ref=XLSX.utils.encode_cell({r:0,c:c}); if (ws[ref]) ws[ref].s=hdrStyle; });
-    ws["!cols"] = cols.map(function(){ return { wch:20 }; });
-    XLSX.utils.book_append_sheet(wb, ws, "Anagrafica");
-    const ora = new Date(); const p2=function(n){ return (n<10?"0":"")+n; };
-    XLSX.writeFile(wb, fileName("xlsx", "Anagrafica dipendenti"));   /* ver181: ora porta anche la versione */
+    const fogli = [];
+    ANA_SECTIONS.forEach(function(sec){
+      const cols = [];
+      sec.f.forEach(function(f){ const k=f[2];
+        if (k && String(k).indexOf("roauto:")===0){ const w=String(k).slice(7); if (w==="proroAvvio" || w==="trasfAvvio") cols.push([f[0], f[1]]); return; }
+        if (k!=="auto" && k!=="cess" && k!=="roblock") cols.push([f[0], f[1]]); });
+      if (sec.f.some(function(f){ return f[0]==="impTot"; })) cols.push(["impTot","Importo orario totale €"]);
+      if (!cols.length) return;
+      const aoa = [["COGNOME NOME"].concat(cols.map(function(c){ return c[1].toUpperCase(); }))];
+      dips.forEach(function(dp){ aoa.push([dp.nome].concat(cols.map(function(c){
+        if (c[0]==="impTot") return anaTot(dp);
+        if (c[0]==="__proroAvvio") return proroAvvioAuto(dp);
+        if (c[0]==="__trasfAvvio") return trasfAvvioAuto(dp);
+        return String(anaVal(dp, c[0])); }))); });
+      const corto = String(sec.t).split(" — ")[0].split(" (")[0];
+      fogli.push(xdFoglio(corto, aoa, { titolo:"Anagrafica dipendenti — " + sec.t, tipi:aoa[0].map(function(){ return null; }), larg:{0:24} }));
+    });
+    return xa4Report({ file:fileName("xlsx", "Anagrafica dipendenti"), titolo:"Anagrafica dipendenti", soggetto:"Anagrafica", rif:xdRif(), fogli:fogli }).catch(xdErr);   /* ver181: ora porta anche la versione */
   };
   const onFestConfirm = function(dipId, d, value){
     setConfirm({
