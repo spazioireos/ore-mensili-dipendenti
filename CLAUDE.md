@@ -245,6 +245,7 @@ Banca ore, tetto annuo, contratti e export.
   «📨 Chiede ferie/permessi a completamento» diventa «**+** Chiede ferie/permessi a completamento», col «+» blu elettrico `#0033ff` (classe `chiu-piu`,
   18px) sull'ambra di prima. Nient'altro cambia: testo, colori della pastiglia, suggerimento, calcoli. In Fogli ore (rev 27) il dipendente vede la sua
   risposta col «+» uguale. **Provato**: `ver187` **32/0** (V01 aggiornato al «+» e al colore, non aggirato).
+- 🧾 **DECISIONE DI CHRISTIAN (14/12/2026: «Nessuna ver239»)**: quando un cedolino già emesso non segue il Report paghe (caso di novembre 2026: una dipendente con 8,65 h da trattenere, non trattenute dall'ufficio paghe e da recuperare a dicembre), **non** si aggiunge una casella di rettifica delle ore pagate a cedolino e **non** si cambiano le celle del Tabellone: le celle restano le ore vere; il singolo mese non coincide col cedolino, la somma dei due mesi sì. 🚫 Non riproporre la «Rettifica ore pagate a cedolino». Il controllo mensile cedolini/LUL contro il Report paghe lo fa Claude col comando «Vcl\*» (sta nella knp di Christian).
 - 📌 **PROMEMORIA PERMANENTE (Christian, 25/11/2026: «È perfetto così e ricordamelo ogni volta»)**: ogni volta che si parla
   delle ore di USOINT, del Riepilogo operatori, dei Riepiloghi o del cedolino, **ricordare a Christian** che per i **mensilizzati
   da ottobre 2026** USOINT legge le **ore pagate a cedolino** (ordinarie + supplementari, `cedOre`), calcolate da Dipendenti a
