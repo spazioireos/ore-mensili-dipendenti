@@ -47,7 +47,8 @@ async function giro(br,ver,w){ const {ctx,pg,E}=await K.apri(br,{ver,w}); const 
       /* ver239 (seconda parte): etichette comuni anche nel Costo orario e nella Query (Christian: «stesse etichette ovunque»): si riportano a quelle
          di prima solo in quelle due viste (nell'Anagrafica c'erano già). Aggiornato, non aggirato. */
       const v239=(t)=> nome==='Costo orario' ? t.replace(/Monte ore settimanali/g,'Ore settimanali').replace(/Livello di inquadramento/g,'Livello').replace(/Data avvio \/ assunzione/g,'Assunto il')
-                     : nome==='Query personale' ? t.replace(/Livello di inquadramento/g,'Livello').replace(/Data avvio \/ assunzione/g,'Data assunzione') : t;
+                     : nome==='Query personale' ? t.replace(/Livello di inquadramento/g,'Livello').replace(/Data avvio \/ assunzione/g,'Data assunzione')
+                     : nome==='Anagrafica' ? t.replace(/Lettera del contratto[\s\S]*?altra prova/i,'') : t;   /* ver241: sezione nuova «Lettera del contratto» (Christian: «Procedi con b)»). Aggiornato, non aggirato. */
       if(w===1280){ const A2=pezzi(v239(a.out[nome].testo)), B2=pezzi(c.out[nome].testo); let dove='';
         if(A2.parole.length!==B2.parole.length) dove='numero di pezzi '+A2.parole.length+' vs '+B2.parole.length;
         else { for(let k=0;k<A2.parole.length && !dove;k++){ if(A2.parole[k]!==B2.parole[k]) dove='parole: «'+A2.parole[k].slice(0,80)+'» vs «'+B2.parole[k].slice(0,80)+'»';

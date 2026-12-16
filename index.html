@@ -762,7 +762,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver240";
+const APP_VER = "ver241";
 const APP_DATA = "16dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -4628,7 +4628,7 @@ const ANA_DATALISTS = {
   giorniLav:["DA LUNEDI' A SABATO","DA LUNEDI' A VENERDI'"],
   periodo:["TUTTO IL PERIODO CONTRATTUALE","TUTTO IL PERIODO CONTRATTUALE (TEMPO DETERMINATO)","NELL' ANNO SCOLASTICO SECONDO I CALENDARI PUBBLICATI (A TEMPO INDETERMINATO)","NELL' ANNO SCOLASTICO SECONDO I CALENDARI PUBBLICATI DAGLI ENTI COMPETENTI"],
   partFull:["PART TIME","FULL TIME"],
-  orizz:["ORIZZONTALE","VERTICALE","MISTO"],
+  orizz:["ORIZZONTALE","VERTICALE","VERTICALE CON SOSPENSIONE RETRIBUTIVA MESI DI LUGLIO E AGOSTO","MISTO"],   /* ver241: voce di Christian */
   kmTipo:["al mese","secco (una volta sola)"]
 };
 const ANA_SECTIONS = [
@@ -4639,6 +4639,9 @@ const ANA_SECTIONS = [
   { t:"Luogo di lavoro", f:[["luogo","Ambito di lavoro","luogo"],["specificaStruttura","Struttura (nome istituto / centro)"],["ubicazione","Comune e indirizzo"]] },
   { t:"Orario", f:[["oreSett","Monte ore settimanali"],["giorniLav","Giorni di lavoro nella settimana","list:giorniLav"],["periodo","Periodo di lavoro nell'anno","list:periodo"],["giorniProva","Giorni di prova"]] },
   { t:"Orari settimanali (per la tabella del contratto)", f:[["orarioLun","Lunedì"],["orarioMar","Martedì"],["orarioMer","Mercoledì"],["orarioGio","Giovedì"],["orarioVen","Venerdì"],["orarioSab","Sabato"]] },
+  /* ver241 (16/12/2026, Christian: «Procedi con a) e con b)»): i dati della lettera del contratto scritta coi nomi di Titolari P.IVA.
+     Vuoti valgono come in Titolari: paga l'8°, foglio ore entro il 5, accesso ai soli dati comuni. ⚠ Etichette scritte da Claude. */
+  { t:"Lettera del contratto", f:[["giornoLiq","Paga: giorno del mese dopo"],["giornoFogli","Foglio ore: consegna entro il giorno (del mese dopo)"],["accessoDati","Accesso ai dati (atto di nomina)","accesso"],["corsoGdprNote","Corso GDPR: motivazione dell'esenzione o altra prova","textarea"]] },
   { t:"Economico", f:[["impBase","Importo orario base €"],["impSuper","Superminimo €"],["tipoSuper","Superminimo: variante","super"],["scatti","Scatti di anzianità €"],["impAltro","Altro importo orario €"],["tipoAltro","Tipologia altro"],["impTot","Importo orario totale € (automatico)","auto"]] },
   /* ver146 (09/11/2026, punto A1 della ricognizione, risposta di Christian: «tutto cio' che
      puo' stare in anagrafica ci stia, anche magari temporizzando: ad esempio, se ti do un
@@ -4741,13 +4744,15 @@ const ANA_NOTA = {
   premiTP: "importo al mese, riferito a 38 ore settimanali; per un part-time l'app lo riproporziona da s\u00e9. Entra nelle componenti, quindi muove anche l'importo orario, la tredicesima, la quattordicesima, il TFR e i contributi.",
   premiMese: "importo al mese, cos\u00ec com'\u00e8: non viene riproporzionato al part-time. Paga i contributi, ma non entra nel TFR n\u00e9 nell'importo orario.",
   kmMese: "quanto rimborsi al mese — oppure in tutto, se qui sotto scegli «Forfait». È esente: non paga contributi e non entra in nessun imponibile, finisce solo nel costo totale.",
+  giornoLiq: "vuoto = 8 (nella lettera: «l'8° giorno del mese successivo»).",
+  giornoFogli: "vuoto = 5.",
   kmTipo: "«Mensile» = l'importo si moltiplica per i mesi (quelli che scrivi qui accanto, o i mesi del periodo se lasci vuoto); «Forfait» = si conta una volta sola."
 };
 const ANA_NOTA_PERIODO = "vuote valgono sempre; scritte, la voce vale solo da quel mese a quel mese, compresi.";
 const ANA_CHIAVI_PERIODO = ["premiTPdal","premiTPal","premiMesedal","premiMeseal","kmMesedal","kmMeseal"];
 /* ver178: le caselle NUMERICHE dell'anagrafica, in cui il segno meno non entra (vedi onAnaField). */
 const ANA_NO_NEG = ["oreSett","giorniProva","scattiAss","impBase","impSuper","scatti","impAltro",
-  "premiTP","premiMese","kmMese","kmMesi","sottoSoglia","tfrFondo","tfrFondoAnno","ferieResidue","mesiMater","ggSettCosto"];
+  "premiTP","premiMese","kmMese","kmMesi","sottoSoglia","tfrFondo","tfrFondoAnno","ferieResidue","mesiMater","ggSettCosto","giornoLiq","giornoFogli"];
 const ANA_ITINERE = ["premiTP","premiTPdal","premiTPal",
   "premiMese","premiMesedal","premiMeseal",
   "kmMese","kmTipo","kmMesi","kmMesedal","kmMeseal",
@@ -4789,8 +4794,12 @@ function canonSegn(s){
   return SEGN_SINON[n]||n;
 }
 /* come Collaboratori rev 26: un segnaposto spezzato da Word in piu' blocchi si ricompone; mai a cavallo di paragrafi o tabelle */
+/* ver241: Word a volte stacca una graffa in un altro pezzo di testo («{{NOME_COGNOME}» + «}»): si riattacca, mai a cavallo di paragrafi, righe, celle o tabelle */
+const RE_GRAFFE_A = /\{((?:<(?!\/?w:p[ >\/])(?!\/?w:tbl)(?!\/?w:tc[ >\/])(?!\/?w:tr[ >\/])[^>]*>)+)\{/g;
+const RE_GRAFFE_C = /\}((?:<(?!\/?w:p[ >\/])(?!\/?w:tbl)(?!\/?w:tc[ >\/])(?!\/?w:tr[ >\/])[^>]*>)+)\}/g;
+function unisciGraffe(xml){ return xml.replace(RE_GRAFFE_A, "{{$1").replace(RE_GRAFFE_C, "}}$1"); }
 function normalizzaSegnaposto(xml){
-  return xml.replace(/\{\{((?:[^<>{}]|<[^>]*>)*?)\}\}/g, function(tutto, dentro){
+  return unisciGraffe(xml).replace(/\{\{((?:[^<>{}]|<[^>]*>)*?)\}\}/g, function(tutto, dentro){
     if (dentro.indexOf("</w:p>")>=0 || dentro.indexOf("<w:p ")>=0 || dentro.indexOf("<w:tbl")>=0) return tutto;
     const piano=dentro.replace(/<[^>]*>/g,"").replace(/&apos;|&#39;/g,"'").trim();
     if (piano.length>0 && piano.length<=60 && /^[A-Za-z0-9À-ÿ _'’.\-]+$/.test(piano)){ const c=canonSegn(piano); if (c) return "{{"+c+"}}"; }
@@ -4799,10 +4808,10 @@ function normalizzaSegnaposto(xml){
 }
 function segnRimasti(xml){ const r=xml.replace(/<[^>]*>/g,"").match(/\{\{[^{}]{1,80}\}\}/g)||[]; return r.filter(function(x,i){ return r.indexOf(x)===i; }); }
 /* compila il modello: valori con i nomi ridotti alla forma comune; restituisce anche i dati vuoti usati e i segnaposto rimasti */
-function compilaModello(xml, vals, dueGiri){
+function compilaModello(xml, vals, dueGiri, vuotiOk){
   const cv={}; Object.keys(vals).forEach(function(k){ const c=canonSegn(k); const v=vals[k]==null?"":String(vals[k]); if(!(c in cv) || (cv[c]==="" && v!=="")) cv[c]=v; });
   const vuoti=[];
-  const cb=function(m,k){ const c=canonSegn(k); if(c in cv){ if(cv[c].trim()==="" && vuoti.indexOf(c)<0) vuoti.push(c); return xmlEsc(cv[c]); } return m; };
+  const cb=function(m,k){ const c=canonSegn(k); if(c in cv){ if(cv[c].trim()==="" && vuoti.indexOf(c)<0 && !(vuotiOk&&vuotiOk[c])) vuoti.push(c); return xmlEsc(cv[c]); } return m; };
   let out=normalizzaSegnaposto(xml).replace(/\{\{([^}]+)\}\}/g, cb);
   if (dueGiri) out=out.replace(/\{\{([^}]+)\}\}/g, cb);
   return { xml:out, vuoti:vuoti, rimasti:segnRimasti(out) };
@@ -4833,6 +4842,14 @@ function valoriStipula(dp){
   }});
   return { livello:liv, oreSett:ore };
 }
+/* ver241: segnaposto coi nomi di Titolari P.IVA (stesse regole di mappaSegn): «Mario Rossi», «nato/nata», «il 5 marzo» / «l'8 marzo» … */
+function dParti(s){ const m=String(s==null?"":s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(!m) return null; const g=+m[1],mo=+m[2],y=+m[3]; if(mo<1||mo>12||g<1||g>new Date(y,mo,0).getDate()) return null; return {g:g,m:mo,a:y}; }
+function dataEstesa(s){ const p=dParti(s); return p ? p.g+(p.g===1?"°":"")+" "+MESI_LUNGHI[p.m-1]+" "+p.a : String(s==null?"":s); }
+function conArticolo(s,prep){ if(!String(s==null?"":s).trim()) return ""; const p=dParti(s); const e=dataEstesa(s); if(!p) return prep+" "+e; return (p.g===8||p.g===11) ? (prep==="il"?"l'":prep+"l'")+e : prep+" "+e; }
+function titoloParole(s){ return String(s||"").toLowerCase().replace(/(^|[\s'’\-])([a-zà-ÿ])/g, function(t,p,c){ return p+c.toUpperCase(); }); }
+function numTesto(n){ const v=Number(String(n==null?"":n).replace(",",".")); if(String(n==null?"":n).trim()===""||!isFinite(v)) return ""; return String(R2(v,2)).replace(".",","); }
+const ORARIO_GIORNI = [["orarioLun","lunedì"],["orarioMar","martedì"],["orarioMer","mercoledì"],["orarioGio","giovedì"],["orarioVen","venerdì"],["orarioSab","sabato"]];
+function fraseOrario(a){ const r=ORARIO_GIORNI.filter(function(g){ return String(a[g[0]]||"").trim()!==""; }).map(function(g){ return g[1]+" "+String(a[g[0]]).trim(); }); return r.length ? "Orario: "+r.join("; ")+"." : ""; }
 function contractValues(dp){
   const a=dp.ana||{};
   const strut = (a.specificaStruttura && String(a.specificaStruttura).trim()!=="") ? a.specificaStruttura : (a.luogo||"");
@@ -4850,16 +4867,37 @@ function contractValues(dp){
     "ALTRO_IMPORTO_ORARIO":a.impAltro||"", "TIPOLOGIA_ALTRO":a.tipoAltro||"", "IMPORTO_ORARIO_TOTALE":anaTot(dp),
     "NOTE":a.note||"", "NOTE_2":a.note2||"",
     "SESSO":a.sesso||"", "CAP_RESIDENZA":a.capRes||"",   /* ver237 (M5) */
-    "ORARIO_LUN":a.orarioLun||"", "ORARIO_MAR":a.orarioMar||"", "ORARIO_MER":a.orarioMer||"", "ORARIO_GIO":a.orarioGio||"", "ORARIO_VEN":a.orarioVen||"", "ORARIO_SAB":a.orarioSab||""
+    "ORARIO_LUN":a.orarioLun||"", "ORARIO_MAR":a.orarioMar||"", "ORARIO_MER":a.orarioMer||"", "ORARIO_GIO":a.orarioGio||"", "ORARIO_VEN":a.orarioVen||"", "ORARIO_SAB":a.orarioSab||"",
+    /* ver241: i nomi del modello scritto per Titolari P.IVA */
+    "NOME_COGNOME":nomeCognomeLett(a,dp), "NOME_COGNOME_TITOLO":titoloParole(nomeCognomeLett(a,dp)),
+    "NATO_A":sessoLett(a)==="F"?"nata":sessoLett(a)==="M"?"nato":"nato/a", "SIG":sessoLett(a)==="F"?"Sig.ra":sessoLett(a)==="M"?"Sig.":"Sig./Sig.ra",
+    "RESIDENZA":[a.luogoRes,a.indRes].filter(Boolean).join(" – "), "RESIDENZA_MAIUSCOLO":[a.luogoRes,a.indRes].filter(Boolean).join(" – ").toUpperCase(),
+    "DATA_NASCITA_ESTESA":dataEstesa(a.dataNascita), "DATA_NASCITA_CON_ARTICOLO":conArticolo(a.dataNascita,"il"),
+    "DATA_CONTRATTO_ESTESA":dataEstesa(a.dataContratto), "DATA_CONTRATTO_CON_ARTICOLO":conArticolo(a.dataContratto,"il"),
+    "DATA_AVVIO_ESTESA":dataEstesa(dp.dataAssunzione), "DATA_AVVIO_CON_ARTICOLO":conArticolo(dp.dataAssunzione,"dal"),
+    "DATA_CONCLUSIONE_ESTESA":tipoNow(dp)==="determinato"?dataEstesa(dp.scadenza):"", "DATA_CONCLUSIONE_CON_ARTICOLO":tipoNow(dp)==="determinato"?conArticolo(dp.scadenza,"al"):"",
+    "TIPO_RAPPORTO":(tipoNow(dp)==="determinato"?"DETERMINATO":"INDETERMINATO"),
+    "TIPOLOGIA_ASSUNZIONE":[a.partFull,(String(a.partFull||"").toUpperCase().indexOf("FULL")>=0?"":a.orizz)].filter(function(v){ return String(v||"").trim()!==""; }).join(" "),
+    "STRUTTURA":strut, "ORE_SETTIMANALI":numTesto(valoriStipula(dp).oreSett), "FRASE_ORARIO":fraseOrario(a),
+    "PROVA_GIORNI":a.giorniProva||"", "RETRIBUZIONE_ORARIA":a.impBase||"",
+    "GIORNO_LIQUIDAZIONE":String(giornoLett(a.giornoLiq,8)), "GIORNO_LIQUIDAZIONE_ESTESO":((giornoLett(a.giornoLiq,8)===8||giornoLett(a.giornoLiq,8)===11)?"l'":"il ")+giornoLett(a.giornoLiq,8)+"°",
+    "GIORNO_FOGLI_ORE":String(giornoLett(a.giornoFogli,5)), "LUOGO_FIRMA":"Milano",
+    "ACCESSO_TUTTI":a.accessoDati==="tutti"?"X":" ", "ACCESSO_COMUNI":a.accessoDati==="tutti"?" ":"X",
+    "CORSO_GDPR_NOTE":String(a.corsoGdprNote||"").trim()||"______________________________"
   };
 }
+function nomeCognomeLett(a,dp){ const t=(String(a.nome||"")+" "+String(a.cognome||"")).replace(/\s+/g," ").trim(); return (t||String(dp.nome||"")).toUpperCase(); }
+function sessoLett(a){ return String(a.sesso||"").trim().toUpperCase().charAt(0); }
+function giornoLett(v,def){ const n=Number(String(v==null?"":v).replace(",",".")); return (String(v==null?"":v).trim()!=="" && isFinite(n) && n>=1 && n<=31 && n%1===0) ? n : def; }
+/* ver241: dati che possono restare vuoti di proposito: le crocette «[ ]» e la conclusione di un tempo indeterminato */
+function vuotiConsentiti(dp){ const o={ ACCESSO_TUTTI:1, ACCESSO_COMUNI:1 }; if (tipoNow(dp)!=="determinato"){ o.DATA_CONCLUSIONE_CON_ARTICOLO=1; o.DATA_CONCLUSIONE_ESTESA=1; o.DATA_CONCLUSIONE=1; } return o; }
 function generaContratto(dp, onErr, onOk){
   const _bd=firstBadDate(dp); if(_bd){ if(onErr) onErr(new Error('Data non valida: "'+_bd+'". Correggi le date in formato gg/mm/aaaa nella scheda prima di generare.')); return; }
   const vals=contractValues(dp);
   const pers=templatePersonalizzato();
   JSZip.loadAsync(b64ToU8(getTemplateB64())).then(function(zip){
     return zip.file("word/document.xml").async("string").then(function(xml){
-      const r=compilaModello(xml, vals, false);   /* ver237: M4/M5 */
+      const r=compilaModello(xml, vals, false, vuotiConsentiti(dp));   /* ver237: M4/M5 · ver241: vuoti consentiti */
       if (!lettereControllo("Contratto", r)) throw new Error("Lettera non generata (annullata da te): completa la scheda o il modello e riprova.");
       zip.file("word/document.xml", r.xml);
       return zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
@@ -8365,6 +8403,11 @@ function Anagrafica(props){
                       </div>
                       <span className="ana-nota">una riga per anno: l’app usa da sé quella dell’anno <b>prima</b> del periodo che stai calcolando. Finché l’elenco è vuoto valgono le due caselle qui sopra.</span>
                     </div>; }
+                  if (kind==="accesso"){ const sv=(String(anaVal(dp,key)||"")==="tutti")?"tutti":"";   /* ver241 */
+                    return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
+                      <select value={sv} onChange={function(e){ props.onAnaField(dp.id,key,e.target.value); }}
+                        style={{ border:"2px solid #f59e0b", background:"#fffde7", borderRadius:"6px", padding:"7px 9px", fontFamily:"inherit", fontSize:"15px", width:"100%" }}>
+                        <option value="">solo dati comuni e particolari necessari alla mansione</option><option value="tutti">tutti i dati comuni, particolari e giudiziari</option></select></div>; }
                   if (kind==="sino"){ const sv=anaVal(dp,key);
                     return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
                       <select value={sv} onChange={function(e){ props.onAnaField(dp.id,key,e.target.value); }}
@@ -9977,6 +10020,7 @@ function App(){
         if (c[0]==="impTot") return anaTot(dp);
         if (c[0]==="__proroAvvio") return proroAvvioAuto(dp);
         if (c[0]==="__trasfAvvio") return trasfAvvioAuto(dp);
+        if (c[0]==="accessoDati") return anaVal(dp,"accessoDati")==="tutti" ? "tutti i dati comuni, particolari e giudiziari" : "solo dati comuni e particolari necessari alla mansione";   /* ver241 */
         return String(anaVal(dp, c[0])); }))); });
       const corto = String(sec.t).split(" — ")[0].split(" (")[0];
       fogli.push(xdFoglio(corto, aoa, { titolo:"Anagrafica dipendenti — " + sec.t, tipi:aoa[0].map(function(){ return null; }), larg:{0:24} }));

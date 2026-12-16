@@ -168,3 +168,11 @@ del testo con la versione di riferimento), `ver238` (le intestazioni nuove degli
 salvati compressi (6.800 contro 283.200 caratteri), lettera generata dal modello compresso, memoria riempita fino in fondo con dati finti «Collaboratori» →
 avviso in italiano col peso del modello e l'occupazione per app, modello e dati di prima intatti, avviso anche a video dall'Anagrafica, 0 errori.
 Batteria rieseguita: `ver237` 15 · `ver238` 50 · `ver239` 41 · `ver239b` 28 · `a01` 32 · `a04` 30 · `a06` 23 · `a07` 64, zero falliti.
+
+**ver241** (16/12/2026, graffe staccate da Word e nomi dei segnaposto di Titolari nella lettera del Contratto): `ver241.cjs` (banco 8300, prima
+`python3 collaudo/rigenera.py` e `python3 collaudo/rigenera.py ver240`) **25/0**: ver240 con un modello INVENTATO coi nomi di Titolari lascia più di 20
+segnaposto e chiede; ver241 nessuno e nessuna domanda; «{{NOME_COGNOME}» + «}» e «{» + «{SIG}}» riattaccati; persona, date «con articolo», tempo
+determinato e indeterminato (conclusione vuota senza domanda), FULL TIME, «PART TIME VERTICALE CON SOSPENSIONE RETRIBUTIVA MESI DI LUGLIO E AGOSTO», orario
+dalle celle, paga e fogli ore (anche 11 e 10), Milano, crocette, corso GDPR; senza orari la domanda nomina FRASE_ORARIO; modello coi nomi di prima identico
+alla ver240; sezione «Lettera del contratto» in Anagrafica con la tendina giallina salvata col 💾; 0 errori.
+Batteria rieseguita: `ver237` 15 · `ver238` 50 · `ver239` 41 · `ver239b` 28 · `ver240` 11 · `a01` 32 · `a04` 30 · `a06` 23 · `a07` 64, zero falliti. Attesa aggiornata, non aggirata: `a07` toglie la sezione nuova «Lettera del contratto» prima del confronto dei testi.
