@@ -24,8 +24,8 @@ Banca ore, tetto annuo, contratti e export.
 - 📝 **ver241 (16/12/2026, Christian, dopo la verifica del suo modello «Modello contratto dipendenti con segnaposto - 16dic26 - ver1.docx», scritto coi nomi
   dei segnaposto di Titolari P.IVA: «tipologia assunzione da aggiungere anche part time verticale con sospensione retributiva mesi di luglio e agosto; frase
   orario la scrivo io nelle celle apposite; milano è sempre il luogo, Procedi con a), e con b)»)**. Prima la lettera di prova lasciava **37 segnaposto**; ora 0.
-  1. **a) graffe staccate da Word** (`unisciGraffe`, `RE_GRAFFE_A`/`RE_GRAFFE_C`, chiamata in testa a `normalizzaSegnaposto`): «{{NOME_COGNOME}» + «}» o «{» +
-     «{SIG}}» in pezzi di testo diversi si riattaccano; mai a cavallo di paragrafi, righe, celle o tabelle. Stessa correzione in Titolari rev 9 e Collaboratori rev 36.
+  1. **a) graffe staccate da Word** (`unisciGraffe`, `RE_GRAFFE_A`/`RE_GRAFFE_C`, chiamata in testa a `normalizzaSegnaposto`): l'ultima graffa di chiusura (o la prima di apertura) di un segnaposto
+     staccata in pezzi di testo diversi si riattaccano; mai a cavallo di paragrafi, righe, celle o tabelle. Stessa correzione in Titolari rev 9 e Collaboratori rev 36.
   2. **b) nomi di Titolari nella lettera del Contratto** (`contractValues`; i nomi di prima restano tutti): NOME_COGNOME («MARIO ROSSI», `nomeCognomeLett`),
      NOME_COGNOME_TITOLO, NATO_A, SIG (dal sesso, senza sesso «nato/a», «Sig./Sig.ra»), RESIDENZA («Comune – indirizzo»), RESIDENZA_MAIUSCOLO, DATA_*_ESTESA e
      DATA_*_CON_ARTICOLO di nascita, contratto, avvio, conclusione («il 5 marzo» / «l'8 marzo», «dal …», «al …»/«all'…»; funzioni `dParti`, `dataEstesa`,
