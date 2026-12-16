@@ -162,3 +162,9 @@ Batteria rieseguita sulla seconda parte, tutta a zero falliti: `a01` 32 · `a02`
 8340: `ver224` 22 · `ver225` 16 · `ver226` 18 · `ver227` 19 · `ver228` 18 · `ver235` 24. `ver187` non rieseguito (riguarda la chiusura del mese di Fogli
 ore, non toccata). ⚠️ Attese aggiornate, non aggirate: `a07` (nel Costo orario e nella Query le etichette nuove si riportano alle vecchie prima del confronto
 del testo con la versione di riferimento), `ver238` (le intestazioni nuove degli Excel del Costo orario e di «In forza» si riportano alle vecchie).
+
+**ver240** (16/12/2026, modelli Word compressi e avviso sulla memoria piena): `ver240.cjs` (banco 8300, prima `python3 collaudo/rigenera.py` e
+`python3 collaudo/rigenera.py ver239`) **11/0**: ver239 senza compressione e con il messaggio inglese; ver240 modello di contratto, proroga e trasformazione
+salvati compressi (6.800 contro 283.200 caratteri), lettera generata dal modello compresso, memoria riempita fino in fondo con dati finti «Collaboratori» →
+avviso in italiano col peso del modello e l'occupazione per app, modello e dati di prima intatti, avviso anche a video dall'Anagrafica, 0 errori.
+Batteria rieseguita: `ver237` 15 · `ver238` 50 · `ver239` 41 · `ver239b` 28 · `a01` 32 · `a04` 30 · `a06` 23 · `a07` 64, zero falliti.

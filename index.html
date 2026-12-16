@@ -762,7 +762,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver239";
+const APP_VER = "ver240";
 const APP_DATA = "16dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -4896,8 +4896,8 @@ function aggiornaModello(file, onDone){
         const already=(xml.match(/\{\{([^}]+)\}\}/g)||[]).length;
         if (conv.count===0 && already===0) throw new Error("Nessun campo di stampa unione trovato nel documento.");
         zip.file("word/document.xml", conv.xml);
-        return shrinkZipImages(zip).then(function(){ return zip.generateAsync({ type:"base64" }); }).then(function(b64){
-          localStorage.setItem(LS_TEMPLATE, b64);
+        return shrinkZipImages(zip).then(function(){ return zip.generateAsync(MOD_ZIP_OPZ); }).then(function(b64){
+          salvaModelloLS(LS_TEMPLATE, b64, "del contratto");
           onDone(null, conv.count || already);
         });
       });
@@ -4976,7 +4976,7 @@ function aggiornaModelloProroga(file, onDone){
         const already=(xml.match(/\{\{([^}]+)\}\}/g)||[]).length;
         if (conv.count===0 && already===0) throw new Error("Nessun campo di stampa unione né segnaposto {{…}} trovato nel documento.");
         zip.file("word/document.xml", conv.xml);
-        return shrinkZipImages(zip).then(function(){ return zip.generateAsync({ type:"base64" }); }).then(function(b64){ localStorage.setItem(LS_TEMPLATE_PRO, b64); onDone(null, conv.count || already); });
+        return shrinkZipImages(zip).then(function(){ return zip.generateAsync(MOD_ZIP_OPZ); }).then(function(b64){ salvaModelloLS(LS_TEMPLATE_PRO, b64, "della proroga"); onDone(null, conv.count || already); });
       });
     });
   }).catch(function(e){ onDone(e); });
@@ -5017,7 +5017,7 @@ function aggiornaModelloTrasformazione(file, onDone){
         const already=(xml.match(/\{\{([^}]+)\}\}/g)||[]).length;
         if (conv.count===0 && already===0) throw new Error("Nessun campo di stampa unione né segnaposto {{…}} trovato nel documento.");
         zip.file("word/document.xml", conv.xml);
-        return shrinkZipImages(zip).then(function(){ return zip.generateAsync({ type:"base64" }); }).then(function(b64){ localStorage.setItem(LS_TEMPLATE_TRASF, b64); onDone(null, conv.count || already); });
+        return shrinkZipImages(zip).then(function(){ return zip.generateAsync(MOD_ZIP_OPZ); }).then(function(b64){ salvaModelloLS(LS_TEMPLATE_TRASF, b64, "della trasformazione"); onDone(null, conv.count || already); });
       });
     });
   }).catch(function(e){ onDone(e); });
@@ -5062,6 +5062,43 @@ function shrinkZipImages(zip){
   }catch(e){ return Promise.resolve(zip); }
 }
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+/* ver240 (16/12/2026): i modelli Word si salvano COMPRESSI (prima senza compressione: quasi il doppio) e,
+   se la memoria del browser è piena, l'avviso dice in italiano quanto occupa ogni app del gestionale.
+   La memoria (localStorage) è UNA sola per tutte le app di spazioireos.github.io. */
+const MOD_ZIP_OPZ = { type:"base64", compression:"DEFLATE", compressionOptions:{ level:6 } };
+function memAppDi(k){
+  k=String(k||"");
+  if (k===LS_TEMPLATE) return "Dipendenti — modello contratto";
+  if (k===LS_TEMPLATE_PRO) return "Dipendenti — modello proroga";
+  if (k===LS_TEMPLATE_TRASF) return "Dipendenti — modello trasformazione";
+  if (k.indexOf("spazioireos_reportore")===0) return "Dipendenti — dati";
+  if (k==="spazioireos_opoc_modello") return "Collaboratori — modello Word";
+  if (k.indexOf("spazioireos_opoc")===0) return "Collaboratori — dati e backup";
+  if (k.indexOf("spazioireos_piva")===0) return "Titolari P.IVA";
+  if (k.indexOf("spazioireos_anag")===0) return "Anagrafiche";
+  if (k.indexOf("usoint")===0 || k.indexOf("uso-")===0) return "Rendicontazione progetti";
+  if (k.indexOf("fo_")===0) return "Fogli ore";
+  if (k.indexOf("firebase")===0) return "accesso (Firebase)";
+  return "altro";
+}
+function memMB(n){ const v=n/1048576; return (v<0.01 ? "meno di 0,01" : v.toFixed(2).replace(".",","))+" MB"; }
+function memoriaPerApp(){
+  const g={}; let tot=0;
+  try{ for (let i=0;i<localStorage.length;i++){ const k=localStorage.key(i)||""; const v=localStorage.getItem(k)||""; const n=k.length+v.length; tot+=n; const a=memAppDi(k); g[a]=(g[a]||0)+n; } }catch(e){ }
+  return { tot:tot, righe:Object.keys(g).map(function(a){ return [a,g[a]]; }).sort(function(x,y){ return y[1]-x[1]; }) };
+}
+function salvaModelloLS(key, b64, nome){
+  try{ localStorage.setItem(key, b64); }
+  catch(e){
+    const piena = e && (e.name==="QuotaExceededError" || e.name==="NS_ERROR_DOM_QUOTA_REACHED" || e.code===22 || e.code===1014 || /quota/i.test(String(e.message||"")));
+    if (!piena) throw e;
+    const m=memoriaPerApp();
+    throw new Error("Il modello "+nome+" NON è stato salvato: la memoria di questo browser, che tutte le app del gestionale usano insieme (circa 5 MB), è piena. "
+      +"Il modello pesa "+memMB(key.length+b64.length)+". Adesso la memoria è occupata così: "
+      +m.righe.map(function(r){ return r[0]+" "+memMB(r[1]); }).join(" · ")+" (in tutto "+memMB(m.tot)+"). "
+      +"Il modello di prima e i dati sono rimasti com'erano: non ho cancellato niente.");
+  }
+}
 function collectTemplates(){ const m={}; const c=lsGet(LS_TEMPLATE), p=lsGet(LS_TEMPLATE_PRO), t=lsGet(LS_TEMPLATE_TRASF); if(c) m.c=c; if(p) m.p=p; if(t) m.t=t; return m; }
 function applyTemplates(mods){ if(!mods||typeof mods!=="object") return; try{ if(typeof mods.c==="string"&&mods.c.length>100) localStorage.setItem(LS_TEMPLATE, mods.c); if(typeof mods.p==="string"&&mods.p.length>100) localStorage.setItem(LS_TEMPLATE_PRO, mods.p); if(typeof mods.t==="string"&&mods.t.length>100) localStorage.setItem(LS_TEMPLATE_TRASF, mods.t); }catch(e){ } }
 function withTemplatesForCloud(state){ const obj=Object.assign({}, state); const LIMIT=950000; let used=0; try{ used=JSON.stringify(obj).length; }catch(e){ return obj; } const mods={}; const cand=[["p",lsGet(LS_TEMPLATE_PRO)],["t",lsGet(LS_TEMPLATE_TRASF)],["c",lsGet(LS_TEMPLATE)]]; const fuori=[]; cand.forEach(function(pr){ const k=pr[0], v=pr[1]; if(typeof v==="string" && v.length>100 && (used + v.length + 30) < LIMIT){ mods[k]=v; used += v.length + 30; } else if(typeof v==="string" && v.length>100) fuori.push(k); }); _modelliFuoriCloud=fuori;   /* ver237 (M9) */ if(Object.keys(mods).length) obj.modelli=mods; return obj; }
