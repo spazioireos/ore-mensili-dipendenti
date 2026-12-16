@@ -148,3 +148,17 @@ la copia `/dip186/` del banco comune resta sulla schermata di accesso; non è un
 ⚠️ Attese aggiornate, non aggirate: `a04` (etichetta «Struttura (nome istituto / centro)», «Nuovo livello» scelto dalla tendina), `a07` (le tendine
 dell'Anagrafica si nascondono in tutte e due le versioni prima di confrontare il testo, le quattro etichette nuove si riportano alle vecchie, il «💾 Salva»
 si toglie dal confronto della testata), `ver238` (versione nel nome dei file letta dal file; le quattro intestazioni nuove dell'Excel dell'Anagrafica).
+
+**ver239, seconda parte** (16/12/2026, «Tutti i Salva», «Stesse etichette ovunque»): `ver239b.cjs` (banco 8300, prima `python3 collaudo/rigenera.py ver238`;
+argomento facoltativo: cartella per i PNG): confronto con la ver238 (il «Salva» del permesso orario era malva); «Salva» del permesso orario, i quattro
+«✔ Aggiungi» dei riquadri dell'Anagrafica (proroga, trasformazione, periodo, massimale) e «✔ Aggiungi questa tabella» del CCNL rossi #e10600 con scritta
+#ffe600, bordo 2px #7f0000, 15px, alti ≥40px, e grigiolini #e5e7eb/#9ca3af/#cbd5e1 da spenti; «Annulla» ed «📊 Esporta Excel» non toccati; permesso
+(1,5 h EXF), proroga, trasformazione (D3) e tabella CCNL che si salvano ancora; etichette «Data avvio / assunzione», «Monte ore settimanali», «Livello di
+inquadramento» nel Costo orario, nella Query «In forza» e nei due Excel; «Nuovo livello di inquadramento» e «Nuovo monte ore settimanali» nella
+trasformazione; 390 px senza scorrimento laterale; 0 errori. **28/0**.
+Batteria rieseguita sulla seconda parte, tutta a zero falliti: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 ·
+`ver213` 28 · `ver214` 18 · `ver215` 21 · `ver216` 13 · `ver217` 10 · `ver218` 17 · `ver219` 8 · `ver220` 22 · `ver221` 20 · `ver222` 34 · `ver223` 15 ·
+`ver229` 12 · `ver230` 17 · `ver231` 13 · `ver232` 16 · `ver234` 12 · `ver236` 44 · `ver237` 15 · `ver238` 50 · `ver239` 41 · `ver239b` 28; banco comune
+8340: `ver224` 22 · `ver225` 16 · `ver226` 18 · `ver227` 19 · `ver228` 18 · `ver235` 24. `ver187` non rieseguito (riguarda la chiusura del mese di Fogli
+ore, non toccata). ⚠️ Attese aggiornate, non aggirate: `a07` (nel Costo orario e nella Query le etichette nuove si riportano alle vecchie prima del confronto
+del testo con la versione di riferimento), `ver238` (le intestazioni nuove degli Excel del Costo orario e di «In forza» si riportano alle vecchie).

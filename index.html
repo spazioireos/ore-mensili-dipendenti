@@ -725,6 +725,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 @media (max-width:1239px){ .app-header .hdr-tit, .app-header .app-rev, .app-header .yearbar, .app-header .spacer, .app-header .btn-save, .app-header .hdr-break{ order:-1; }
   .app-header .monthstrip{ order:1; } }
 @media (max-width:760px){ .app-header .hdr-tit{ order:-3; flex:1 1 calc(100% - 150px); min-width:0; } .app-header .btn-save{ order:-2; } }
+/* ver239, seconda parte (16/12/2026, Christian: «adegua anche i vari box o pagine delle app» → «Tutti i Salva»): i pulsanti che dentro
+   riquadri e finestre hanno il solo compito di registrare i dati scritti (Salva del permesso orario, «✔ Aggiungi» di proroga, trasformazione,
+   monte ore e massimale, «✔ Aggiungi questa tabella» del CCNL) hanno la stessa grafica del «💾 Salva» principale. Testi invariati. */
+.btn.btn-salva2{ background:#e10600; color:#ffe600; border:2px solid #7f0000; font-weight:900; font-size:15px; min-height:40px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.3); opacity:1; cursor:pointer; }
+.btn.btn-salva2:hover{ background:#c40500; }
+.btn.btn-salva2:disabled{ background:#e5e7eb; color:#9ca3af; border-color:#cbd5e1; box-shadow:none; cursor:default; opacity:1; }
 </style>
 </head>
 <body>
@@ -5272,7 +5278,7 @@ function SchedaContratto(props){
                 <input value={nuovaPro} placeholder="gg/mm/aa" autoFocus style={Object.assign({width:"140px"}, giallo)}
                   onChange={function(e){ setNuovaPro(e.target.value); }}
                   onKeyDown={function(e){ if(e.key==="Enter"){ e.preventDefault(); if(addPro()) setApPro(false); } }} />
-                <button className="btn btn-blue" onClick={function(){ if(addPro()) setApPro(false); }}>✔ Aggiungi</button>
+                <button className="btn btn-salva2" onClick={function(){ if(addPro()) setApPro(false); }}>✔ Aggiungi</button>
                 <button className="btn btn-gray" onClick={chiudiPro}>Annulla</button>
               </div>}
             {errPro ? <div style={{ color:"#b91c1c", fontSize:"12.5px", fontWeight:700, marginTop:"4px" }}>{errPro}</div> : null}
@@ -5296,17 +5302,17 @@ function SchedaContratto(props){
                 <select value={ntMese} onChange={function(e){ setNtMese(e.target.value); }} style={Object.assign({width:"100%"}, gialloSel)}>{MONTH_LABEL.map(function(l,i){ return <option key={i} value={String(i+1)}>{l}</option>; })}</select></div>
               <div><div style={etich}>Anno</div>
                 <input value={ntAnno} inputMode="numeric" style={Object.assign({width:"100%"}, giallo)} onChange={function(e){ setNtAnno(e.target.value.replace(/[^0-9]/g,"").slice(0,4)); }} /></div>
-              <div><div style={etich}>Nuovo livello</div>
+              <div><div style={etich}>Nuovo livello di inquadramento</div>
                 <select value={ntLiv} autoFocus style={Object.assign({width:"100%"}, gialloSel)} onChange={function(e){ setNtLiv(e.target.value.toUpperCase()); }}>
                   <option value="">—</option>{LIVELLI_CCNL.map(function(q){ return <option key={q} value={q}>{q}</option>; })}
                   {ntLiv!=="" && LIVELLI_CCNL.indexOf(ntLiv)<0 ? <option value={ntLiv}>{ntLiv}</option> : null}</select></div>   {/* ver239: tendina dei 13 livelli CCNL */}
-              <div><div style={etich}>Nuovo monte ore/sett</div>
+              <div><div style={etich}>Nuovo monte ore settimanali</div>
                 <input value={ntOre} placeholder="es. 24" inputMode="decimal" style={Object.assign({width:"100%"}, giallo)} onChange={function(e){ setNtOre(e.target.value.replace(/[-\u2212]/g, "")); }} /></div>
               <div><div style={etich}>Nuovo superminimo €</div>
                 <input value={ntSup} placeholder="es. 100 (0 per togliere)" inputMode="decimal" style={Object.assign({width:"100%"}, giallo)} onChange={function(e){ setNtSup(e.target.value); }} /></div>
               <label style={{ display:"flex", alignItems:"center", gap:"6px", fontSize:"13px" }}><input type="checkbox" checked={ntIndet} onChange={function(e){ setNtIndet(e.target.checked); }} /> → a tempo indeterminato</label>
               <div style={{ display:"flex", gap:"6px", flexWrap:"wrap" }}>
-                <button className="btn btn-blue" onClick={function(){ if(addTrasf()) chiudiTra(); }}>✔ Aggiungi</button>
+                <button className="btn btn-salva2" onClick={function(){ if(addTrasf()) chiudiTra(); }}>✔ Aggiungi</button>
                 <button className="btn btn-gray" onClick={chiudiTra}>Annulla</button>
               </div>
             </div>
@@ -5341,7 +5347,7 @@ function SchedaContratto(props){
             <div><div style={etich}>Ore a settimana</div>
               <input value={otOre} placeholder="es. 20" inputMode="decimal" autoFocus style={Object.assign({width:"100%"}, giallo)} onChange={function(e){ setOtOre(e.target.value.replace(/[-\u2212]/g, "")); }} /></div>
             <div style={{ display:"flex", gap:"6px", flexWrap:"wrap" }}>
-              <button className="btn btn-blue" onClick={function(){ if(addOt()) chiudiOt(); }}>✔ Aggiungi</button>
+              <button className="btn btn-salva2" onClick={function(){ if(addOt()) chiudiOt(); }}>✔ Aggiungi</button>
               <button className="btn btn-gray" onClick={chiudiOt}>Annulla</button>
             </div>
           </div>}
@@ -5414,7 +5420,7 @@ function SchedaContratto(props){
               <div style={{ fontSize:"11.5px", color:"#64748b", marginTop:"3px", lineHeight:1.35 }}>Serve a te per sapere <b>come hai assegnato</b> il tetto. ⚠️ Le ore <b>consumate</b> restano complessive: nel Tabellone il giorno è un numero solo e non dice a quale servizio appartiene.</div>
             </div>
             <div style={{ display:"flex", gap:"8px", marginTop:"7px" }}>
-              <button className="btn btn-blue" onClick={function(){ if(addTetto()) chiudiTet(); }}>✔ Aggiungi</button>
+              <button className="btn btn-salva2" onClick={function(){ if(addTetto()) chiudiTet(); }}>✔ Aggiungi</button>
               <button className="btn btn-gray" onClick={chiudiTet}>Annulla</button>
             </div>
           </div>}
@@ -7111,7 +7117,7 @@ function CostoOrario(props){
   };
 
   const esporta = function(){
-    const righe = [["COGNOME NOME","PERIODO","TIPO CONTRATTO","MESI","ORE SETT.","LIVELLO","MINIMO €","ORE RENDICONTATE","ORIGINE ORE","COSTO TOTALE €","COSTO ORARIO €/h"]];
+    const righe = [["COGNOME NOME","PERIODO","TIPO CONTRATTO","MESI","MONTE ORE SETTIMANALI","LIVELLO DI INQUADRAMENTO","MINIMO €","ORE RENDICONTATE","ORIGINE ORE","COSTO TOTALE €","COSTO ORARIO €/h"]];
     dips.forEach(function(x){
       const dd = datiCosto(state, x, pairs);
       const org = dd.fonte==="mano" ? "scritte a mano" : (dd.fonte==="riepiloghi" ? "dai Riepiloghi" : "teoriche");
@@ -7244,7 +7250,7 @@ function CostoOrario(props){
             })()}
             {ccErr ? <div style={{ color:"#b91c1c", fontSize:"13px", fontWeight:700, marginTop:"4px" }}>{ccErr}</div> : null}
             <div style={{ display:"flex", gap:"6px", flexWrap:"wrap", marginTop:"6px" }}>
-              <button className="btn btn-blue" onClick={ccSalva}>✔ Aggiungi questa tabella</button>
+              <button className="btn btn-salva2" onClick={ccSalva}>✔ Aggiungi questa tabella</button>
               <button className="btn btn-gray" onClick={function(){ setCcDal(""); setCcNome(""); setCcTesto(""); setCcScatti(""); setCcErr(""); }}>Svuota</button>
             </div>
             <div style={{ fontSize:"12.5px", color:"#475569", lineHeight:1.35, marginTop:"4px" }}>Dopo averla aggiunta serve <b>💾</b> per salvare, come per tutto il resto.</div>
@@ -7365,7 +7371,7 @@ function CostoOrario(props){
                 <div style={capo}>Il contratto</div>
                 <table style={{ width:"100%", borderCollapse:"collapse" }}><tbody>
                   <tr><td style={tdE}>Tipo</td><td style={tdV}>{d.indeterminato ? "Indeterminato" : "Determinato"}</td></tr>
-                  {dp.dataAssunzione ? <tr><td style={tdE}>Assunto il</td><td style={tdV}>{dp.dataAssunzione}</td></tr> : null}
+                  {dp.dataAssunzione ? <tr><td style={tdE}>Data avvio / assunzione</td><td style={tdV}>{dp.dataAssunzione}</td></tr> : null}
                   {!d.indeterminato && scadEff(dp) ?
                     <tr><td style={tdE}>Scade il</td><td style={tdV}>{scadEff(dp)}{prorogheList(dp).length ? (" — dopo " + prorogheList(dp).length + (prorogheList(dp).length===1?" proroga":" proroghe")) : ""}</td></tr> : null}
                   {cessEffStr(dp) ? <tr><td style={tdE}>Cessazione</td><td style={tdV}>{cessEffStr(dp)}</td></tr> : null}
@@ -7387,7 +7393,7 @@ function CostoOrario(props){
                       Ora sono grigie e di sola lettura (strada «a» scelta da Christian).
                       ⚠️ Misurato prima di cambiarle: sui 16 dipendenti veri NESSUNO le aveva
                       scritte, quindi nessun costo si muove. */}
-                  {campoRO("Ore settimanali", fmtH(d.oreSettAuto),
+                  {campoRO("Monte ore settimanali", fmtH(d.oreSettAuto),
                     "si scrivono in ANAGRAFICA → Orario; i periodi con orario diverso nel riquadro Monte ore",
                     "Automatico: il monte ore settimanali della scheda, e i periodi con orario diverso registrati in fondo alla scheda.")}
                   {/* ver137, scelta «6a» di Christian: «il part time lo calcoli tu». Non è un
@@ -7425,7 +7431,7 @@ function CostoOrario(props){
                       e scriverlo qui spegneva il taglio del periodo al passaggio di livello.
                       Il minimo non è un dato della persona: è livello × data sulla tabella CCNL.
                       ⚠️ Misurato: sui 16 dipendenti veri nessuno dei due era scritto a mano. */}
-                  {campoRO("Livello", d.liv || "—",
+                  {campoRO("Livello di inquadramento", d.liv || "—",
                     "si scrive in ANAGRAFICA → Contratto; i passaggi di livello nel riquadro Trasformaz./proroghe",
                     "Automatico: il livello della scheda, più le trasformazioni registrate in fondo alla scheda. Il periodo si taglia da sé al passaggio di livello.")}
                   {campoRO("Minimo tabellare €", d.minimoAuto ? fmt2(d.minimoAuto) : "—",
@@ -7602,7 +7608,7 @@ function CostoOrario(props){
                     <tr><td style={tdE}>Settimane davvero lavorabili</td>
                         <td style={Object.assign({}, tdV, cifre)}>{fmt2(r.O6)}</td>
                         <td style={{ padding:"1px 0 1px 8px", fontSize:"13px", color:"#475569" }}>{simSettL ? <span>⚠️ <b>scritte a mano</b> in 🧪 Simulazione — tolte ferie, festività e malattia: <b style={cifre}>{fmt2(r.O6calc)}</b></span> : <span>tolte ferie, festività e malattia: <b style={cifre}>{fmt2(r.O6calc)}</b></span>}</td></tr>
-                    <tr><td style={tdE}>Ore settimanali</td><td style={Object.assign({}, tdV, cifre)}>{fmtH(d.oreSett)}</td><td></td></tr>
+                    <tr><td style={tdE}>Monte ore settimanali</td><td style={Object.assign({}, tdV, cifre)}>{fmtH(d.oreSett)}</td><td></td></tr>
                     <tr><td style={tdE}>Ore lavorabili sul periodo</td><td style={Object.assign({}, tdV, cifre)}>{fmtH(r.O8)} h</td>
                         <td style={{ padding:"1px 0 1px 8px", fontSize:"13px", color:"#475569" }}>settimane × ore settimanali</td></tr>
                   </tbody></table>
@@ -8401,7 +8407,7 @@ function QueryPanel(props){
   const yA=Dint?Math.floor(Dint/10000):0, mA=Dint?Math.floor((Dint%10000)/100):0;
   const nDetA = listA.filter(function(dp){ return tipoAt(dp,yA,mA)==="determinato"; }).length;
   const nIndA = listA.length - nDetA;
-  function expA(){ const aoa=[["IN FORZA AL "+dForza],[],["COGNOME NOME","TIPO","LIVELLO","DATA ASSUNZIONE","FINE CALCOLATA"]]; listA.forEach(function(dp){ aoa.push([nomeOf(dp), tipoLabel(tipoAt(dp,yA,mA)), livelloAt(dp,yA,mA)||"", intToIt(assunzInt(dp)), effEndInt(dp)?intToIt(effEndInt(dp)):"—"]); }); aoa.push([]); aoa.push(["TOTALE", listA.length, "di cui Determinati", nDetA, "Indeterminati", nIndA]); if(missA.length){ aoa.push([]); aoa.push(["DATA ASSUNZIONE MANCANTE (non conteggiati)"]); missA.forEach(function(dp){ aoa.push([nomeOf(dp)]); }); } qExport("Query - In forza al "+dForza.replace(/\//g,"-")+".xlsx", aoa); }
+  function expA(){ const aoa=[["IN FORZA AL "+dForza],[],["COGNOME NOME","TIPO","LIVELLO DI INQUADRAMENTO","DATA AVVIO / ASSUNZIONE","FINE CALCOLATA"]]; listA.forEach(function(dp){ aoa.push([nomeOf(dp), tipoLabel(tipoAt(dp,yA,mA)), livelloAt(dp,yA,mA)||"", intToIt(assunzInt(dp)), effEndInt(dp)?intToIt(effEndInt(dp)):"—"]); }); aoa.push([]); aoa.push(["TOTALE", listA.length, "di cui Determinati", nDetA, "Indeterminati", nIndA]); if(missA.length){ aoa.push([]); aoa.push(["DATA ASSUNZIONE MANCANTE (non conteggiati)"]); missA.forEach(function(dp){ aoa.push([nomeOf(dp)]); }); } qExport("Query - In forza al "+dForza.replace(/\//g,"-")+".xlsx", aoa); }
 
   const okB = isRealDate(bFrom) && isRealDate(bTo) && ymdIt(bFrom)<=ymdIt(bTo);
   const fromI = okB?ymdIt(bFrom):0, toI = okB?ymdIt(bTo):0;
@@ -8472,7 +8478,7 @@ function QueryPanel(props){
              </div>
              <div style={{ overflowX:"auto", border:"1px solid #e2e8f0", borderRadius:"8px" }}>
                <table style={{ borderCollapse:"collapse", width:"100%", minWidth:"640px" }}>
-                 <thead><tr><th style={th}>Cognome Nome</th><th style={th}>Tipo</th><th style={th}>Livello</th><th style={th}>Data assunzione</th><th style={th}>Fine calcolata</th></tr></thead>
+                 <thead><tr><th style={th}>Cognome Nome</th><th style={th}>Tipo</th><th style={th}>Livello di inquadramento</th><th style={th}>Data avvio / assunzione</th><th style={th}>Fine calcolata</th></tr></thead>
                  <tbody>{listA.map(function(dp){ return <tr key={dp.id}><td style={td}>{nomeOf(dp)}</td><td style={td}>{tipoLabel(tipoAt(dp,yA,mA))}</td><td style={td}>{livelloAt(dp,yA,mA)||""}</td><td style={td}>{intToIt(assunzInt(dp))}</td><td style={td}>{effEndInt(dp)?intToIt(effEndInt(dp)):"—"}</td></tr>; })}
                  {listA.length===0 ? <tr><td style={td} colSpan={5}>Nessun dipendente in forza a quella data.</td></tr> : null}</tbody>
                </table>
@@ -8879,7 +8885,7 @@ function PermModal(props){
           <span>{esiste ? <button className="btn btn-red" onClick={function(){ if (window.confirm("Rimuovere il permesso orario del giorno " + props.day + "?")) props.onDelete(); }}>Rimuovi</button> : null}</span>
           <span>
             <button className="btn btn-gray" onClick={props.onClose}>Annulla</button>
-            <button className="btn btn-blue" style={{ marginLeft:"8px" }} onClick={save}>Salva</button>
+            <button className="btn btn-salva2" style={{ marginLeft:"8px" }} onClick={save}>Salva</button>
           </span>
         </div>
       </div>

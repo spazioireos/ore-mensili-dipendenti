@@ -39,7 +39,8 @@ async function tutti(ver){ const br=await K.chromium.launch({args:['--no-sandbox
     const A=valori(a.f), B=valori(b.f);
     /* ver239: le quattro etichette dell'Anagrafica cambiate da Christian (anche intestazioni dell'Excel) si riportano a quelle di prima. Aggiornato, non aggirato. */
     const v239=x=>x.replace(/^QUALIFICA \/ RUOLO$/,'RUOLO / QUALIFICA').replace(/^AMBITO DI LAVORO$/,'LUOGO DI LAVORO').replace(/^STRUTTURA \(NOME ISTITUTO \/ CENTRO\)$/,'SPECIFICA STRUTTURA (NOME ISTITUTO/CENTRO…)').replace(/^COMUNE E INDIRIZZO$/,'UBICAZIONE / INDIRIZZO');
-    const mn=contiene(A.n,B.n), ms=contiene(A.s.map(x=>x.replace(/\s+/g,' ')),B.s.map(x=>v239(x.replace(/\s+/g,' '))));
+    const v239b=x=>(k==='costo'||k==='qForza') ? x.replace(/^MONTE ORE SETTIMANALI$/,'ORE SETT.').replace(/^LIVELLO DI INQUADRAMENTO$/,'LIVELLO').replace(/^DATA AVVIO \/ ASSUNZIONE$/,'DATA ASSUNZIONE') : x;   /* ver239: intestazioni comuni nel Costo orario e nella Query «In forza» */
+    const mn=contiene(A.n,B.n), ms=contiene(A.s.map(x=>x.replace(/\s+/g,' ')),B.s.map(x=>v239b(v239(x.replace(/\s+/g,' ')))));
     T('N-'+k+' '+nomi[k]+': tutti i numeri della ver237 ci sono ancora ('+A.n.length+')', mn.length===0, 'mancano '+mn.length+': '+mn.slice(0,6).join(' '));
     T('S-'+k+' '+nomi[k]+': tutte le scritte della ver237 ci sono ancora ('+A.s.length+')', ms.length===0, 'mancano '+ms.length+': '+ms.slice(0,4).join(' | '));
     const st=await stampa(b.f);

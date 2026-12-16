@@ -48,6 +48,25 @@ Banca ore, tetto annuo, contratti e export.
   **Provato**: `collaudo/ver239.cjs` **41/0** (confronto con la ver238 in `.banco/ver238`); batteria in `collaudo/LEGGIMI.md`. ⚠️ Attese aggiornate, non
   aggirate: `a04` (etichetta «Struttura (nome istituto / centro)», «Nuovo livello» scelto dalla tendina). ⚠️ Non verificato: Firebase vero e i caratteri
   veri del computer di Christian (il punto in cui la testata va a capo dipende dalla larghezza dei caratteri).
+  4. **Seconda parte, stessa ver239** (Christian, 16/12/2026: «adegua anche i vari box o pagine delle app» → «Tutti i Salva», «Stesse etichette ovunque»):
+     - **Pulsanti che salvano dentro finestre e riquadri**, classe nuova **`.btn-salva2`** (stesso aspetto del 💾: #e10600, scritta #ffe600, bordo 2px
+       #7f0000, 900, 15px, alto 40px; spento #e5e7eb/#9ca3af/#cbd5e1): «Salva» della finestra del **permesso orario**; i quattro «**✔ Aggiungi**» dei
+       riquadri in fondo all'Anagrafica (proroga, trasformazione, periodo del monte ore, massimale); «**✔ Aggiungi questa tabella**» (⚙ AGGIORNA TABELLE
+       CCNL). Erano malva/blu. Testi e funzioni invariati; «Annulla» accanto non toccato (dove va a capo, andava a capo anche prima: misurato).
+     - **Non toccati** (non salvano, o sono azioni da decidere con Christian): «Compila N giorni» (Compila veloce), «✔ Applica a chi è spuntato»
+       (Mensilizza tutti), «✔ Inserisci le righe spuntate» (prospetto TFR), i «Genera …» dei report, i pulsanti rossi di conferma (cancellazioni),
+       «📤 Pubblica i residui», «🔖 Assegna i codici mancanti», «🔗 Aggancia gli account di Fogli ore», «+ Crea scheda …», i «+ Aggiungi …» che aprono i
+       moduli o aggiungono righe (sostituzione, voce, servizio), Backup/Importa/Esporta, «🔄 Aggiorna modello …».
+     - **Etichette comuni anche fuori dall'Anagrafica**: Costo orario, «Il contratto»: «Assunto il» → **«Data avvio / assunzione»**, «Ore settimanali» →
+       **«Monte ore settimanali»** (anche nella tabellina «Da dove escono le ore teoriche»), «Livello» → **«Livello di inquadramento»**; Excel del Costo
+       orario «ORE SETT.», «LIVELLO» → «MONTE ORE SETTIMANALI», «LIVELLO DI INQUADRAMENTO»; Query «📅 In forza alla data» (tabella ed Excel): «Livello»,
+       «Data assunzione» → «Livello di inquadramento», «Data avvio / assunzione»; trasformazione: «Nuovo livello» → «Nuovo livello di inquadramento»,
+       «Nuovo monte ore/sett» → «Nuovo monte ore settimanali». **Restano specifiche** (significato diverso o griglie strette): «A) ORE SETT» del
+       Tabellone, «Liv.» e «h/sett» nella tabella dei pezzi del Costo orario, «Scade il» (scadenza effettiva con le proroghe), «Scadenza originale /
+       effettiva» della Query, il titolo «Monte ore (anche temporaneo)», i segnaposto delle lettere. Chiavi e dati invariati.
+     **Provato**: `collaudo/ver239b.cjs` **28/0** (confronto con la ver238: il «Salva» del permesso era malva; colori misurati da utilizzabile e da spento;
+     permesso, proroga, trasformazione e tabella CCNL che si salvano ancora; etichette a video e negli Excel; 390px; 0 errori). ⚠️ Attese aggiornate, non
+     aggirate: `a07` e `ver238` (le etichette nuove del Costo orario e della Query si riportano alle vecchie prima del confronto). Batteria in `collaudo/LEGGIMI.md`.
 - 📊 **ver238 (13/12/2026, Christian: «Nu\* per quanto rimane da fare», cioè l'adeguamento degli Excel allo standard A4 del §10.9 deciso il 12/12)**:
   tutti gli Excel di Dipendenti passano da SheetJS a **ExcelJS 4.4.0** (caricata solo al clic, modulo `xa4` uguale a Fogli ore rev 38 e Collaboratori rev 33, con
   due aggiunte compatibili: `R.stili` = colore di una sola cella, `R.note` = commento della cella; un numero in una colonna di date o di testo resta un numero).
