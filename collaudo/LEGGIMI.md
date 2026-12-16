@@ -130,3 +130,21 @@ Esito **13/0**. `ver187.cjs 8340` 32/0.
 ver237 e con la ver238; tutti i numeri e le scritte della ver237 ci sono ancora; A4, una pagina in larghezza, intestazione ripetuta, «Pagina N di M», autore;
 LibreOffice → PDF in A4; codici e giorni rossi colorati nel mese; Anagrafica un foglio per sezione. Argomento facoltativo: cartella per le anteprime PNG.
 **50/0**. Batteria: `a01`…`a08` 0 falliti (a06 A06.14 aggiornato), `ver234` 12/0, `ver236` 44/0, `ver237` 15/0 (V01, V06: versione letta dal file).
+
+## ver239 (16/12/2026): «💾 Salva» rosso e giallo in alto a destra, etichette e tendine comuni
+
+`ver239.cjs` (banco 8300, `python3 collaudo/rigenera.py ver238` prima; argomento facoltativo: cartella per i PNG): 💾 della testata l'ultimo a destra
+della prima riga a 390 · 768 · 1024 · 1280 · 1500 · 1700 px, colori misurati (#e10600/#ffe600 utilizzabile, #e5e7eb/#9ca3af spento) in testata e nelle
+barre di Anagrafica e Costo orario; etichette nuove («Qualifica / ruolo», «Ambito di lavoro», «Struttura (nome istituto / centro)», «Comune e indirizzo»);
+elenchi esatti di qualifica (18 + «ALTRO…»), ambito (7 + «ALTRO…») e livello (13); «ALTRO…» col testo salvato col 💾 e ritrovato ricaricando; valori di
+prima fuori elenco non persi; livello «D2» salvato come stringa; «Nuovo livello» della trasformazione in tendina; Costo orario identico alla ver238;
+intestazioni nuove nell'Excel dell'Anagrafica; 390 px senza scorrimento laterale. **41/0**.
+Batteria (banco 8300, storia git completa con `git fetch --unshallow` per le copie di confronto): `a01` 32/0 · `a02` 50/0 · `a03` 27/0 · `a04` 30/0 ·
+`a05` 28/0 · `a06` 23/0 · `a07` 64/0 · `a08` 10/0 · `ver213` 28/0 · `ver214` 18/0 · `ver215` 21/0 · `ver216` 13/0 · `ver217` 10/0 · `ver218` 17/0 ·
+`ver219` 8/0 · `ver220` 22/0 · `ver221` 20/0 · `ver222` 34/0 · `ver223` 15/0 · `ver229` 12/0 · `ver230` 17/0 · `ver231` 13/0 · `ver232` 16/0 ·
+`ver234` 12/0 · `ver236` 44/0 (prima `node collaudo/genera-prospetto-tfr.cjs`) · `ver237` 15/0 · `ver238` 50/0; banco comune 8340: `ver224` 22/0 ·
+`ver225` 16/0 · `ver226` 18/0 · `ver227` 19/0 · `ver228` 18/0 · `ver235` 24/0 · `ver187` V00-V26 superati (il confronto finale con la ver186 non parte:
+la copia `/dip186/` del banco comune resta sulla schermata di accesso; non è un controllo della ver239).
+⚠️ Attese aggiornate, non aggirate: `a04` (etichetta «Struttura (nome istituto / centro)», «Nuovo livello» scelto dalla tendina), `a07` (le tendine
+dell'Anagrafica si nascondono in tutte e due le versioni prima di confrontare il testo, le quattro etichette nuove si riportano alle vecchie, il «💾 Salva»
+si toglie dal confronto della testata), `ver238` (versione nel nome dei file letta dal file; le quattro intestazioni nuove dell'Excel dell'Anagrafica).

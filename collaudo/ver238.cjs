@@ -34,10 +34,12 @@ async function tutti(ver){ const br=await K.chromium.launch({args:['--no-sandbox
   const nomi={mese:'Excel del mese',riep:'Riepiloghi',ana:'Anagrafica',costo:'Costo orario',qForza:'Query in forza',qTot:'Query totale',qMov:'Query movimenti',qStr:'Query straordinario',qFer:'Query ferie'};
   for(const k of Object.keys(nomi)){
     const a=V[k], b=N[k];
-    T('X-'+k+' '+nomi[k]+': si scarica con le due versioni, stesso nome salvo la versione', a&&b&&a.nome.replace(/ver237/,'verX').replace(/\d{2}\.\d{2}\.xlsx$/,'')===b.nome.replace(/ver238/,'verX').replace(/\d{2}\.\d{2}\.xlsx$/,''), (a&&a.nome)+' → '+(b&&b.nome));
+    T('X-'+k+' '+nomi[k]+': si scarica con le due versioni, stesso nome salvo la versione', a&&b&&a.nome.replace(/ver237/,'verX').replace(/\d{2}\.\d{2}\.xlsx$/,'')===b.nome.replace(new RegExp(K.APPV),'verX')   /* ver239: versione letta dal file (aggiornata, non aggirata) */.replace(/\d{2}\.\d{2}\.xlsx$/,''), (a&&a.nome)+' → '+(b&&b.nome));
     if(!a||!b) continue;
     const A=valori(a.f), B=valori(b.f);
-    const mn=contiene(A.n,B.n), ms=contiene(A.s.map(x=>x.replace(/\s+/g,' ')),B.s.map(x=>x.replace(/\s+/g,' ')));
+    /* ver239: le quattro etichette dell'Anagrafica cambiate da Christian (anche intestazioni dell'Excel) si riportano a quelle di prima. Aggiornato, non aggirato. */
+    const v239=x=>x.replace(/^QUALIFICA \/ RUOLO$/,'RUOLO / QUALIFICA').replace(/^AMBITO DI LAVORO$/,'LUOGO DI LAVORO').replace(/^STRUTTURA \(NOME ISTITUTO \/ CENTRO\)$/,'SPECIFICA STRUTTURA (NOME ISTITUTO/CENTRO…)').replace(/^COMUNE E INDIRIZZO$/,'UBICAZIONE / INDIRIZZO');
+    const mn=contiene(A.n,B.n), ms=contiene(A.s.map(x=>x.replace(/\s+/g,' ')),B.s.map(x=>v239(x.replace(/\s+/g,' '))));
     T('N-'+k+' '+nomi[k]+': tutti i numeri della ver237 ci sono ancora ('+A.n.length+')', mn.length===0, 'mancano '+mn.length+': '+mn.slice(0,6).join(' '));
     T('S-'+k+' '+nomi[k]+': tutte le scritte della ver237 ci sono ancora ('+A.s.length+')', ms.length===0, 'mancano '+ms.length+': '+ms.slice(0,4).join(' | '));
     const st=await stampa(b.f);

@@ -21,9 +21,9 @@ const ver=process.argv[2]||'dip';
   /* testo lunghissimo */
   const lungo='X'.repeat(300); await scrivi('Note',lungo); const m=await K.misura(pg);
   T('A04.06 testo di 300 caratteri nelle Note: niente scorrimento laterale', !m.lato, m.SW+' su '+m.W);
-  await scrivi('Specifica struttura (nome istituto/centro…)','Y'.repeat(200)); const m2=await K.misura(pg);
+  await scrivi((K.APPV>='ver239'?'Struttura (nome istituto / centro)':'Specifica struttura (nome istituto/centro…)'),'Y'.repeat(200)); const m2=await K.misura(pg);
   T('A04.07 testo di 200 caratteri in un campo a una riga: niente scorrimento laterale (noto: ver144 «pazienza»)', !m2.lato, m2.SW+' su '+m2.W);
-  await scrivi('Specifica struttura (nome istituto/centro…)','');
+  await scrivi((K.APPV>='ver239'?'Struttura (nome istituto / centro)':'Specifica struttura (nome istituto/centro…)'),'');
   /* cornici e verde */
   const col=await pg.evaluate(()=>{ const r={}; document.querySelectorAll('.ana-sheet .field').forEach(f=>{ const l=(f.querySelector('label')||{}).innerText; const i=f.querySelector('input,select'); if(l&&i) r[l]=getComputedStyle(i).borderTopColor; }); return r; });
   T('A04.08 bordo verde #47b82a sulle caselle «in itinere» (Rimborso km, TFR accantonato) e ambra su «Giorni settimanali»', col['Rimborso km €']==='rgb(71, 184, 42)' && col['TFR accantonato al 31/12 €']==='rgb(71, 184, 42)' && col['Giorni settimanali (per il costo orario)']!=='rgb(71, 184, 42)', JSON.stringify([col['Rimborso km €'],col['Giorni settimanali (per il costo orario)']]));
@@ -53,7 +53,7 @@ const ver=process.argv[2]||'dip';
   await pg.getByRole('button',{name:'+ Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
   await pg.getByRole('button',{name:'✔ Aggiungi'}).first().click(); await pg.waitForTimeout(200);
   T('A04.15 trasformazione vuota: rifiutata col motivo', /Compila almeno|Indica|serve/i.test(await pg.locator('.ana-sheet').innerText()));
-  await pg.locator('input[placeholder="es. D2"]').fill('D3'); await pg.locator('input[placeholder="es. 100 (0 per togliere)"]').fill('1.500,00');
+  if(await pg.locator('input[placeholder="es. D2"]').count()) await pg.locator('input[placeholder="es. D2"]').fill('D3'); else await pg.locator('.ana-sheet select').filter({has:pg.locator('option[value="F2"]')}).last().selectOption('D3');   /* ver239: «Nuovo livello» è una tendina (attesa aggiornata, non aggirata) */ await pg.locator('input[placeholder="es. 100 (0 per togliere)"]').fill('1.500,00');
   await pg.getByRole('button',{name:'✔ Aggiungi'}).first().click(); await pg.waitForTimeout(300);
   const tr=(await pg.locator('.ana-sheet').innerText()).replace(/\s+/g,' ');
   T('A04.16 trasformazione D3 con superminimo «1.500,00» registrata (ver136: cNum capisce le migliaia)', /D3/.test(tr) && /1\.500,00/.test(tr), tr.slice(tr.indexOf('Trasformazioni registrate'),tr.indexOf('Trasformazioni registrate')+120));

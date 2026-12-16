@@ -702,6 +702,29 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 .chm-ic{ width:22px; text-align:center; }
 .chm-el{ margin:3px 0 0 30px; padding-left:14px; color:#7f1d1d; }
 .chm-nota{ margin:3px 0 0 30px; font-size:12.5px; color:#475569; }
+/* ver239 (16/12/2026, Christian: «d'ora in poi in tutte le app il pulsante salva sia in rosso vivo e scritta gialla in alto a dx, ben
+   visibile e si schiarisca o diventi grigiolino se non utilizzabile»). Vale per i tre «💾 Salva» principali (testata, Costo orario,
+   Anagrafica): rosso vivo e giallo quando c'è da salvare, grigiolino quando non c'è niente. Il pulsare resta (solo l'ombra). */
+.btn.btn-save{ background:#e10600; color:#ffe600; border:2px solid #7f0000; font-weight:900; font-size:15px; min-height:40px; padding:8px 18px;
+  border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.3); opacity:1; cursor:pointer; }
+.btn.btn-save.dirty{ background:#e10600; color:#ffe600; animation:pulseSalva 1.6s infinite; }
+@keyframes pulseSalva { 0%,100%{ box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 0 0 rgba(225,6,0,.55);} 50%{ box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 0 7px rgba(225,6,0,0);} }
+.btn.btn-save:disabled{ background:#e5e7eb; color:#9ca3af; border-color:#cbd5e1; box-shadow:none; cursor:default; opacity:1; animation:none; }
+/* ver239: posto del «💾 Salva» nella testata = ultimo a destra della PRIMA riga, a ogni larghezza.
+   ≥1500px la testata sta su una riga: il pulsante va in fondo (order). 1240-1499px: dopo «Report PDF A4», poi a capo (.hdr-break).
+   761-1239px: sale subito dopo l'anno. ≤760px (telefono): accanto al titolo, che va a capo. Perché l'a-capo non aggiunga spazio,
+   sotto i 1500px lo spazio fra le righe (10px) è fatto coi margini dei pezzi (5+5) invece che col gap: stesse distanze di prima.
+   Se una riga non basta (es. con «Annulla import»), il pulsante resta comunque a destra (margin-left:auto). */
+.app-header .btn-save{ margin-left:auto; }
+.app-header .hdr-break{ display:none; flex-basis:100%; height:0; }
+@media (min-width:1500px){ .app-header .btn-save{ order:1; } .app-header .monthstrip{ order:2; } }
+@media (max-width:1499px){ .app-header .hdr-break{ display:block; }
+  .app-header{ row-gap:0; padding-top:3px; padding-bottom:3px; }
+  .app-header > :not(.monthstrip):not(.hdr-break){ margin-top:5px; margin-bottom:5px; }
+  .app-header .monthstrip{ margin-top:11px; margin-bottom:-3px; } }
+@media (max-width:1239px){ .app-header .hdr-tit, .app-header .app-rev, .app-header .yearbar, .app-header .spacer, .app-header .btn-save, .app-header .hdr-break{ order:-1; }
+  .app-header .monthstrip{ order:1; } }
+@media (max-width:760px){ .app-header .hdr-tit{ order:-3; flex:1 1 calc(100% - 150px); min-width:0; } .app-header .btn-save{ order:-2; } }
 </style>
 </head>
 <body>
@@ -733,8 +756,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver238";
-const APP_DATA = "13dic26";
+const APP_VER = "ver239";
+const APP_DATA = "16dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -4586,8 +4609,14 @@ function EmployeeCard(props){
 
 
 
-const QUALIFICHE = ["ADDETTO ALLA CUSTODIA","ADDETTO ALLE PULIZIE","ANIMATORE / ASSISTENTE EDUCATIVO","COORDINATORE EDUCATIVO / REFERENTE","EDUCATORE","FORMATORE","IMPIEGATO","IMPIEGATO DI CONCETTO / REFERENTE DI UNITÀ PRODUTTIVA","SUPERVISORE"];
-const LUOGHI_LAVORO = ["ISTITUTO/I SCOLASTICO/I","CENTRO/I DI AGGREGAZIONE","UFFICIO/I","ALTRO/I LUOGO/I DEL TERRITORIO"];
+/* ver239 (16/12/2026, Christian: «omogeneizza le app collaboratori-dipendenti-titolari … anche le etichette devono essere il più
+   possibile uguali»): elenchi comuni a Dipendenti, Collaboratori e Titolari P.IVA, nell'ordine dato. In fondo alle due tendine c'è
+   «ALTRO…» con la casella di testo: si salva il testo scritto. Un valore già salvato che non è nell'elenco non si perde (vedi
+   AnaSceltaAltro). I valori salvati restano stringhe come prima, quindi i segnaposto delle lettere non cambiano. */
+const QUALIFICHE = ["INSEGNANTE","INSEGNANTE/ISTRUTTORE","TECNICO ESPERTO E/O ISTRUTTORE PER LABORATORI","ASSISTENTE IN AREA SOCIO-EDUCATIVA","ASSISTENTE IN AREA SOCIO-EDUCATIVA / RICREATIVA","ASSISTENTE EDUCATIVO/LUDICO-EDUCATIVO","ASSISTENTE EDUCATIVO E/O ALLA COMUNICAZIONE","ANIMATORE / ASSISTENTE EDUCATIVO","EDUCATORE","COORDINATORE EDUCATIVO / REFERENTE","SUPERVISORE","FORMATORE","IMPIEGATO","IMPIEGATO DI CONCETTO / REFERENTE DI UNITÀ PRODUTTIVA","ADDETTO ALLE PULIZIE","ADDETTO ALLA CUSTODIA","ADDETTO ALLA CUSTODIA E/O ALLA VIGILANZA","ADDETTO AD ATTIVITA' SEGRETARIALI E/O DI CUSTODIA E VIGILANZA"];
+const LUOGHI_LAVORO = ["ISTITUTO/I SCOLASTICO/I","CENTRO/I DI AGGREGAZIONE","SEDE SOCIETARIA","UFFICIO/I","DOMICILIO PROPRIO","STRUTTURE VARIE SUL TERRITORIO","ALTRO/I LUOGO/I DEL TERRITORIO"];
+/* ver239: i 13 livelli del CCNL (le stesse chiavi di MINIMI_CCNL / ccnlTranche), per le tendine del livello. */
+const LIVELLI_CCNL = ["A1","A2","B1","C1","C2","C3","D1","D2","D3","E1","E2","F1","F2"];
 const ANA_SHARED = { livello:1, oreSett:1, tipoContratto:1, scadenza:1, dataAssunzione:1, dataCessazione:1, cessManuale:1 };
 const ANA_DATALISTS = {
   giorniLav:["DA LUNEDI' A SABATO","DA LUNEDI' A VENERDI'"],
@@ -4600,8 +4629,8 @@ const ANA_SECTIONS = [
   { t:"Dati anagrafici", f:[["cognome","Cognome"],["nome","Nome"],["luogoNascita","Luogo di nascita"],["dataNascita","Data di nascita (gg/mm/aaaa)","date"],["sesso","Sesso","sex"],["cf","Codice fiscale","cf"],["email","Email"]] },
   { t:"Residenza", f:[["indRes","Indirizzo residenza"],["capRes","CAP"],["luogoRes","Comune"]] },
   { t:"Domicilio", f:[["indDom","Indirizzo domicilio"],["capDom","CAP"],["luogoDom","Comune"]] },
-  { t:"Contratto", f:[["dataContratto","Data contratto","date"],["dataAssunzione","Data avvio / assunzione","date"],["scadenza","Data conclusione / scadenza","date"],["cessazione","Data cessazione","cess"],["tipoContratto","Tipo contratto","tipo"],["partFull","Part / Full time","list:partFull"],["orizz","Orizzontale / Verticale / Misto","list:orizz"],["qualifica","Ruolo / qualifica","qual"],["livello","Livello di inquadramento"],["educatore","Educatore (E.A.R.)","sino"],["festa712","7 dicembre (Sant'Ambrogio)","s712"],["scattiAss","Scatti riconosciuti all'assunzione"],["__scattoDec","Prossimo scatto — decorrenza (automatica)","roauto:scattoDec"],["__scattoN","Scatti maturati a oggi (automatico)","roauto:scattoN"],["__sigla","Codice operatore (automatico)","roauto:sigla"]] },
-  { t:"Luogo di lavoro", f:[["luogo","Luogo di lavoro","luogo"],["specificaStruttura","Specifica struttura (nome istituto/centro…)"],["ubicazione","Ubicazione / indirizzo"]] },
+  { t:"Contratto", f:[["dataContratto","Data contratto","date"],["dataAssunzione","Data avvio / assunzione","date"],["scadenza","Data conclusione / scadenza","date"],["cessazione","Data cessazione","cess"],["tipoContratto","Tipo contratto","tipo"],["partFull","Part / Full time","list:partFull"],["orizz","Orizzontale / Verticale / Misto","list:orizz"],["qualifica","Qualifica / ruolo","qual"],["livello","Livello di inquadramento","liv"],["educatore","Educatore (E.A.R.)","sino"],["festa712","7 dicembre (Sant'Ambrogio)","s712"],["scattiAss","Scatti riconosciuti all'assunzione"],["__scattoDec","Prossimo scatto — decorrenza (automatica)","roauto:scattoDec"],["__scattoN","Scatti maturati a oggi (automatico)","roauto:scattoN"],["__sigla","Codice operatore (automatico)","roauto:sigla"]] },
+  { t:"Luogo di lavoro", f:[["luogo","Ambito di lavoro","luogo"],["specificaStruttura","Struttura (nome istituto / centro)"],["ubicazione","Comune e indirizzo"]] },
   { t:"Orario", f:[["oreSett","Monte ore settimanali"],["giorniLav","Giorni di lavoro nella settimana","list:giorniLav"],["periodo","Periodo di lavoro nell'anno","list:periodo"],["giorniProva","Giorni di prova"]] },
   { t:"Orari settimanali (per la tabella del contratto)", f:[["orarioLun","Lunedì"],["orarioMar","Martedì"],["orarioMer","Mercoledì"],["orarioGio","Giovedì"],["orarioVen","Venerdì"],["orarioSab","Sabato"]] },
   { t:"Economico", f:[["impBase","Importo orario base €"],["impSuper","Superminimo €"],["tipoSuper","Superminimo: variante","super"],["scatti","Scatti di anzianità €"],["impAltro","Altro importo orario €"],["tipoAltro","Tipologia altro"],["impTot","Importo orario totale € (automatico)","auto"]] },
@@ -5268,7 +5297,9 @@ function SchedaContratto(props){
               <div><div style={etich}>Anno</div>
                 <input value={ntAnno} inputMode="numeric" style={Object.assign({width:"100%"}, giallo)} onChange={function(e){ setNtAnno(e.target.value.replace(/[^0-9]/g,"").slice(0,4)); }} /></div>
               <div><div style={etich}>Nuovo livello</div>
-                <input value={ntLiv} placeholder="es. D2" autoFocus style={Object.assign({width:"100%"}, giallo)} onChange={function(e){ setNtLiv(e.target.value.toUpperCase()); }} /></div>
+                <select value={ntLiv} autoFocus style={Object.assign({width:"100%"}, gialloSel)} onChange={function(e){ setNtLiv(e.target.value.toUpperCase()); }}>
+                  <option value="">—</option>{LIVELLI_CCNL.map(function(q){ return <option key={q} value={q}>{q}</option>; })}
+                  {ntLiv!=="" && LIVELLI_CCNL.indexOf(ntLiv)<0 ? <option value={ntLiv}>{ntLiv}</option> : null}</select></div>   {/* ver239: tendina dei 13 livelli CCNL */}
               <div><div style={etich}>Nuovo monte ore/sett</div>
                 <input value={ntOre} placeholder="es. 24" inputMode="decimal" style={Object.assign({width:"100%"}, giallo)} onChange={function(e){ setNtOre(e.target.value.replace(/[-\u2212]/g, "")); }} /></div>
               <div><div style={etich}>Nuovo superminimo €</div>
@@ -7865,6 +7896,24 @@ function CostoOrario(props){
   );
 }
 
+/* ver239: tendina con «ALTRO…» in fondo (Qualifica / ruolo, Ambito di lavoro). Scegliendo «ALTRO…» compare una casella di testo e si
+   salva il testo scritto. Un valore già salvato che NON è nell'elenco (dati di prima o scritto a mano) si mostra così: «ALTRO…» con il
+   testo nella casella, e non si perde. Vuoto = nessuna scelta, come prima. «ALTRO…» è la dicitura già usata in Collaboratori. */
+function AnaSceltaAltro(props){
+  const v = props.value == null ? "" : String(props.value);
+  const inList = props.opts.indexOf(v) >= 0;
+  const [scelto, setScelto] = React.useState(false);
+  const altro = scelto || (v !== "" && !inList);
+  return <div>
+    <select value={altro ? "__ALTRO__" : v} onChange={function(e){ const x=e.target.value;
+        if (x === "__ALTRO__"){ setScelto(true); if (inList) props.onChange(""); }
+        else { setScelto(false); props.onChange(x); } }}>
+      <option value="">— seleziona —</option>{props.opts.map(function(q){ return <option key={q} value={q}>{q}</option>; })}
+      <option value="__ALTRO__">ALTRO…</option></select>
+    {altro ? <input className="ana-altro" value={v} placeholder="scrivi qui" title="ALTRO: si salva il testo scritto qui" style={{ marginTop:"4px" }}
+      onChange={function(e){ props.onChange(e.target.value); }} /> : null}
+  </div>;
+}
 function Anagrafica(props){
   const state = props.state;
   /* ver160: la data a cui si riferisce il residuo ferie degli anni precedenti. */
@@ -8174,11 +8223,15 @@ function Anagrafica(props){
                     <select value={anaVal(dp,"tipoSuper")||""} onChange={function(e){ props.onAnaField(dp.id,"tipoSuper",e.target.value); }}>
                       <option value="">—</option><option value="ASSORBIBILE">Assorbibile</option><option value="NON ASSORBIBILE">Non assorbibile</option></select></div>;
                   if (kind==="qual") return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
-                    <select value={anaVal(dp,"qualifica")||""} onChange={function(e){ props.onAnaField(dp.id,"qualifica",e.target.value); }}>
-                      <option value="">— seleziona —</option>{QUALIFICHE.map(function(q){ return <option key={q} value={q}>{q}</option>; })}</select></div>;
+                    <AnaSceltaAltro key={dp.id+"-qual"} value={anaVal(dp,"qualifica")} opts={QUALIFICHE} onChange={function(x){ props.onAnaField(dp.id,"qualifica",x); }} /></div>;   /* ver239 */
                   if (kind==="luogo") return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
-                    <select value={anaVal(dp,"luogo")||""} onChange={function(e){ props.onAnaField(dp.id,"luogo",e.target.value); }}>
-                      <option value="">— seleziona —</option>{LUOGHI_LAVORO.map(function(q){ return <option key={q} value={q}>{q}</option>; })}</select></div>;
+                    <AnaSceltaAltro key={dp.id+"-luogo"} value={anaVal(dp,"luogo")} opts={LUOGHI_LAVORO} onChange={function(x){ props.onAnaField(dp.id,"luogo",x); }} /></div>;   /* ver239 */
+                  /* ver239: il livello è una tendina dei 13 livelli CCNL; un valore salvato fuori elenco resta come voce in più (non si perde). */
+                  if (kind==="liv"){ const lv=String(anaVal(dp,"livello")||"");
+                    return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
+                      <select value={lv} onChange={function(e){ props.onAnaField(dp.id,"livello",e.target.value); }}>
+                        <option value="">— seleziona —</option>{LIVELLI_CCNL.map(function(q){ return <option key={q} value={q}>{q}</option>; })}
+                        {lv!=="" && LIVELLI_CCNL.indexOf(lv)<0 ? <option value={lv}>{lv}</option> : null}</select></div>; }
                   if (kind==="cess"){ const manuale=!!dp.cessManuale; const ce=cessEffStr(dp);
                     return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
                       <div style={{ display:"flex", gap:"6px", alignItems:"center", flexWrap:"wrap" }}>
@@ -10444,7 +10497,7 @@ function App(){
       <datalist id="codici-list">{CODICI.map(function(x){ return <option key={x.c} value={x.c}>{x.l}</option>; })}</datalist>
 
       <div className="app-header">
-        <div><h1>Spazio Ireos — Report Ore mensile</h1><div className="sub">{FB_READY ? "cloud" : "locale"}</div></div>
+        <div className="hdr-tit"><h1>Spazio Ireos — Report Ore mensile</h1><div className="sub">{FB_READY ? "cloud" : "locale"}</div></div>
         <div className="app-rev" title="Revisione dell'app">{APP_VER} · {APP_DATA}</div>
         <div className="yearbar">
           <button title="Anno precedente" onClick={function(){ if (state.anni.indexOf(anno-1)===-1) addAnno(-1); else setAnno(anno-1); }}>◀</button>
@@ -10452,12 +10505,17 @@ function App(){
           <button title="Anno successivo" onClick={function(){ if (state.anni.indexOf(anno+1)===-1) addAnno(1); else setAnno(anno+1); }}>▶</button>
         </div>
         <div className="spacer"></div>
-        <button className={"btn btn-save" + (dirty ? " dirty" : "")} onClick={doSave} disabled={!dirty}>💾 Salva</button>
         <button className="btn btn-ghost" onClick={doBackup}>⬇ Backup</button>
         <button className="btn btn-ghost" onClick={function(){ fileRef.current.click(); }}>⬆ Importa</button>
         {canRestoreImport ? <button className="btn btn-ghost" onClick={onRestoreImport} title="Annulla l ultimo import e torna allo stato precedente">↩︎ Annulla import</button> : null}
         <button className="btn btn-ghost" onClick={function(){ setExportModal("Excel"); }}>📊 Excel</button>
         <button className="btn btn-ghost" onClick={function(){ setExportModal("PDF"); }}>🖨️ Report PDF A4</button>
+        {/* ver239 (16/12/2026, Christian: «il pulsante salva sia in rosso vivo e scritta gialla in alto a dx, ben visibile e si schiarisca o
+            diventi grigiolino se non utilizzabile»): spostato qui, dopo «Report PDF A4», e chiuso da un a-capo (.hdr-break): in alto a
+            destra, ultimo della prima riga. Dove la testata sta su una riga sola va in fondo (order); più stretto sale accanto all'anno o
+            al titolo (CSS ver239). Testo e azione invariati. */}
+        <button className={"btn btn-save" + (dirty ? " dirty" : "")} onClick={doSave} disabled={!dirty}>💾 Salva</button>
+        <div className="hdr-break"></div>
         {/* ver183 (Christian 19/11/2026: «Lascerei solo il primo … poi farei il secondo»): tolti i pulsanti dei report
             mensilizz., paghe e LUL, ord/extra e conto per le paghe (le loro funzioni restano nel file, non più richiamate);
             al loro posto un solo report per le paghe. Dicitura nuova, scritta da Claude. */}
