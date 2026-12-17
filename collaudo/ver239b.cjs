@@ -24,7 +24,7 @@ const scheda=async(pg,nome)=>{ await pg.locator('.ana-wrap button',{hasText:nome
   /* ---------- 1) «Salva» del permesso orario ---------- */
   await K.vai(pg,'Ott'); const A=K.carta(pg,'ALFA PROVA');
   await A.locator('table.cal tr').nth(2).locator('td').nth(8).locator('.perm-flag').click(); await pg.waitForTimeout(300);
-  const bP=pg.locator('.modal .modal-actions button').last(); const sP=await stile(bP);
+  const bP=pg.locator('.modal').locator('button',{hasText:/^Salva$/}).first(); const sP=await stile(bP);   /* ver242: «Salva» nella riga del titolo, si cerca per testo */
   T('P01 permesso orario: «Salva» rosso vivo #e10600, scritta gialla #ffe600, bordo 2px #7f0000, 900, 15px, alto ≥40px, testo «Salva»', rosso(sP) && sP.fs==='15px' && sP.h>=40 && sP.t==='Salva', JSON.stringify(sP));
   T('P02 permesso orario: da non utilizzabile sarebbe grigiolino #e5e7eb / #9ca3af / #cbd5e1', grigio(await spento(bP)));
   const sAnn=await stile(pg.locator('.modal .modal-actions button').filter({hasText:'Annulla'}).first());

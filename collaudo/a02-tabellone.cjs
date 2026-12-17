@@ -65,21 +65,21 @@ const n=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   const txtA=(await A.innerText()).replace(/\s+/g,' ');
   const eng=await pg.evaluate(()=>{ const st=window.__st; return null; });
   T('A02.30 riquadro 🎯 Tetto annuo presente per ALFA con «Massimo dell\'anno: 500»', /Tetto annuo/.test(txtA) && /500,000 h/.test(txtA));
-  /* permesso orario */
+  /* permesso orario (ver242: «Salva» sta nella riga del titolo, non più in fondo: si cerca per testo, vale per ogni versione) */
   await A.locator('table.cal tr').nth(2).locator('td').nth(8).locator('.perm-flag').click(); await pg.waitForTimeout(300);
   const pm=pg.locator('.modal'); await pm.locator('.field input').first().click(); await pg.keyboard.type('1,5');
   const valPerm=await pm.locator('.field input').first().inputValue();
   T('A02.31 permesso orario: «1,5» battuto nella casella Ore', valPerm==='1.5'||valPerm==='1,5', 'valore della casella = «'+valPerm+'»');
-  await pm.locator('select').selectOption('EXF'); await pm.locator('.modal-actions button').last().click(); await pg.waitForTimeout(300);
+  await pm.locator('select').selectOption('EXF'); await pg.locator('.modal').locator('button',{hasText:/^Salva$/}).first().click(); await pg.waitForTimeout(300);
   const plbl=await A.locator('.perm-lbl').allInnerTexts();
   T('A02.32 targhetta del permesso sotto la cella', plbl.length===1, plbl.join('|'));
   const cong3=(await A.locator('.cong').first().innerText()).replace(/\s+/g,' ');
   T('A02.33 il permesso EXF entra nel Risultato del mese ma non nel TOT', /Permessi orari: [\d,]+ h/.test(cong3) && (await totV('ALFA'))===156, cong3.slice(cong3.indexOf('Permessi'),cong3.indexOf('Permessi')+30));
   /* permesso negativo / zero */
   pg._dialoghi=[]; await A.locator('table.cal tr').nth(2).locator('td').nth(9).locator('.perm-flag').click(); await pg.waitForTimeout(300);
-  await pg.locator('.modal .field input').first().fill('-2'); await pg.locator('.modal select').selectOption('EXF'); await pg.locator('.modal .modal-actions button').last().click(); await pg.waitForTimeout(300);
+  await pg.locator('.modal .field input').first().fill('-2'); await pg.locator('.modal select').selectOption('EXF'); await pg.locator('.modal').locator('button',{hasText:/^Salva$/}).first().click(); await pg.waitForTimeout(300);
   T('A02.34 permesso −2 rifiutato con avviso', (pg._dialoghi||[]).some(x=>/numero di ore valido/.test(x)) && await pg.locator('.modal').count()===1);
-  await pg.locator('.modal .field input').first().fill('20'); await pg.locator('.modal .modal-actions button').last().click(); await pg.waitForTimeout(300);
+  await pg.locator('.modal .field input').first().fill('20'); await pg.locator('.modal').locator('button',{hasText:/^Salva$/}).first().click(); await pg.waitForTimeout(300);
   const p20=await pg.evaluate(()=>1); const lbl2=await A.locator('.perm-lbl').allInnerTexts();
   T('A02.35 permesso orario di 20 h in un giorno (tetto 13 ore?)', !lbl2.some(t=>/20,00/.test(t)), lbl2.join('|'));
   if(await pg.locator('.modal').count()) await pg.locator('.modal .modal-actions button').filter({hasText:'Annulla'}).click();

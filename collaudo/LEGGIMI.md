@@ -176,3 +176,15 @@ determinato e indeterminato (conclusione vuota senza domanda), FULL TIME, «PART
 dalle celle, paga e fogli ore (anche 11 e 10), Milano, crocette, corso GDPR; senza orari la domanda nomina FRASE_ORARIO; modello coi nomi di prima identico
 alla ver240; sezione «Lettera del contratto» in Anagrafica con la tendina giallina salvata col 💾; 0 errori.
 Batteria rieseguita: `ver237` 15 · `ver238` 50 · `ver239` 41 · `ver239b` 28 · `ver240` 11 · `a01` 32 · `a04` 30 · `a06` 23 · `a07` 64, zero falliti. Attesa aggiornata, non aggirata: `a07` toglie la sezione nuova «Lettera del contratto» prima del confronto dei testi.
+
+**ver242** (17/12/2026, «Salva» in alto a destra del suo riquadro, «Annulla» in fondo morello con scritta gialla): `ver242.cjs` (banco 8300, prima
+`python3 collaudo/rigenera.py ver241`; argomento facoltativo: cartella per i PNG) **39/0**: confronto con la ver241 (là «Salva» del permesso in fondo e «Annulla»
+grigio); «Salva» del permesso nella riga del titolo, «✔ Aggiungi» di proroga, trasformazione, periodo del monte ore e massimale in alto a destra del loro
+riquadro `.form-agg` e sopra tutte le caselle, «✔ Aggiungi questa tabella» a destra del titolo «Carica una tabella nuova», «💾 Salva» delle barre di
+Anagrafica e Costo orario ultimo a destra; rosso #e10600/#ffe600, «Annulla» morello #5b2a6b/#ffe600 bordo #3b1846, grigiolini da spenti; «Annulla» chiude
+senza scrivere (scheda in archivio identica, 💾 spento); permesso 1,5 h EXF, proroga, trasformazione D3, periodo 20 h, massimale 300 e tabella CCNL registrati
+ancora; 390px senza scorrimento laterale; 0 errori.
+Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
+`ver239b` 28 · `ver240` 11 · `ver241` 25, zero falliti. ⚠️ Attese aggiornate, non aggirate: `a02` (A02.32-A02.35) e `ver239b` (P01) cercano il «Salva» del
+permesso per testo invece che come ultimo pulsante in fondo; `a07` toglie il «💾 Salva» delle barre di Anagrafica e Costo orario da tutte e due le versioni
+prima del confronto del testo (ha solo cambiato posto).

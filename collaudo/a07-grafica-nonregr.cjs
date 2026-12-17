@@ -49,7 +49,10 @@ async function giro(br,ver,w){ const {ctx,pg,E}=await K.apri(br,{ver,w}); const 
       const v239=(t)=> nome==='Costo orario' ? t.replace(/Monte ore settimanali/g,'Ore settimanali').replace(/Livello di inquadramento/g,'Livello').replace(/Data avvio \/ assunzione/g,'Assunto il')
                      : nome==='Query personale' ? t.replace(/Livello di inquadramento/g,'Livello').replace(/Data avvio \/ assunzione/g,'Data assunzione')
                      : nome==='Anagrafica' ? t.replace(/Lettera del contratto[\s\S]*?altra prova/i,'') : t;   /* ver241: sezione nuova «Lettera del contratto» (Christian: «Procedi con b)»). Aggiornato, non aggirato. */
-      if(w===1280){ const A2=pezzi(v239(a.out[nome].testo)), B2=pezzi(c.out[nome].testo); let dove='';
+      /* ver242: il «💾 Salva» delle barre di Anagrafica e Costo orario si è spostato in fondo a destra della barra (Christian): si toglie da tutte e
+         due le parti prima del confronto, solo in quelle due viste. Aggiornato, non aggirato. */
+      const v242=(t)=> (nome==='Anagrafica'||nome==='Costo orario') ? t.replace(/💾 Salva/,'') : t;
+      if(w===1280){ const A2=pezzi(v242(v239(a.out[nome].testo))), B2=pezzi(v242(c.out[nome].testo)); let dove='';
         if(A2.parole.length!==B2.parole.length) dove='numero di pezzi '+A2.parole.length+' vs '+B2.parole.length;
         else { for(let k=0;k<A2.parole.length && !dove;k++){ if(A2.parole[k]!==B2.parole[k]) dove='parole: «'+A2.parole[k].slice(0,80)+'» vs «'+B2.parole[k].slice(0,80)+'»';
           else if(k<A2.numeri.length && Math.abs(A2.numeri[k]-B2.numeri[k])>0.0051) dove='numero dopo «'+A2.parole[k].slice(-40)+'»: '+A2.numeri[k]+' vs '+B2.numeri[k]; } }
