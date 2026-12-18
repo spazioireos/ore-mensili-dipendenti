@@ -188,3 +188,12 @@ Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25, zero falliti. ⚠️ Attese aggiornate, non aggirate: `a02` (A02.32-A02.35) e `ver239b` (P01) cercano il «Salva» del
 permesso per testo invece che come ultimo pulsante in fondo; `a07` toglie il «💾 Salva» delle barre di Anagrafica e Costo orario da tutte e due le versioni
 prima del confronto del testo (ha solo cambiato posto).
+
+**ver243** (18/12/2026, colori dei pulsanti come USOINT ver187: Excel verde RAL 6037, Word blu RAL 5005, cancellare rosso #960018, gli altri tortora con
+scritta morello): `ver243.cjs` (banco 8300, prima `bash collaudo/prepara-banco.sh ver242`; argomento facoltativo: cartella per i PNG) **24/0**: confronto con la
+ver242 (là nessun `data-col`); scritte dei pulsanti identiche nel Tabellone e in Anagrafica; larghezze dei pulsanti della testata identiche e 💾 Salva nella
+prima riga; Excel e «⬆ Importa» verdi, Contratto / Proroga / Trasformazione e «Aggiorna modello» blu, Svuota mese, 🗑 e ✕ del massimale rossi, gli altri
+tortora; Salva, «Pubblica i residui», «Adatta larghezza» acceso, linguette, zoom, nomi, quadratini dei colori e tipi di Query come prima; contrasti (bianco sul
+verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora conferma; l'Excel del mese si scarica ancora; 390px; 0 errori.
+Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
+`ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.

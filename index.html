@@ -775,8 +775,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver242";
-const APP_DATA = "17dic26";
+const APP_VER = "ver243";
+const APP_DATA = "18dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -7422,7 +7422,7 @@ function CostoOrario(props){
           {dips.map(function(x){
             const dd = datiCosto(state, x, pairs);
             return (
-              <button key={x.id} onClick={function(){ setSelId(x.id); }}
+              <button key={x.id} data-col-tieni="1" onClick={function(){ setSelId(x.id); }}
                 style={{ textAlign:"left", padding:"8px 10px", borderRadius:"8px", border:"1px solid " + (scelto&&x.id===scelto.id?"#2f6fae":"#e2e8f0"), borderLeft:"7px solid " + (x.colore || "#94a3b8"), background:(scelto&&x.id===scelto.id?"#2f6fae":"#fff"), color:(scelto&&x.id===scelto.id?"#fff":"#1f4e82"), fontWeight:700, fontSize:"14px", cursor:"pointer" }}>
                 {x.nome}<br/><span style={{ fontSize:"13px", fontWeight:400 }}>{dd.oreMancanti ? "non calcolabile" : fmt2(dd.res.orario) + " €/h"}</span>{/* ver180: come il dettaglio e l'Excel (ver96): senza ore nel periodo non si inventa un €/h */}
               </button>
@@ -8250,7 +8250,7 @@ function Anagrafica(props){
       <div className="ana-wrap" style={{ display:"flex", gap:"14px", alignItems:"flex-start" }}>
         <div style={{ minWidth:"210px", display:"flex", flexDirection:"column", gap:"4px" }}>
           {dips.map(function(x){ return (
-            <button key={x.id} onClick={function(){ setSelId(x.id); setMsg(""); }}
+            <button key={x.id} data-col-tieni="1" onClick={function(){ setSelId(x.id); setMsg(""); }}
               style={{ textAlign:"left", padding:"8px 10px", borderRadius:"8px", border:"1px solid " + (scelto&&x.id===scelto.id?"#2f6fae":"#e2e8f0"), borderLeft:"7px solid " + (x.colore || "#94a3b8"), background:(scelto&&x.id===scelto.id?"#2f6fae":"#fff"), color:(scelto&&x.id===scelto.id?"#fff":"#1f4e82"), fontWeight:700, fontSize:"13px", cursor:"pointer" }}>
               {x.nome}
             </button>
@@ -8490,7 +8490,7 @@ function QueryPanel(props){
   const th = { background:"#2f6fae", color:"#fff", padding:"6px 10px", fontSize:"12px", textAlign:"left" };
   const td = { borderBottom:"1px solid #e2e8f0", padding:"5px 10px", fontSize:"13px" };
   const codeOpts = [{v:"ORE",l:"Ore lavorate"}].concat(CODICI.map(function(c){ return { v:c.c, l:(c.l||c.c) }; }));
-  function modeBtn(id, label){ const on = mode===id; return <button onClick={function(){ setMode(id); setOpenCell(""); }} style={{ padding:"8px 14px", borderRadius:"8px", border:"2px solid "+(on?"#2f6fae":"#cbd5e1"), background:on?"#2f6fae":"#fff", color:on?"#fff":"#1f4e82", fontWeight:700, cursor:"pointer", fontSize:"13px" }}>{label}</button>; }
+  function modeBtn(id, label){ const on = mode===id; return <button data-col-tieni="1" onClick={function(){ setMode(id); setOpenCell(""); }} style={{ padding:"8px 14px", borderRadius:"8px", border:"2px solid "+(on?"#2f6fae":"#cbd5e1"), background:on?"#2f6fae":"#fff", color:on?"#fff":"#1f4e82", fontWeight:700, cursor:"pointer", fontSize:"13px" }}>{label}</button>; }
 
   const Dint = isRealDate(dForza) ? ymdIt(dForza) : 0;
   const listA = Dint ? dips.filter(function(dp){ return assunzInt(dp) && inForceAt(dp,Dint); }) : [];
@@ -10802,6 +10802,37 @@ function App(){
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script>
+/* ver243 (Christian, 18/12/2026, come USOINT ver187): colori dei pulsanti uguali in tutte le app. Excel = verde RAL 6037, Word = blu RAL 5005, cancellare = rosso #960018,
+   tutti gli altri = tortora chiaro con scritta morello in grassetto. Restano come sono: Salva, Annulla morello, «📤 Pubblica i residui» giallo, linguette dei mesi,
+   zoom, «Adatta larghezza» acceso, le file dei nomi e dei tipi di query, ✎. Il colore si mette con l'attributo data-col (React non lo tocca); il bordo è un'ombra interna e il grassetto 700, così i pulsanti non si allargano. */
+(function(){
+var st=document.createElement('style');st.textContent=
+'button[data-col=xls]:not(:disabled){background:#008B29!important;color:#fff!important;box-shadow:inset 0 0 0 2px #00611d!important;font-weight:700!important}'+
+'button[data-col=doc]:not(:disabled){background:#154889!important;color:#fff!important;box-shadow:inset 0 0 0 2px #0e3460!important;font-weight:700!important}'+
+'button[data-col=del]:not(:disabled){background:#960018!important;color:#fff!important;box-shadow:inset 0 0 0 2px #5e000f!important;font-weight:700!important}'+
+'button[data-col=alt]:not(:disabled){background:#d8cdb0!important;color:#5b2a6b!important;box-shadow:inset 0 0 0 2px #a08f65!important;font-weight:700!important}'+
+'button[data-col=xls]:disabled,button[data-col=doc]:disabled,button[data-col=del]:disabled,button[data-col=alt]:disabled{background:#e5e7eb!important;color:#9ca3af!important;box-shadow:inset 0 0 0 2px #cbd5e1!important}';
+document.head.appendChild(st);
+function colTipo(b){
+ var t=(b.innerText||b.textContent||'').replace(/\s+/g,' ').trim(),ti=b.title||'',bg=getComputedStyle(b).backgroundColor.replace(/\s/g,'');
+ if(b.hasAttribute('data-col-tieni'))return 'keep';
+ if(bg==='rgb(225,6,0)'||bg==='rgb(91,42,107)')return 'keep';                         /* Salva rosso, Annulla morello */
+ if(/💾 Salva|Salvato|Salvataggio/.test(t))return 'keep';
+ if(!t)return 'keep';                                                                  /* pulsanti senza scritta (colori, permesso) */
+ if(b.closest(".tab,.zstep,.btn-100,.btn-fit.on,.btn-yellow,.btn-save,.btn-salva2,.btn-annulla-main,.perm-flag,.pulsp,.yearbar,.tabs"))return 'keep'; /* linguette, zoom, Pubblica i residui, fila dei nomi */
+ if(/^(✎|✏️)$/.test(t))return 'keep';
+ if(/Excel|xlsx|^⬆ Importa$/i.test(t))return 'xls';                                       /* «⬆ Importa» legge anche l'Excel */
+ if(/Word|docx|^📄 (Contratto|Proroga|Trasformazione)$|Aggiorna modello/i.test(t))return 'doc';
+ if(/Elimina|🗑|^−|Svuota|^Togli|Cancella|Rimuovi/.test(t)||(/^✕$/.test(t)&&/Elimina|Togli|Rimuovi/.test(ti)))return 'del';
+ return 'alt';
+}
+var att=false;
+function colGiro(){att=false;var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){var b=bs[i],t=b.textContent+'|'+b.title+'|'+b.className;if(b.getAttribute('data-colt')===t&&b.hasAttribute('data-col'))continue;b.setAttribute('data-colt',t);b.setAttribute('data-col',colTipo(b));}}
+function avvia(){colGiro();new MutationObserver(function(){if(!att){att=true;requestAnimationFrame(colGiro)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});}
+if(document.body)avvia();else document.addEventListener('DOMContentLoaded',avvia);
+})();
 </script>
 </body>
 </html>
