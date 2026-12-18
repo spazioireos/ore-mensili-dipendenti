@@ -197,3 +197,9 @@ tortora; Salva, «Pubblica i residui», «Adatta larghezza» acceso, linguette, 
 verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora conferma; l'Excel del mese si scarica ancora; 390px; 0 errori.
 Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.
+
+**ver244** (18/12/2026, Christian: «Annulla, se presente, sia sempre morello»): `ver244.cjs` (banco 8300, prima `bash collaudo/prepara-banco.sh ver243`) **15/0**:
+confronto con la ver243; scritte e colori di tutti gli altri pulsanti identici nel Tabellone e in Anagrafica; «Annulla» delle finestre Excel e Compila veloce e della
+conferma di «🗑 Svuota mese» morello con scritta gialla, largo come prima, che chiude e lascia i dati; l'«Annulla» già morello dei moduli dell'Anagrafica resta `keep`;
+contrasto 8,33:1; 390px; 0 errori. Batteria: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 ·
+`ver239` 41 · `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39 · `ver243` 24, zero falliti. Nessuna attesa da aggiornare.
