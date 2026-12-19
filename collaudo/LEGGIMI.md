@@ -198,6 +198,9 @@ verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora co
 Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.
 
+**ver245** (19/12/2026, Christian: icone sui pulsanti tortora): `ver245.cjs` **47/0** (banco `bash collaudo/prepara-banco.sh ver244`): Tabellone, Riepiloghi, Anagrafica,
+Costo orario, Query a 1500 e 390px; stessi pulsanti salvo le icone, stessi colori, solo i tortora fuori dalle griglie cambiano, larghezza identica, nessuna icona doppia.
+
 **ver244** (18/12/2026, Christian: «Annulla, se presente, sia sempre morello»): `ver244.cjs` (banco 8300, prima `bash collaudo/prepara-banco.sh ver243`) **15/0**:
 confronto con la ver243; scritte e colori di tutti gli altri pulsanti identici nel Tabellone e in Anagrafica; «Annulla» delle finestre Excel e Compila veloce e della
 conferma di «🗑 Svuota mese» morello con scritta gialla, largo come prima, che chiude e lascia i dati; l'«Annulla» già morello dei moduli dell'Anagrafica resta `keep`;

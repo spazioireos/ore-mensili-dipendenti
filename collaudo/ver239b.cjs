@@ -37,7 +37,7 @@ const scheda=async(pg,nome)=>{ await pg.locator('.ana-wrap button',{hasText:nome
   T('P05 col 💾 il permesso è in archivio (1,5 h EXF)', pr.some(p=>Math.abs(Number(p.ore)-1.5)<1e-9 && p.tipo==='EXF'), JSON.stringify(pr));
   /* ---------- 2) «✔ Aggiungi» nei riquadri del contratto ---------- */
   await K.vai(pg,'ana'); await scheda(pg,'BETA PROVA');
-  for (const [apri,nome] of [['+ Aggiungi proroga','proroga'],['+ Aggiungi trasformazione','trasformazione'],['+ Aggiungi periodo','periodo del monte ore'],['+ Aggiungi massimale','massimale']]){
+  for (const [apri,nome] of [['Aggiungi proroga','proroga'],['Aggiungi trasformazione','trasformazione'],['Aggiungi periodo','periodo del monte ore'],['Aggiungi massimale','massimale']]){
     await pg.getByRole('button',{name:apri}).click(); await pg.waitForTimeout(200);
     const b=pg.getByRole('button',{name:'✔ Aggiungi',exact:true}).first(); const s=await stile(b);
     T('Q01 '+nome+': «✔ Aggiungi» rosso vivo e scritta gialla, 15px, alto ≥40px', rosso(s) && s.fs==='15px' && s.h>=40, JSON.stringify(s));
@@ -47,9 +47,9 @@ const scheda=async(pg,nome)=>{ await pg.locator('.ana-wrap button',{hasText:nome
       if (PNG){ const box=pg.locator('.ana-sheet > div').filter({hasText:'Nuovo livello di inquadramento'}).last(); await box.screenshot({path:PNG+'/dip239-trasformazione-1280.png'}); } }
     await pg.getByRole('button',{name:'Annulla'}).first().click(); await pg.waitForTimeout(150); }
   /* proroga e trasformazione si registrano ancora */
-  await pg.getByRole('button',{name:'+ Aggiungi proroga'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi proroga'}).click(); await pg.waitForTimeout(150);
   await pg.locator('input[placeholder="gg/mm/aa"]').fill('30/06/2027'); await pg.getByRole('button',{name:'✔ Aggiungi',exact:true}).first().click(); await pg.waitForTimeout(300);
-  await pg.getByRole('button',{name:'+ Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
   await pg.locator('.ana-sheet select').filter({has:pg.locator('option[value="F2"]')}).last().selectOption('D3');
   await pg.getByRole('button',{name:'✔ Aggiungi',exact:true}).first().click(); await pg.waitForTimeout(300);
   await pg.locator('.app-header .btn-save').click(); await pg.waitForTimeout(600);
@@ -77,13 +77,13 @@ const scheda=async(pg,nome)=>{ await pg.locator('.ana-wrap button',{hasText:nome
   const i=pg.locator('.content input[placeholder="gg/mm/aaaa"]'); if(await i.count()){ await i.first().fill('15/10/2026'); await pg.waitForTimeout(300); }
   const tq=await pg.locator('.content').innerText();
   T('L03 Query «In forza»: colonne «Livello di inquadramento», «Data avvio / assunzione»', /Livello di inquadramento/.test(tq) && /Data avvio \/ assunzione/.test(tq), tq.slice(0,200));
-  const dQ=await K.scarica(pg,()=>pg.getByRole('button',{name:'⬇️ Esporta Excel'}).first().click(),30000); const hQ=dQ?intest(dQ.f):[];
+  const dQ=await K.scarica(pg,()=>pg.getByRole('button',{name:'Esporta Excel'}).first().click(),30000); const hQ=dQ?intest(dQ.f):[];
   T('X02 Excel «In forza»: «LIVELLO DI INQUADRAMENTO», «DATA AVVIO / ASSUNZIONE»', hQ.includes('LIVELLO DI INQUADRAMENTO') && hQ.includes('DATA AVVIO / ASSUNZIONE'));
   T('E01 0 errori di pagina', E.length===0, E.join(' | '));
   await ctx.close();
   /* ---------- 5) telefono ---------- */
   { const r=await K.apri(br,{w:390,h:900}); await K.vai(r.pg,'ana'); await scheda(r.pg,'BETA PROVA');
-    await r.pg.getByRole('button',{name:'+ Aggiungi trasformazione'}).click(); await r.pg.waitForTimeout(200);
+    await r.pg.getByRole('button',{name:'Aggiungi trasformazione'}).click(); await r.pg.waitForTimeout(200);
     const m=await K.misura(r.pg); const rr=await r.pg.getByRole('button',{name:'✔ Aggiungi',exact:true}).first().evaluate(e=>e.getBoundingClientRect().right);
     T('M01 390px: niente scorrimento laterale, «✔ Aggiungi» dentro lo schermo', !m.lato && rr<=390, m.SW+' / '+Math.round(rr));
     await K.vai(r.pg,'Ott'); await K.carta(r.pg,'ALFA PROVA').locator('table.cal tr').nth(2).locator('td').nth(8).locator('.perm-flag').click(); await r.pg.waitForTimeout(300);

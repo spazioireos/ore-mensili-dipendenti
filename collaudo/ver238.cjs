@@ -21,7 +21,7 @@ async function tutti(ver){ const br=await K.chromium.launch({args:['--no-sandbox
   await K.vai(pg,'ana'); o.ana=await K.scarica(pg,()=>pg.locator('.toolbar').getByRole('button',{name:'📊 Esporta Excel'}).click(),30000);
   await K.vai(pg,'costo'); o.costo=await K.scarica(pg,()=>pg.getByRole('button',{name:'📊 Esporta Excel'}).first().click(),30000);
   await K.vai(pg,'query');
-  const q=async(mode,prep)=>{ await pg.getByRole('button',{name:mode}).click(); await pg.waitForTimeout(400); if(prep) await prep(); return await K.scarica(pg,()=>pg.getByRole('button',{name:'⬇️ Esporta Excel'}).first().click(),30000); };
+  const q=async(mode,prep)=>{ await pg.getByRole('button',{name:mode}).click(); await pg.waitForTimeout(400); if(prep) await prep(); return await K.scarica(pg,()=>pg.getByRole('button',{name:'Esporta Excel'}).first().click(),30000); };
   o.qForza=await q('📅 In forza alla data',async()=>{ const i=pg.locator('.content input[placeholder="gg/mm/aaaa"]'); if(await i.count()){ await i.first().fill('15/10/2026'); await pg.waitForTimeout(300);} });
   o.qTot=await q('➕ Totale su intervallo',async()=>{ const i=pg.locator('.content input[placeholder="gg/mm/aaaa"]'); await i.nth(0).fill('01/10/2026'); await i.nth(1).fill('31/10/2026'); await pg.waitForTimeout(300); });
   o.qMov=await q("🔄 Movimenti nell'anno");

@@ -19,7 +19,7 @@ const ver=process.argv[2]||'dip';
   const txtA=(await K.carta(pg,'ALFA PROVA').innerText()).replace(/\s+/g,' '); const gu=/Già usate: ([\d.,]+) h/.exec(txtA);
   T('A08.05 ver174: Tetto annuo «Già usate» = consumoTetto del motore (set rese + ott ore a cedolino + erosive)', gu && Math.abs(parseFloat(gu[1].replace(/\./g,'').replace(',','.'))-tet)<0.0015, (gu&&gu[1])+' vs '+tet);
   /* + Dipendente */
-  await pg.getByRole('button',{name:'+ Dipendente'}).click(); await pg.waitForTimeout(500);
+  await pg.getByRole('button',{name:'Dipendente'}).click(); await pg.waitForTimeout(500);
   const s2=await pg.locator('.monthstrip').innerText(); const nd=(await pg.locator('.ana-sheet').innerText()).indexOf('NUOVO DIPENDENTE')!==-1;
   T('A08.06 «+ Dipendente» crea la scheda e apre l\'Anagrafica (nasce mensilizzato dal 01/10/2026)', /Anagrafica/.test(s2) && nd && /01\/10\/2026/.test(await pg.locator('.ana-sheet').innerText()));
   /* elimina con conferma */

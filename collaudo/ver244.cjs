@@ -1,13 +1,13 @@
 /* Collaudo ver244 (18/12/2026, dati INVENTATI). Christian: «Annulla, se presente, sia sempre morello». Ogni pulsante con «Annulla» nella scritta
    è morello #5b2a6b con scritta gialla #ffe600 (come «Annulla» della ver242). Solo colori. Confronto con la ver243
-   (banco: bash collaudo/prepara-banco.sh ver243). Uso: node collaudo/ver244.cjs [cartella-png] */
+   (banco: bash collaudo/prepara-banco.sh ver243). Uso: node collaudo/ver244.cjs [cartella-png]    ver245: le icone dei pulsanti tortora si tolgono prima del confronto (aggiornato, non aggirato). */
 const K=require('./a00-comune.cjs'); const R=K.contatore('ver244'); const T=R.T;
 const PNG=process.argv[2]||'';
 const TORT='rgb(216, 205, 176)', MOR='rgb(91, 42, 107)', GIALLO='rgb(255, 230, 0)';
 const st=loc=>loc.first().evaluate(b=>{ const c=getComputedStyle(b); return {bg:c.backgroundColor,co:c.color,fw:c.fontWeight,w:Math.round(b.getBoundingClientRect().width),col:b.getAttribute('data-col')}; });
 const btn=(pg,txt,sel)=>pg.locator((sel||'')+' button',{hasText:txt});
-const testi=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/\s+/g,' ').trim()));
-const colori=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent && !/Annulla/.test(b.innerText)).map(b=>b.innerText.replace(/\s+/g,' ').trim()+'='+getComputedStyle(b).backgroundColor));
+const testi=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()));
+const colori=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent && !/Annulla/.test(b.innerText)).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()+'='+getComputedStyle(b).backgroundColor));
 function lum(rgb){ const v=rgb.match(/\d+/g).slice(0,3).map(x=>{ x=x/255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
 const contr=(a,b)=>{ const x=lum(a),y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
 async function excelModal(pg){ await btn(pg,'Excel','.app-header').first().click(); await pg.waitForTimeout(400); }
@@ -45,7 +45,7 @@ async function excelModal(pg){ await btn(pg,'Excel','.app-header').first().click
   await K.vai(pg,'ana');
   T('N02 Anagrafica: stesse scritte e stessi colori della ver243', JSON.stringify(await testi(pg))===JSON.stringify(V.ana) && JSON.stringify(await colori(pg))===JSON.stringify(V.anaCol));
   await pg.locator('.ana-wrap button',{hasText:'BETA PROVA'}).first().click(); await pg.waitForTimeout(500);
-  await btn(pg,'+ Aggiungi proroga').first().click(); await pg.waitForTimeout(300);
+  await btn(pg,'Aggiungi proroga').first().click(); await pg.waitForTimeout(300);
   const pa=await st(btn(pg,'Annulla','.form-agg-fondo'));
   T('C09 modulo «+ Aggiungi proroga»: «Annulla» morello con scritta gialla, esattamente come prima (data-col keep)', pa.bg===MOR && pa.co===GIALLO && pa.col==='keep', pa.bg+' '+pa.col);
   await pg.setViewportSize({width:390,height:800}); await K.vai(pg,'Ott'); const m=await K.misura(pg);

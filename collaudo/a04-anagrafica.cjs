@@ -35,7 +35,7 @@ const ver=process.argv[2]||'dip';
   const vis=await campo('Rimborso — per quanti mesi').count(); await sel.selectOption({label:opts.find(o=>/Forfait/.test(o))}); await pg.waitForTimeout(200);
   T('A04.11 «Mensile» mostra «Rimborso — per quanti mesi», «Forfait» la nasconde', vis===1 && await campo('Rimborso — per quanti mesi').count()===0);
   /* TFR per anno */
-  await pg.getByRole('button',{name:'+ Aggiungi anno'}).click(); await pg.waitForTimeout(200);
+  await pg.getByRole('button',{name:'Aggiungi anno'}).click(); await pg.waitForTimeout(200);
   const ntfr=await pg.locator('.ana-sheet').getByText('non più in uso').count();
   T('A04.12 «+ Aggiungi anno» nel TFR per anno: le due caselle vecchie dicono «non più in uso»', ntfr>=1, ntfr);
   /* codice operatore */
@@ -45,12 +45,12 @@ const ver=process.argv[2]||'dip';
   await pg.waitForTimeout(300); const sig=await campo('Codice operatore (automatico)').locator('input').inputValue();
   T('A04.13 🔖 Assegna i codici: chiede conferma e BETA PROVA riceve BET1 (sola lettura)', /BET1/.test(dlg) && sig==='BET1' && await campo('Codice operatore (automatico)').locator('input').isDisabled(), sig+' / '+dlg.slice(0,120));
   /* proroga */
-  await pg.getByRole('button',{name:'+ Aggiungi proroga'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi proroga'}).click(); await pg.waitForTimeout(150);
   await pg.locator('input[placeholder="gg/mm/aa"]').fill('30/06/2027'); await pg.getByRole('button',{name:'✔ Aggiungi'}).first().click(); await pg.waitForTimeout(300);
   const tsh=(await pg.locator('.ana-sheet').innerText()).replace(/\s+/g,' ');
   T('A04.14 + Aggiungi proroga: «1ª proroga → 30/06/2027» e avvio automatico 01/01/2027', /1ª proroga → 30\/06\/2027/.test(tsh) && (await campo('Data di avvio proroga (automatica)').locator('input').inputValue())==='01/01/2027', await campo('Data di avvio proroga (automatica)').locator('input').inputValue());
   /* trasformazione */
-  await pg.getByRole('button',{name:'+ Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
   await pg.getByRole('button',{name:'✔ Aggiungi'}).first().click(); await pg.waitForTimeout(200);
   T('A04.15 trasformazione vuota: rifiutata col motivo', /Compila almeno|Indica|serve/i.test(await pg.locator('.ana-sheet').innerText()));
   if(await pg.locator('input[placeholder="es. D2"]').count()) await pg.locator('input[placeholder="es. D2"]').fill('D3'); else await pg.locator('.ana-sheet select').filter({has:pg.locator('option[value="F2"]')}).last().selectOption('D3');   /* ver239: «Nuovo livello» è una tendina (attesa aggiornata, non aggirata) */ await pg.locator('input[placeholder="es. 100 (0 per togliere)"]').fill('1.500,00');
@@ -58,7 +58,7 @@ const ver=process.argv[2]||'dip';
   const tr=(await pg.locator('.ana-sheet').innerText()).replace(/\s+/g,' ');
   T('A04.16 trasformazione D3 con superminimo «1.500,00» registrata (ver136: cNum capisce le migliaia)', /D3/.test(tr) && /1\.500,00/.test(tr), tr.slice(tr.indexOf('Trasformazioni registrate'),tr.indexOf('Trasformazioni registrate')+120));
   /* monte ore temporaneo */
-  await pg.getByRole('button',{name:'+ Aggiungi periodo'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi periodo'}).click(); await pg.waitForTimeout(150);
   await pg.locator('input[placeholder="es. 20"]').fill('-20'); await pg.getByRole('button',{name:'✔ Aggiungi'}).first().click(); await pg.waitForTimeout(200);
   const otTxt=(await pg.locator('.ana-sheet').innerText()).replace(/\s+/g,' '); const otSez=otTxt.split('Monte ore (anche temporaneo)')[1].split('Mensilizzazione')[0];
   T('A04.17 monte ore temporaneo «-20»: deve essere rifiutato', !/-20|−20/.test(otSez), otSez.slice(otSez.indexOf('Nessun')>=0?otSez.indexOf('Nessun'):0, 200));
@@ -66,9 +66,9 @@ const ver=process.argv[2]||'dip';
   T('A04.18 effetto nel Tabellone di novembre di BETA (ORE SETT / ORE MESE non negative)', !/-\d/.test(pillN), pillN.slice(0,160));
   await K.vai(pg,'ana'); await scheda('BETA PROVA');
   /* massimale servizio per servizio */
-  await pg.getByRole('button',{name:'+ Aggiungi massimale'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi massimale'}).click(); await pg.waitForTimeout(150);
   await pg.locator('input[placeholder="es. 2026"]').fill('2026');
-  await pg.getByRole('button',{name:'+ Aggiungi servizio'}).click(); await pg.getByRole('button',{name:'+ Aggiungi servizio'}).click(); await pg.waitForTimeout(100);
+  await pg.getByRole('button',{name:'Aggiungi servizio'}).click(); await pg.getByRole('button',{name:'Aggiungi servizio'}).click(); await pg.waitForTimeout(100);
   const nomi=pg.locator('input[placeholder="nome del servizio"]'), ore=pg.locator('input[placeholder="ore"]');
   await nomi.nth(0).fill('SERVIZIO UNO'); await ore.nth(0).fill('200'); await nomi.nth(1).fill('SERVIZIO DUE'); await ore.nth(1).fill('208,5'); await pg.waitForTimeout(150);
   T('A04.19 servizio per servizio: totale 408,500 mostrato mentre si scrive', /Totale delle righe: 408,500 h/.test(await pg.locator('.ana-sheet').innerText()));
@@ -87,7 +87,7 @@ const ver=process.argv[2]||'dip';
   T('A04.24 col 💾: sigla, proroga, trasformazione (superminimo 1500), orario temporaneo e massimale con voci arrivano in archivio', b.sigla==='BET1' && b.proroghe.length===1 && b.trasformazioni.some(t=>t.superminimo===1500) && b.orariTemp.length>=1 && b.tettiAnnui.some(t=>(t.voci||[]).length===2), JSON.stringify({s:b.sigla,p:b.proroghe,t:b.trasformazioni,o:b.orariTemp,m:b.tettiAnnui}).slice(0,300));
   /* trasformazione con monte ore negativo, ✕ senza conferma */
   await K.vai(pg,'ana'); await scheda('GAMMA PROVA');
-  await pg.getByRole('button',{name:'+ Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
   await pg.locator('input[placeholder="es. 24"]').fill('-15'); await pg.getByRole('button',{name:'✔ Aggiungi'}).first().click(); await pg.waitForTimeout(300);
   const trG=(await pg.locator('.ana-sheet').innerText()).replace(/\s+/g,' ');
   T('A04.26 trasformazione con «Nuovo monte ore/sett» −15: deve essere rifiutata', !/-15|−15/.test(trG.split('Trasformazioni registrate')[1].split('Monte ore (anche')[0]), trG.split('Trasformazioni registrate')[1].slice(0,90));

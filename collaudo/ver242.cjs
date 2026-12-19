@@ -53,7 +53,7 @@ const apriPerm=async(pg,giorno)=>{ await K.carta(pg,'ALFA PROVA').locator('table
   const tbA=await pg.locator('.toolbar').first().evaluate(t=>{ const b=[...t.querySelectorAll('button')]; const s=t.querySelector('.btn-save'); return { ultimo:b[b.length-1]===s, destra:Math.round(t.getBoundingClientRect().right-s.getBoundingClientRect().right) }; });
   T('S01 Anagrafica: «💾 Salva» della barra l\'ultimo a destra', tbA.ultimo && tbA.destra<=2, JSON.stringify(tbA));
   const st0=JSON.stringify((await K.statoLS(pg)).dipendenti.find(d=>d.id==='b'));
-  const moduli=[['+ Aggiungi proroga','proroga'],['+ Aggiungi trasformazione','trasformazione'],['+ Aggiungi periodo','periodo del monte ore'],['+ Aggiungi massimale','massimale']];
+  const moduli=[['Aggiungi proroga','proroga'],['Aggiungi trasformazione','trasformazione'],['Aggiungi periodo','periodo del monte ore'],['Aggiungi massimale','massimale']];
   for (const [apri,nome] of moduli){
     await pg.getByRole('button',{name:apri}).click(); await pg.waitForTimeout(200);
     const F=pg.locator('.ana-sheet .form-agg'); const n=await F.count();
@@ -67,13 +67,13 @@ const apriPerm=async(pg,giorno)=>{ await K.carta(pg,'ALFA PROVA').locator('table
     T('Q04 '+nome+': «Annulla» chiude il modulo', (await F.count())===0 && (await pg.getByRole('button',{name:apri}).count())===1); }
   T('Q05 «Annulla» non ha scritto niente (scheda in archivio identica e 💾 spento)', JSON.stringify((await K.statoLS(pg)).dipendenti.find(d=>d.id==='b'))===st0 && await pg.locator('.app-header .btn-save').isDisabled());
   /* i quattro «✔ Aggiungi» registrano ancora */
-  await pg.getByRole('button',{name:'+ Aggiungi proroga'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi proroga'}).click(); await pg.waitForTimeout(150);
   await pg.locator('input[placeholder="gg/mm/aa"]').fill('30/06/2027'); await pg.locator('.form-agg .btn-salva2').click(); await pg.waitForTimeout(250);
-  await pg.getByRole('button',{name:'+ Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi trasformazione'}).click(); await pg.waitForTimeout(150);
   await pg.locator('.form-agg select').filter({has:pg.locator('option[value="F2"]')}).selectOption('D3'); await pg.locator('.form-agg .btn-salva2').click(); await pg.waitForTimeout(250);
-  await pg.getByRole('button',{name:'+ Aggiungi periodo'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi periodo'}).click(); await pg.waitForTimeout(150);
   await pg.locator('.form-agg input[placeholder="es. 20"]').fill('20'); await pg.locator('.form-agg .btn-salva2').click(); await pg.waitForTimeout(250);
-  await pg.getByRole('button',{name:'+ Aggiungi massimale'}).click(); await pg.waitForTimeout(150);
+  await pg.getByRole('button',{name:'Aggiungi massimale'}).click(); await pg.waitForTimeout(150);
   await pg.locator('.form-agg input[placeholder="es. 2026"]').fill('2027'); await pg.locator('.form-agg input[placeholder="es. 500"]').fill('300');
   await pg.locator('.form-agg .btn-salva2').click(); await pg.waitForTimeout(250);
   T('Q06 dopo i quattro «✔ Aggiungi» i moduli si chiudono', (await pg.locator('.form-agg').count())===0);

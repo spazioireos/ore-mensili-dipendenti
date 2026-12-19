@@ -47,7 +47,7 @@ const ver=process.argv[2]||'dip';
   T('A03.14 il salvataggio successivo di B non chiede più', (await pB.locator('.modal').count())===0 && (await K.statoLS(pA)).dati['2026-10'].c.giorni[2]==='12,5');
   await pB.close();
   /* backup JSON */
-  const p=pA; dls.length=0; await p.getByRole('button',{name:'⬇ Backup'}).click(); await p.waitForTimeout(1200);
+  const p=pA; dls.length=0; await p.getByRole('button',{name:'Backup'}).click(); await p.waitForTimeout(1200);
   const bk=dls[0]; let bj=null; try{ bj=JSON.parse(fs.readFileSync(bk.f,'utf8')); }catch(e){}
   T('A03.15 ⬇ Backup scarica un JSON con «version: 4» e i 3 dipendenti', bj && bj.version===4 && bj.dipendenti.length===3, bk&&bk.nome);
   T('A03.16 nome del backup secondo la convenzione «… - ggmmmaa - '+K.APPV+' - HH.MM.json»', /^Spazio Ireos Report Ore backup - \d{2}[a-z]{3}\d{2} - ver\d+ - \d{2}\.\d{2}\.json$/.test(bk.nome), bk.nome);

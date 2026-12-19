@@ -72,7 +72,7 @@ const coDet=async(pg,nome)=>{ await K.vai(pg,'costo'); await pg.locator('button'
   T('D09 voci dell\'elenco salvate prima («EDUCATORE», «UFFICIO/I»): scelte nella tendina, niente casella di testo', await campo(pg,'Qualifica / ruolo').locator('select').inputValue()==='EDUCATORE' && await campo(pg,'Ambito di lavoro').locator('select').inputValue()==='UFFICIO/I' && await campo(pg,'Qualifica / ruolo').locator('input.ana-altro').count()===0);
   /* trasformazione: «Nuovo livello» è una tendina */
   await pg.locator('.ana-wrap button',{hasText:'GAMMA PROVA'}).first().click(); await pg.waitForTimeout(400);
-  await pg.getByRole('button',{name:'+ Aggiungi trasformazione'}).click(); await pg.waitForTimeout(200);
+  await pg.getByRole('button',{name:'Aggiungi trasformazione'}).click(); await pg.waitForTimeout(200);
   const tSel=pg.locator('.ana-sheet select').filter({has:pg.locator('option[value="F2"]')}).last(); const oT=await opzioni(tSel);
   T('D10 «Nuovo livello» della trasformazione: tendina «—» + 13 livelli', JSON.stringify(oT)===JSON.stringify(['—'].concat(LIV)), oT.join('|'));
   await pg.getByRole('button',{name:'✔ Aggiungi'}).first().click(); await pg.waitForTimeout(200);
