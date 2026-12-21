@@ -775,8 +775,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver245";
-const APP_DATA = "19dic26";
+const APP_VER = "ver246";
+const APP_DATA = "21dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -1849,6 +1849,19 @@ function tettoVoci(t){
   return (t && Array.isArray(t.voci) ? t.voci : []).map(function(v){
     return { nome:String((v&&v.nome)||"").trim(), ore:parseFloat(String(v&&v.ore).replace(",",".")) };
   }).filter(function(v){ return v.nome!=="" && !isNaN(v.ore) && v.ore>0; });
+}
+/* ver246 (21/12/2026, Christian: «In collaboratori, quando inserisco un servizio, proponimi servizi già registrati per facilitarmi» → «fai lo stesso in dipendenti»):
+   i nomi dei servizi già registrati, da proporre nella casella «nome del servizio» del massimale: le voci dei massimali di tutti i dipendenti
+   e, in sola lettura dallo stesso browser, il Listino e i servizi delle schede di Collaboratori. Senza doppioni (maiuscole e spazi ignorati), in ordine alfabetico. */
+function svcNomiDip(state){
+  const visti = {}, out = [];
+  function metti(x){ const nm = String(x||"").replace(/\s+/g," ").trim(); if (!nm) return; const k = nm.toUpperCase(); if (visti[k]) return; visti[k] = 1; out.push(nm); }
+  ((state && state.dipendenti) || []).forEach(function(dp){ (Array.isArray(dp.tettiAnnui) ? dp.tettiAnnui : []).forEach(function(t){ tettoVoci(t).forEach(function(v){ metti(v.nome); }); }); });
+  try { const l = JSON.parse(localStorage.getItem("spazioireos_opoc_listino") || "[]"); (Array.isArray(l) ? l : []).forEach(function(x){ metti(x && x.nome); }); } catch(e){}
+  try { const d = JSON.parse(localStorage.getItem("spazioireos_opoc") || "[]"); const ops = Array.isArray(d) ? d : ((d && d.operatori) || []);
+    ops.forEach(function(o){ const ys = (o && o.years) || {}; Object.keys(ys).forEach(function(y){ ((ys[y] && ys[y].services) || []).forEach(function(sv){ metti(sv && sv.name); }); }); }); } catch(e){}
+  out.sort(function(a,b){ return a.toUpperCase() < b.toUpperCase() ? -1 : (a.toUpperCase() > b.toUpperCase() ? 1 : 0); });
+  return out;
 }
 function tettoVociSomma(voci){ let s=0; (voci||[]).forEach(function(v){ s += Number(v.ore)||0; }); return R2(s,3); }
 function tettoEntryForPeriod(dp,y,m){                                      // il massimale vigente, con le sue voci
@@ -5497,11 +5510,12 @@ function SchedaContratto(props){
               <div style={{ fontSize:"12.5px", fontWeight:700, color:"#334155", marginBottom:"4px" }}>Oppure scrivilo servizio per servizio</div>
               {ntVoci.map(function(v,i){ return (
                 <div key={"nv"+i} style={{ display:"flex", gap:"6px", alignItems:"center", marginBottom:"4px", flexWrap:"wrap" }}>
-                  <input value={v.nome} placeholder="nome del servizio" style={Object.assign({width:"210px"}, giallo)} onChange={function(e){ setVoce(i,"nome",e.target.value); }} />
+                  <input value={v.nome} placeholder="nome del servizio" list="dip-svc-nomi" autoComplete="off" title="Scrivi o scegli un servizio già registrato" style={Object.assign({width:"210px"}, giallo)} onChange={function(e){ setVoce(i,"nome",e.target.value); }} />
                   <input value={v.ore} inputMode="decimal" placeholder="ore" style={Object.assign({width:"90px"}, giallo)} onChange={function(e){ setVoce(i,"ore",e.target.value); }} />
                   <button className="voce-del" title="Togli questa riga" onClick={function(){ delVoce(i); }}>✕</button>
                 </div>
               ); })}
+              <datalist id="dip-svc-nomi">{(props.svcNomi || []).map(function(n){ return <option key={n} value={n} />; })}</datalist>
               <button className="btn btn-gray" onClick={addVoce}>+ Aggiungi servizio</button>
               {ntVoci.length ? <div style={{ fontSize:"12.5px", color:"#475569", marginTop:"4px" }}>Totale delle righe: <b>{fmtH(sommaVoci)} h</b> — è questo il massimale dell'anno.</div> : null}
               <div style={{ fontSize:"11.5px", color:"#64748b", marginTop:"3px", lineHeight:1.35 }}>Serve a te per sapere <b>come hai assegnato</b> il tetto. ⚠️ Le ore <b>consumate</b> restano complessive: nel Tabellone il giorno è un numero solo e non dice a quale servizio appartiene.</div>
@@ -8456,7 +8470,7 @@ function Anagrafica(props){
               </div>
             </div>
           ); })}
-          <SchedaContratto dp={dp} onPatch={props.onDipPatch} />
+          <SchedaContratto dp={dp} onPatch={props.onDipPatch} svcNomi={svcNomiDip(state)} />
         </div>}
       </div>
     </div>

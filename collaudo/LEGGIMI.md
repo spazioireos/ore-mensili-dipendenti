@@ -198,6 +198,14 @@ verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora co
 Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.
 
+**ver246** (21/12/2026, Christian: «fai lo stesso in dipendenti», cioè i servizi già registrati proposti mentre si scrive): `ver246.cjs` **17/0** (banco
+`bash collaudo/prepara-banco.sh ver245`): suggerimenti sulla casella «nome del servizio» del massimale (voci dei massimali di tutti i dipendenti, Listino e schede
+di Collaboratori nello stesso browser, senza doppioni, in ordine alfabetico), stessi pulsanti e larghezza della ver245, 💾 in alto a destra, servizio scelto salvato
+solo col 💾, dati di Collaboratori non toccati, 390px. Con `PNG=<cartella>` salva l'anteprima del riquadro. Batteria a zero falliti: `a01` 32 · `a02` 50 ·
+`a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver213` 28 · `ver218` 17 · `ver224` 22 · `ver227` 19 · `ver230` 17 · `ver231` 13 · `ver232` 16 · `ver234` 12 ·
+`ver235` 24 · `ver236` 44 · `ver237` 15 · `ver238` 50 · `ver239` 41 · `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39 · `ver243` 24 · `ver244` 15 · `ver245` 47
+(`ver224` e `ver227` girano sul banco comune 8340: rifarne la copia di `dip` con `localizza.py` prima di lanciarle).
+
 **ver245** (19/12/2026, Christian: icone sui pulsanti tortora): `ver245.cjs` **47/0** (banco `bash collaudo/prepara-banco.sh ver244`): Tabellone, Riepiloghi, Anagrafica,
 Costo orario, Query a 1500 e 390px; stessi pulsanti salvo le icone, stessi colori, solo i tortora fuori dalle griglie cambiano, larghezza identica, nessuna icona doppia.
 
