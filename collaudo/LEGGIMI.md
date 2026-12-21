@@ -198,6 +198,9 @@ verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora co
 Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.
 
+**ver248** (21/12/2026, Christian: «fai tutto e porta su main»; scadenza «//» a tempo indeterminato nella lettera di variazione): `ver248.cjs` **17/0** (banco `bash collaudo/prepara-banco.sh ver247`;
+con `MODVERO=` il modello ver3 dallo scratchpad: nessun segnaposto rimasto). `ver237` 15/0 · `ver240` 11/0 · `ver241` 25/0 · `ver246` 17/0. ⚠️ `ver247.cjs` W09 fallisce di proposito (aspetta la scadenza vuota).
+
 **ver247** (21/12/2026, Christian: «ok ver 247», segnaposto del modello di variazione): `ver247.cjs` **17/0** (banco `bash collaudo/prepara-banco.sh ver246`):
 lettera «📄 Trasformazione» con un modello INVENTATO che ha gli stessi 15 segnaposto del modello di variazione di Christian (ver246: 13 nomi rimasti); BETA tempo
 determinato passato a indeterminato (tipo prima della variazione, scadenza originaria, domicilio, «La Lavoratrice», firma), GAMMA indeterminato (scadenza vuota senza

@@ -775,7 +775,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver247";
+const APP_VER = "ver248";
 const APP_DATA = "21dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -5005,7 +5005,7 @@ function trasformazioneValues(dp){
     "SESSO":a.sesso||"", "CAP_RESIDENZA":a.capRes||"", "EMAIL":a.email||"",   /* ver237 (M5) */
     /* ver247 (21/12/2026, Christian: «ok ver 247»): i nomi del «Modello variazione contratto dipendenti con segnaposto - 19dic26 - ver1» */
     "NUMERO_MODIFICA":modnr, "DATA_CONTRATTO_ORIGINARIO":dlong(a.dataContratto),
-    "DATA_SCADENZA_ORIGINARIO":(tipoPrimaVariazione(dp)==="determinato"?dlong(dp.scadenza):""),
+    "DATA_SCADENZA_ORIGINARIO":(tipoPrimaVariazione(dp)==="determinato"?dlong(dp.scadenza):"//"),
     "NOME_COGNOME":nomeCognomeLett(a,dp), "RESIDENZA":[a.luogoRes,a.indRes].filter(Boolean).join(" – "),
     "DATA_NASCITA_CON_ARTICOLO":conArticolo(a.dataNascita,"il"),
     "INDIRIZZO_VIA":indirizzoLett(a).via, "INDIRIZZO_CAP_CITTA":indirizzoLett(a).capCitta,
