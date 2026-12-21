@@ -775,7 +775,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver246";
+const APP_VER = "ver247";
 const APP_DATA = "21dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -5002,9 +5002,34 @@ function trasformazioneValues(dp){
     "LUOGO_NASCITA":a.luogoNascita||"", "DATA_NASCITA":dlong(a.dataNascita), "LUOGO_RESIDENZA":a.luogoRes||"", "IND_RESIDENZA":a.indRes||"",
     "CF":a.cf||"", "DETERMINATO":(tipoNow(dp)==="determinato"?"DETERMINATO":"INDETERMINATO"),
     "CONTENUTO_MODIFICA":(a.contenutoModifica&&String(a.contenutoModifica).trim()!=="")?a.contenutoModifica:autoContenuto(dp), "DATA_ATTO":dlong(a.dataProrogaAtto),
-    "SESSO":a.sesso||"", "CAP_RESIDENZA":a.capRes||"", "EMAIL":a.email||""   /* ver237 (M5) */
+    "SESSO":a.sesso||"", "CAP_RESIDENZA":a.capRes||"", "EMAIL":a.email||"",   /* ver237 (M5) */
+    /* ver247 (21/12/2026, Christian: «ok ver 247»): i nomi del «Modello variazione contratto dipendenti con segnaposto - 19dic26 - ver1» */
+    "NUMERO_MODIFICA":modnr, "DATA_CONTRATTO_ORIGINARIO":dlong(a.dataContratto),
+    "DATA_SCADENZA_ORIGINARIO":(tipoPrimaVariazione(dp)==="determinato"?dlong(dp.scadenza):""),
+    "NOME_COGNOME":nomeCognomeLett(a,dp), "RESIDENZA":[a.luogoRes,a.indRes].filter(Boolean).join(" – "),
+    "DATA_NASCITA_CON_ARTICOLO":conArticolo(a.dataNascita,"il"),
+    "INDIRIZZO_VIA":indirizzoLett(a).via, "INDIRIZZO_CAP_CITTA":indirizzoLett(a).capCitta,
+    "TIPO_RAPPORTO":(tipoPrimaVariazione(dp)==="determinato"?"DETERMINATO":"INDETERMINATO"),
+    "CORPO_MODIFICA":(a.contenutoModifica&&String(a.contenutoModifica).trim()!=="")?a.contenutoModifica:autoContenuto(dp),
+    "LAVORATORE_QUALIFICA":sessoLett(a)==="F"?"La Lavoratrice":sessoLett(a)==="M"?"Il Lavoratore":"Il Lavoratore / La Lavoratrice",
+    "LUOGO_FIRMA":"Milano", "DATA_FIRMA_ESTESA":dataEstesa(dfull(a.dataProrogaAtto))
   };
 }
+/* ver247: tipo di rapporto PRIMA della variazione (il mese prima della decorrenza dell'ultima trasformazione registrata) */
+function tipoPrimaVariazione(dp){
+  const l=trasfOrder(dp); if(!l.length) return tipoNow(dp);
+  const di=ymdIt(l[l.length-1].data); if(!di) return tipoNow(dp);
+  let y=Math.floor(di/10000), m=Math.floor((di%10000)/100)-1; if(m<1){ m=12; y--; }
+  return tipoAt(dp,y,m);
+}
+/* ver247: indirizzo della lettera = domicilio; se il domicilio è vuoto, la residenza */
+function indirizzoLett(a){
+  const dom=String(a.indDom||"").trim()!=="" || String(a.luogoDom||"").trim()!=="";
+  const via=dom?a.indDom:a.indRes, cap=dom?a.capDom:a.capRes, citta=dom?a.luogoDom:a.luogoRes;
+  return { via:String(via||"").trim(), capCitta:[cap,citta].map(function(v){ return String(v||"").trim(); }).filter(Boolean).join(" ") };
+}
+/* ver247: a tempo indeterminato la scadenza originaria resta vuota di proposito */
+function vuotiTrasf(dp){ const o={}; if (tipoPrimaVariazione(dp)!=="determinato"){ o.DATA_SCADENZA_ORIGINARIO=1; } return o; }
 function generaProroga(dp, onErr, onOk){
   if (prorogheList(dp).length === 0){ if (onErr) onErr(new Error("Questo dipendente non ha proroghe: aggiungine una nella scheda (sezione Proroghe, dal tasto ✎) prima di generare la lettera di proroga.")); return; }
   const _bd=firstBadDate(dp); if(_bd){ if(onErr) onErr(new Error('Data non valida: "'+_bd+'". Correggi le date in formato gg/mm/aaaa nella scheda prima di generare.')); return; }
@@ -5056,7 +5081,7 @@ function generaTrasformazione(dp, onErr, onOk){
   const pers=templateTrasfPersonalizzato();
   JSZip.loadAsync(b64ToU8(getTemplateTrasfB64())).then(function(zip){
     return zip.file("word/document.xml").async("string").then(function(xml){
-      const r=compilaModello(xml, vals, false);   /* ver237: M4/M5 */
+      const r=compilaModello(xml, vals, false, vuotiTrasf(dp));   /* ver237: M4/M5 · ver247: scadenza vuota se indeterminato */
       if (!lettereControllo("Trasformazione", r)) throw new Error("Lettera non generata (annullata da te): completa la scheda o il modello e riprova.");
       zip.file("word/document.xml", r.xml);
       return zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document" });

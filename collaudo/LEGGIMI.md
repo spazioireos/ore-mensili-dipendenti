@@ -198,6 +198,13 @@ verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora co
 Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.
 
+**ver247** (21/12/2026, Christian: «ok ver 247», segnaposto del modello di variazione): `ver247.cjs` **17/0** (banco `bash collaudo/prepara-banco.sh ver246`):
+lettera «📄 Trasformazione» con un modello INVENTATO che ha gli stessi 15 segnaposto del modello di variazione di Christian (ver246: 13 nomi rimasti); BETA tempo
+determinato passato a indeterminato (tipo prima della variazione, scadenza originaria, domicilio, «La Lavoratrice», firma), GAMMA indeterminato (scadenza vuota senza
+domanda, residenza, testo scritto a mano, «Il Lavoratore»), ALFA senza sesso; modello coi nomi di prima identico alla ver246. Con `MODVERO=<docx> OUT=<cartella>`
+prova anche il modello vero (solo nello scratchpad) e salva le lettere di prova. Batteria: `a01` 32 · `a04` 30 · `a06` 23 · `ver237` 15 · `ver240` 11 · `ver241` 25 ·
+`ver245` 47 · `ver246` 17, zero falliti.
+
 **ver246** (21/12/2026, Christian: «fai lo stesso in dipendenti», cioè i servizi già registrati proposti mentre si scrive): `ver246.cjs` **17/0** (banco
 `bash collaudo/prepara-banco.sh ver245`): suggerimenti sulla casella «nome del servizio» del massimale (voci dei massimali di tutti i dipendenti, Listino e schede
 di Collaboratori nello stesso browser, senza doppioni, in ordine alfabetico), stessi pulsanti e larghezza della ver245, 💾 in alto a destra, servizio scelto salvato
