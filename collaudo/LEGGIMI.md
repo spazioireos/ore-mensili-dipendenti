@@ -198,6 +198,13 @@ verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora co
 Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.
 
+**ver249** (22/12/2026, Christian: «Crea un secondo pulsante report paghe con questo sistema»; secondo report paghe con le supplementari spalmate in proporzione):
+`ver249.cjs` **30/0** (banco `bash collaudo/prepara-banco.sh ver248`; dati inventati: 10 giorni uguali da 5 h, giorni da 6 e 4 h, supplementari oltre le eccedenze,
+nessuna supplementare; il report di prima identico alla ver248; 390 · 1280 · 1500px). Batteria: `ver239` 41/0 · `ver242` 39/0 · `ver243` 24/0 · `ver245` 47/0 ·
+`ver221` 20/0 · `ver216` 13/0 · `ver234` 12/0 · `a01` 32/0 · `a06` 23/0 · `a07` 64/0. ⚠️ Attese aggiornate, non aggirate: `ver243` (il pulsante nuovo si toglie dal
+confronto; sotto i 1900px il «PIN» va nella seconda riga, il 💾 resta nella prima), `ver245` (pulsante nuovo tolto dal confronto), `a01` (pulsante cercato col nome
+esatto). ⚠️ `ver208` non gira: chiede il banco `/ver207/`, non più presente (nessun legame con la ver249).
+
 **ver248** (21/12/2026, Christian: «fai tutto e porta su main»; scadenza «//» a tempo indeterminato nella lettera di variazione): `ver248.cjs` **17/0** (banco `bash collaudo/prepara-banco.sh ver247`;
 con `MODVERO=` il modello ver3 dallo scratchpad: nessun segnaposto rimasto). `ver237` 15/0 · `ver240` 11/0 · `ver241` 25/0 · `ver246` 17/0. ⚠️ `ver247.cjs` W09 fallisce di proposito (aspetta la scadenza vuota).
 
