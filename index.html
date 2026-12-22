@@ -718,8 +718,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
 .app-header .btn-save{ margin-left:auto; }
 .app-header .hdr-break{ display:none; flex-basis:100%; height:0; }
 /* ver249: col secondo report per le paghe la testata sta su una riga solo da 1900px (prima da 1500): sotto, il 💾 resta in fondo alla prima riga */
-@media (min-width:1900px){ .app-header .btn-save{ order:1; } .app-header .monthstrip{ order:2; } }
-@media (max-width:1899px){ .app-header .hdr-break{ display:block; }
+/* ver250: col terzo report per le paghe la testata sta su una riga solo da 2350px (misurato): sotto, il 💾 resta in fondo alla prima riga */
+@media (min-width:2350px){ .app-header .btn-save{ order:1; } .app-header .monthstrip{ order:2; } }
+@media (max-width:2349px){ .app-header .hdr-break{ display:block; }
   .app-header{ row-gap:0; padding-top:3px; padding-bottom:3px; }
   .app-header > :not(.monthstrip):not(.hdr-break){ margin-top:5px; margin-bottom:5px; }
   .app-header .monthstrip{ margin-top:11px; margin-bottom:-3px; } }
@@ -776,7 +777,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver249";
+const APP_VER = "ver250";
 const APP_DATA = "22dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -3399,7 +3400,11 @@ function esportaPDFPaghe(state, pairs, opz){
   /* ver249 (Christian, 22/12/2026: «Crea un secondo pulsante report paghe con questo sistema»): con opz.spalma le supplementari
      del mese (stesso totale) si spalmano IN PROPORZIONE all'eccedenza di ogni giorno oltre la quota, invece di riempire per
      primi i giorni con l'eccedenza più alta. Tutto il resto del report è identico. */
+  /* ver250 (Christian, 22/12/2026: «Prova col metodo 3»): con opz.inizio le supplementari (stesso totale) vanno prima sui primi
+     giorni della settimana (tutti i lunedì, poi i martedì, …), ogni giorno al massimo le ore oltre la quota; solo se avanzano,
+     sulle altre ore scritte, nello stesso ordine. Le ore di ogni giorno restano quelle scritte nel Tabellone. */
   const SPALMA = !!(opz && opz.spalma);
+  const INIZIO = !SPALMA && !!(opz && opz.inizio);
   ggComuneAggiorna(state);
   const JsPDF = window.jspdf.jsPDF;
   const doc = new JsPDF({ orientation:"landscape", unit:"mm", format:"a4" });   /* ver188: tre dipendenti per pagina, affiancati */
@@ -3441,7 +3446,7 @@ function esportaPDFPaghe(state, pairs, opz){
         else if (cv === "AN") nota = "AN";
         else if (cv === "--" || (cv === "" && dom)) nota = "R";
         else if (cv === "FESTNG") nota = "FESTNG";
-        rows.push({ d:d, label: d + " " + WD[wd], h:h, base: previsto ? q : 0, ret:[], retH:[], nr:nr, nota:nota, rosso: (dom || festivo), s:0, o:0, nrH:0 });
+        rows.push({ d:d, wd:wd, label: d + " " + WD[wd], h:h, base: previsto ? q : 0, ret:[], retH:[], nr:nr, nota:nota, rosso: (dom || festivo), s:0, o:0, nrH:0 });
       }
       /* assenze retribuite: ogni voce (codice, festività godute, permessi per tipo) sui SUOI giorni */
       const metti = function(cod, giorni, pesi, tot){
@@ -3457,7 +3462,12 @@ function esportaPDFPaghe(state, pairs, opz){
       const sRaw = rows.map(function(){ return 0; });
       const ord = rows.map(function(x, i){ return { i:i, e: Math.max(0, x.h - x.base), h: x.h }; })
         .filter(function(x){ return x.h > 0; }).sort(function(a, b){ return (b.e - a.e) || (b.h - a.h) || (a.i - b.i); });
-      if (!SPALMA){
+      if (INIZIO){
+        const posW = function(i){ const w = rows[i].wd; return w === 0 ? 7 : w; };
+        const ordW = ord.slice().sort(function(a, b){ return (posW(a.i) - posW(b.i)) || (a.i - b.i); });
+        ordW.forEach(function(x){ if (resto <= 1e-9) return; const t = Math.min(resto, x.e); sRaw[x.i] += t; resto -= t; });
+        ordW.forEach(function(x){ if (resto <= 1e-9) return; const t = Math.min(resto, x.h - sRaw[x.i]); sRaw[x.i] += t; resto -= t; });
+      } else if (!SPALMA){
       ord.forEach(function(x){ if (resto <= 1e-9) return; const t = Math.min(resto, x.e); sRaw[x.i] += t; resto -= t; });
       ord.forEach(function(x){ if (resto <= 1e-9) return; const t = Math.min(resto, x.h - sRaw[x.i]); sRaw[x.i] += t; resto -= t; });
       } else {
@@ -3680,7 +3690,7 @@ function esportaPDFPaghe(state, pairs, opz){
     }
   });
   if (!prodotto){ doc.setFontSize(12); doc.setTextColor(120,20,20); doc.text("Nessun dipendente mensilizzato con dati nel periodo scelto (la base mensile parte da ottobre 2026).", 14, 20, { maxWidth: 182 }); }
-  doc.save(fileName("pdf", SPALMA ? "Ore da riportare a cedolino - straordinari spalmati" : "Ore da riportare a cedolino"));
+  doc.save(fileName("pdf", SPALMA ? "Ore da riportare a cedolino - straordinari spalmati" : (INIZIO ? "Ore da riportare a cedolino - straordinari a inizio settimana" : "Ore da riportare a cedolino")));
 }
 
 /* ===== ver164: REPORT A4 "ORDINARIO / EXTRA GIORNALIERO" per l'ufficio paghe ===============
@@ -10680,6 +10690,9 @@ function App(){
         {/* ver249 (Christian, 22/12/2026): secondo report per le paghe, con le supplementari spalmate in proporzione sui giorni
             oltre la quota. Dicitura nuova, scritta da Claude. */}
         <button className="btn btn-ghost" onClick={function(){ setExportModal("PDF A4 per le paghe (straordinari spalmati)"); }}>🖨️ Report PDF A4 per le paghe (straordinari spalmati)</button>
+        {/* ver250 (Christian, 22/12/2026: «Prova col metodo 3»): terzo report per le paghe, supplementari prima sui primi giorni della
+            settimana, mai oltre le ore scritte. Dicitura nuova, scritta da Claude. */}
+        <button className="btn btn-ghost" onClick={function(){ setExportModal("PDF A4 per le paghe (straordinari a inizio settimana)"); }}>🖨️ Report PDF A4 per le paghe (straordinari a inizio settimana)</button>
         {!FB_READY ? <button className="btn btn-ghost" onClick={changePin}>🔑 PIN</button> : null}
         {FB_READY ? <button className="btn btn-ghost" onClick={function(){ if (dirty && !window.confirm("Ci sono modifiche non salvate. Uscire comunque?")) return; uscitaVolutaRef.current = true; firebase.auth().signOut(); }}>Esci</button> : null}
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.json" className="hidden-file" onChange={onImportFile} />
@@ -10845,7 +10858,7 @@ function App(){
 
       {quickFill ? <QuickFillModal dp={quickFill} rec={getRecFrom(state, anno, mese, quickFill.id)} anno={anno} mese={mese} fset={fuoriMilano(quickFill) ? festivitaDip(anno, quickFill) : fset} onApply={onQuickFillApply} onClose={function(){ setQuickFill(null); }} /> : null}
       {exportModal ? <ExportModal kind={exportModal} anni={state.anni} annoCorrente={anno} meseCorrente={mese}
-        onGenera={function(pairs){ if (exportModal === "Excel") esportaExcel(state, pairs); else if (exportModal === "PDF A4 per le paghe") esportaPDFPaghe(state, pairs); else if (exportModal === "PDF A4 per le paghe (straordinari spalmati)") esportaPDFPaghe(state, pairs, { spalma:true }); else esportaPDF(state, pairs); setExportModal(null); }}
+        onGenera={function(pairs){ if (exportModal === "Excel") esportaExcel(state, pairs); else if (exportModal === "PDF A4 per le paghe") esportaPDFPaghe(state, pairs); else if (exportModal === "PDF A4 per le paghe (straordinari spalmati)") esportaPDFPaghe(state, pairs, { spalma:true }); else if (exportModal === "PDF A4 per le paghe (straordinari a inizio settimana)") esportaPDFPaghe(state, pairs, { inizio:true }); else esportaPDF(state, pairs); setExportModal(null); }}
         onClose={function(){ setExportModal(null); }} /> : null}
       {permModal ? (function(){
         const rc = getRecFrom(state, anno, mese, permModal.dipId);

@@ -15,7 +15,7 @@ async function giro(br,ver,w){ const o=ver?{ver,w}:{w}; const {ctx,pg,E}=await K
     if(W===1500) T('N00 targhetta '+K.APPV, new RegExp(K.APPV).test(await B.pg.locator('.app-rev').innerText()));
     let tutti=[];
     /* ver249: il secondo report per le paghe è un pulsante in più (ver249.cjs): qui si toglie prima del confronto */
-    for(const v of VISTE){ const a=A[v].b,b=B[v].b.filter(x=>!/straordinari spalmati/.test(x.t));
+    for(const v of VISTE){ const a=A[v].b,b=B[v].b.filter(x=>!/straordinari (spalmati|a inizio settimana)/.test(x.t));
       const ug=b.length===a.length && b.every((x,i)=>norm(x.t)===norm(a[i].t));
       T('I02-'+v+'-'+W+' '+v+': stessi pulsanti della ver244 salvo le icone', ug, b.length+'/'+a.length);
       const col=b.every((x,i)=>a[i] && x.bg===a[i].bg && x.co===a[i].co && x.k===a[i].k);
