@@ -777,7 +777,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver250";
+const APP_VER = "ver251";
 const APP_DATA = "22dic26";
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
@@ -10686,13 +10686,15 @@ function App(){
         {/* ver183 (Christian 19/11/2026: «Lascerei solo il primo … poi farei il secondo»): tolti i pulsanti dei report
             mensilizz., paghe e LUL, ord/extra e conto per le paghe (le loro funzioni restano nel file, non più richiamate);
             al loro posto un solo report per le paghe. Dicitura nuova, scritta da Claude. */}
-        <button className="btn btn-ghost" onClick={function(){ setExportModal("PDF A4 per le paghe"); }}>🖨️ Report PDF A4 per le paghe</button>
+        <button className="btn btn-ghost" onClick={function(){ setExportModal("Report paghe: straordinari sui giorni con più ore"); }}>🖨️ Report paghe: straordinari sui giorni con più ore</button>
         {/* ver249 (Christian, 22/12/2026): secondo report per le paghe, con le supplementari spalmate in proporzione sui giorni
             oltre la quota. Dicitura nuova, scritta da Claude. */}
-        <button className="btn btn-ghost" onClick={function(){ setExportModal("PDF A4 per le paghe (straordinari spalmati)"); }}>🖨️ Report PDF A4 per le paghe (straordinari spalmati)</button>
+        <button className="btn btn-ghost" onClick={function(){ setExportModal("Report paghe: straordinari divisi in proporzione"); }}>🖨️ Report paghe: straordinari divisi in proporzione</button>
+        {/* ver251 (Christian, 22/12/2026: «Sì, chiama i pulsanti in modo chiaro»): i tre report per le paghe si chiamano «Report paghe: straordinari …»
+            secondo come si distribuiscono le supplementari (sui giorni con più ore / divisi in proporzione / a inizio settimana). Diciture scritte da Claude. */}
         {/* ver250 (Christian, 22/12/2026: «Prova col metodo 3»): terzo report per le paghe, supplementari prima sui primi giorni della
             settimana, mai oltre le ore scritte. Dicitura nuova, scritta da Claude. */}
-        <button className="btn btn-ghost" onClick={function(){ setExportModal("PDF A4 per le paghe (straordinari a inizio settimana)"); }}>🖨️ Report PDF A4 per le paghe (straordinari a inizio settimana)</button>
+        <button className="btn btn-ghost" onClick={function(){ setExportModal("Report paghe: straordinari a inizio settimana"); }}>🖨️ Report paghe: straordinari a inizio settimana</button>
         {!FB_READY ? <button className="btn btn-ghost" onClick={changePin}>🔑 PIN</button> : null}
         {FB_READY ? <button className="btn btn-ghost" onClick={function(){ if (dirty && !window.confirm("Ci sono modifiche non salvate. Uscire comunque?")) return; uscitaVolutaRef.current = true; firebase.auth().signOut(); }}>Esci</button> : null}
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.json" className="hidden-file" onChange={onImportFile} />
@@ -10858,7 +10860,7 @@ function App(){
 
       {quickFill ? <QuickFillModal dp={quickFill} rec={getRecFrom(state, anno, mese, quickFill.id)} anno={anno} mese={mese} fset={fuoriMilano(quickFill) ? festivitaDip(anno, quickFill) : fset} onApply={onQuickFillApply} onClose={function(){ setQuickFill(null); }} /> : null}
       {exportModal ? <ExportModal kind={exportModal} anni={state.anni} annoCorrente={anno} meseCorrente={mese}
-        onGenera={function(pairs){ if (exportModal === "Excel") esportaExcel(state, pairs); else if (exportModal === "PDF A4 per le paghe") esportaPDFPaghe(state, pairs); else if (exportModal === "PDF A4 per le paghe (straordinari spalmati)") esportaPDFPaghe(state, pairs, { spalma:true }); else if (exportModal === "PDF A4 per le paghe (straordinari a inizio settimana)") esportaPDFPaghe(state, pairs, { inizio:true }); else esportaPDF(state, pairs); setExportModal(null); }}
+        onGenera={function(pairs){ if (exportModal === "Excel") esportaExcel(state, pairs); else if (exportModal === "Report paghe: straordinari sui giorni con più ore") esportaPDFPaghe(state, pairs); else if (exportModal === "Report paghe: straordinari divisi in proporzione") esportaPDFPaghe(state, pairs, { spalma:true }); else if (exportModal === "Report paghe: straordinari a inizio settimana") esportaPDFPaghe(state, pairs, { inizio:true }); else esportaPDF(state, pairs); setExportModal(null); }}
         onClose={function(){ setExportModal(null); }} /> : null}
       {permModal ? (function(){
         const rc = getRecFrom(state, anno, mese, permModal.dipId);

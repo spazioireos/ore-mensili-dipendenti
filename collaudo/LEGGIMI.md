@@ -198,6 +198,11 @@ verde RAL 6037 4,44:1, colore scelto da Christian); Svuota mese chiede ancora co
 Batteria rieseguita: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 · `ver239` 41 ·
 `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39, zero falliti. Nessuna attesa da aggiornare.
 
+**ver251** (22/12/2026, Christian: «Sì, chiama i pulsanti in modo chiaro»; nomi nuovi dei tre report paghe): `ver251.cjs` **14/0** (banco
+`bash collaudo/prepara-banco.sh ver250`; i tre PDF identici alla ver250, titolo della finestra, nomi dei file, testata a 390 · 1280 · 1500 · 1920 · 2400px). Pulsanti cercati
+coi nomi nuovi in `a01`, `a06`, `ver183`, `ver184`, `ver185`, `ver189`, `ver194`, `ver195`, `ver196`, `ver208`, `ver209`, `ver216`, `ver217`, `ver221`, `ver234`;
+`ver243`/`ver245` riportano i nomi ai vecchi prima del confronto. `ver249.cjs`/`ver250.cjs` restano come storia (nomi di allora).
+
 **ver250** (22/12/2026, Christian: «Prova col metodo 3»; terzo report paghe con le supplementari prima sui primi giorni della settimana, senza spostare ore):
 `ver250.cjs` **33/0** (banco `bash collaudo/prepara-banco.sh ver249`; dati inventati: tutti i giorni da 5 h, giorni da 6 · 4 · 2 · 3 h, MAL + 4 h, sempre 2 h; gli altri due
 report identici alla ver249; ordine lun → sab; testata a 390 · 1280 · 1500 · 1920 · 2400px). Batteria: `ver239` 41/0 · `ver243` 24/0 · `ver245` 47/0 · `a01` 32/0 · `a06` 23/0.

@@ -25,7 +25,7 @@ const n=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   T('A06.03b storico (ver194): ogni ora,minuti ha sotto le sue parole giuste (es. «6,30» → «(6 h e 30 min)»)', (()=>{ const m=[...rawS.matchAll(/(\d+),(\d{2}) \(((\d+) h)?( e )?((\d+) min)?\)/g)]; return m.length>20 && m.every(x=>(+(x[4]||0))===+x[1] && (+(x[7]||0))===+x[2]); })(), (rawS.match(/\d+,\d{2} \([^)]*\)/g)||[]).slice(0,4).join(' · '));
   T('A06.04 storico: ore in «ore,minuti» (6,30 = 6 h 30 min) e nessuna legenda (ver95)', /6,30/.test(I.txt) && !/Legenda/i.test(I.txt));
   /* paghe */
-  d=await genera('🖨️ Report PDF A4 per le paghe',10); I=d&&info(d.f);
+  d=await genera(/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,10); I=d&&info(d.f);
   T('A06.05 «🖨️ Report PDF A4 per le paghe» ottobre: nome «Ore da riportare a cedolino - …» secondo convenzione', d && NOMEF.test(d.nome) && /Ore da riportare a cedolino/.test(d.nome), d&&d.nome);
   T('A06.06 paghe (ver208: due persone per foglio, si contano le mezze pagine): ALFA e BETA su due mezze pagine, GAMMA non mensilizzata assente', I.pag===2 && /ALFA PROVA/.test(I.txt) && /BETA PROVA/.test(I.txt) && !/GAMMA PROVA/.test(I.txt), I.pag);
   const pA=I.txt.split('\f').find(p=>/ALFA PROVA/.test(p)).replace(/\s+/g,' ');
@@ -35,10 +35,10 @@ const n=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   T('A06.07 paghe ALFA: TOTALE ordinarie e supplementari = box del Tabellone (146,00 · 4,00) = cedOre (150,00)', mT && Math.abs(n(mT[1])-box['ALFA PROVA'].ordC)<0.006 && Math.abs(n(mT[2])-box['ALFA PROVA'].supp)<0.006 && Math.abs(box['ALFA PROVA'].ced-box['ALFA PROVA'].ced2)<0.006, mT&&mT.slice(1).join('/')+' '+JSON.stringify(box['ALFA PROVA']));
   const pB=I.txt.split('\f').find(p=>/BETA PROVA/.test(p)).replace(/\s+/g,' ');
   T('A06.08 paghe BETA (ver208: la cella può andare a capo, si guarda la riga del 12 e quelle accanto): ASS.ING del 12 fra le non retribuite, con le ore in ore,minuti (ver189: il riquadro «DA TRATTENERE» non c\'è più)', (function(){ const pg=I.txt.split('\f').find(p=>/BETA PROVA/.test(p))||''; const l=pg.split('\n'); const i=l.findIndex(x=>/^\s*12 lun/.test(x)); return i>=0 && /ASS\.ING \d+,[0-5]\d/.test(l.slice(Math.max(0,i-1),i+2).join(' ')); })() && !/DA TRATTENERE/.test(pB), (I.txt.match(/ASS\.ING \d+,\d+/)||[''])[0]);
-  d=await genera('🖨️ Report PDF A4 per le paghe',9); I=d&&info(d.f);
+  d=await genera(/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,9); I=d&&info(d.f);
   T('A06.09 paghe settembre (prima della base mensile): dice che non c\'è nessun mensilizzato', d && /Nessun dipendente mensilizzato/.test(I.txt));
   /* intervallo: due mesi */
-  await pg.getByRole('button',{name:'🖨️ Report PDF A4 per le paghe',exact:true}).click(); await pg.waitForTimeout(300);
+  await pg.getByRole('button',{name:/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/}).click(); await pg.waitForTimeout(300);
   const s=pg.locator('.modal select'); await pg.locator('.modal input[type=radio]').nth(1).check(); await s.nth(2).selectOption('10'); await s.nth(3).selectOption('2026'); await s.nth(4).selectOption('11'); await s.nth(5).selectOption('2026');
   d=await K.scarica(pg,()=>pg.locator('.modal .modal-actions button').last().click(),30000); I=d&&info(d.f);
   T('A06.10 paghe ottobre→novembre: ALFA ha anche novembre (ver194: una persona per pagina, ottobre ALFA e BETA, novembre ALFA = 3 pagine)', d && I.pag===3, d&&I.pag);

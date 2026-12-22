@@ -89,7 +89,7 @@ const motore=(pg)=>pg.evaluate(()=>{ const st=JSON.parse(localStorage.getItem('s
   T('R24 Costo orario: ore dai Riepiloghi e ore a cedolino a tre decimali; euro a due', /ore inserite nei mesi del periodo: [\d.]+,\d{3} h/.test(tx) && /euro all'ora/.test(tx) && /\d,\d\d €/.test(tx), (tx.match(/ore inserite nei mesi del periodo: [^\n]{0,30}/)||[''])[0]);
   T('R25 nessun «ORE MESE»/«ORE CORRETTE DA DARE» in Riepiloghi e Costo orario', !/ORE MESE|CORRETTE DA DARE|corrette da dare/i.test(tx));
   /* TS */
-  await K.vai(pg,'Ott'); await pg.getByRole('button',{name:'🖨️ Report PDF A4 per le paghe',exact:true}).click(); await pg.waitForTimeout(400);
+  await K.vai(pg,'Ott'); await pg.getByRole('button',{name:/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/}).click(); await pg.waitForTimeout(400);
   const ss=pg.locator('.modal select'); await ss.nth(0).selectOption('10'); await ss.nth(1).selectOption('2026');
   const f=await K.scarica(pg,()=>pg.locator('.modal .modal-actions button').last().click(),60000);
   const txt=K.sh('pdftotext -layout "'+f.f+'" -'); const pages=+(/Pages:\s+(\d+)/.exec(K.sh('pdfinfo "'+f.f+'"'))||[])[1];

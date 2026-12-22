@@ -46,7 +46,7 @@ const K=require('./a00-comune.cjs'); const R=K.contatore('a01-accesso-viste'); c
   await K.vai(pg,'Ott'); T('A01.24 elenco vuoto: Tabellone dice «Nessun dipendente»', /Nessun dipendente/.test(await pg.locator('.content').innerText()));
   for(const t of ['rep','ana','costo','query']){ await K.vai(pg,t); }
   T('A01.25 elenco vuoto: le cinque viste si aprono senza errori', E.length===0, E.join(' | '));
-  await K.vai(pg,'Ott'); await pg.getByRole('button',{name:'🖨️ Report PDF A4 per le paghe',exact:true}).click(); await pg.waitForTimeout(500);
+  await K.vai(pg,'Ott'); await pg.getByRole('button',{name:/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/}).click(); await pg.waitForTimeout(500);
   const dl=await K.scarica(pg,()=>pg.locator('.modal .modal-actions button').last().click());
   T('A01.26 elenco vuoto: il report per le paghe si genera comunque (pagina che lo dice)', !!dl && /Nessun/.test(K.sh('pdftotext '+JSON.stringify(dl.f)+' -')), dl&&dl.nome);
   T('A01.27 zero errori di pagina (elenco vuoto)', E.length===0, E.join(' | ')); await ctx.close();

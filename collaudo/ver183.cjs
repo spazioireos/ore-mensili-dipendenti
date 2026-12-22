@@ -37,7 +37,7 @@ const num=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   const btn=await pg.evaluate(()=>[...document.querySelectorAll('button')].map(b=>b.innerText.trim()).filter(t=>/Report PDF A4/.test(t)));
   T('P2 restano solo due report: «🖨️ Report PDF A4» e «🖨️ Report PDF A4 per le paghe»', btn.length===2 && btn.indexOf('🖨️ Report PDF A4')!==-1 && btn.indexOf('🖨️ Report PDF A4 per le paghe')!==-1, btn.join(' | '));
   const eng=await pg.evaluate(()=>{ const st=JSON.parse(localStorage.getItem('spazioireos_reportore_v1')); const o={}; st.dipendenti.forEach(dp=>{ const r=oreSuppPeriodo(st,dp,[{y:2026,m:10}],null,null,0).righe[0]; if(r) o[dp.nome]={ord:R2(r.ordCed,2),supp:R2(r.supp,2),ret:R2(r.ass+r.fest,2),tr:R2(r.tratt,2),monte:R2(r.monteP,2),ced:cedOrePubblica(st)['2026-10'][dp.id]}; }); return o; });
-  const R=await pdf(pg,'🖨️ Report PDF A4 per le paghe',10);
+  const R=await pdf(pg,/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,10);
   T('P3 il report per le paghe si genera (ottobre)', R.dl, R.nome);
   T('P4 nome del file secondo la convenzione', new RegExp('^Spazio Ireos Ore da riportare a cedolino - \\d{2}[a-z]{3}\\d{2} - '+APPV+' - \\d{2}\\.\\d{2}\\.pdf$').test(R.nome||''), R.nome);   /* ver184: la versione si legge dal file (era scritta a mano «ver183») */
   const pagine=(R.txt||'').split('\f').filter(p=>p.trim());
@@ -59,7 +59,7 @@ const num=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.'));
   T('P11 QUINDICI (63 h lavorate, stipendio intero): ordinarie a cedolino 65,13, niente da trattenere', /TOTALE 65,130 0,000 [\d,]+ 0,000/.test(pQ) && /DA TRATTENERE: nessuna/.test(pQ), pQ.slice(pQ.indexOf('TOTALE'),pQ.indexOf('TOTALE')+40));
   const pB=(pagine.find(x=>x.indexOf('PROVA SOTTO')!==-1)||'');
   const supB=eng['PROVA SOTTO'].supp; T('P12 SOTTO: nessuna supplementare scritta nei giorni (Risultato negativo)', supB===0 && /SUPPLEMENTARI da pagare: nessuna/.test(pB.replace(/\s+/g,' ')));
-  const S=await pdf(pg,'🖨️ Report PDF A4 per le paghe',9);
+  const S=await pdf(pg,/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,9);
   T('P13 settembre (prima della base mensile): lo dice, nessun foglio', S.dl && /Nessun dipendente mensilizzato/.test(S.flat), S.flat&&S.flat.slice(0,120));
   const H=await pdf(pg,'🖨️ Report PDF A4',10); T('P14 il Report PDF A4 delle ore pure si genera ancora', H.dl && /Report Ore/.test(H.flat));
   if(R.out) sh('pdftoppm -r 70 -png -f 1 -l 1 '+JSON.stringify(R.out)+' '+JSON.stringify(__dirname+'/out/ver183-p1'));

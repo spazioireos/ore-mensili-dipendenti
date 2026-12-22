@@ -42,7 +42,7 @@ const hm=s=>{ const m=/^(-?)(\d+),(\d{2})$/.exec(s); if(!m) return NaN; return (
   const {ctx,pg,E}=await apri(br,'http://127.0.0.1:8300/dip/index.html');
   T('Q1 targhetta '+APPV, (await pg.locator('.app-rev').first().innerText()).indexOf(APPV)!==-1);
   const eng=await pg.evaluate(()=>{ const st=JSON.parse(localStorage.getItem('spazioireos_reportore_v1')); const o={}; st.dipendenti.forEach(dp=>{ const r=oreSuppPeriodo(st,dp,[{y:2026,m:10}],null,null,0).righe[0]; if(r) o[dp.nome]={ord:R2(r.ordCed,2),supp:R2(r.supp,2),ret:R2(r.ass+r.fest,2),tr:R2((r.ts?r.ts.trattNR:r.tratt),2),trNL:R2((r.ts?r.ts.trattNL:0),2),ced:cedOrePubblica(st)['2026-10'][dp.id]}; }); return o; });
-  const R=await pdf(pg,'🖨️ Report PDF A4 per le paghe',10);
+  const R=await pdf(pg,/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,10);
   T('Q2 il report per le paghe si genera, nome invariato', R.dl && new RegExp('^Spazio Ireos Ore da riportare a cedolino - \\d{2}[a-z]{3}\\d{2} - '+APPV+' - \\d{2}\\.\\d{2}\\.pdf$').test(R.nome||''), R.nome);
   const info=sh('pdfinfo '+JSON.stringify(R.out)); const larg=/Page size:\s+([\d.]+) x ([\d.]+)/.exec(info);
   T('Q3 A4 orizzontale, 5 mensilizzati su 5 pagine (una per persona, ver194), il non mensilizzato non c\'è', larg && +larg[1]>+larg[2] && R.pagine===5 && !/PROVA ORARIO/.test(R.flat), (larg?larg[1]+'x'+larg[2]:'?')+' · pagine '+R.pagine);
@@ -75,7 +75,7 @@ const hm=s=>{ const m=/^(-?)(\d+),(\d{2})$/.exec(s); if(!m) return NaN; return (
   T('Q10 MALATTIA: 8 giorni «MAL 3,10 (3 h e 10 min)» (= 3,1731 h), le domeniche «R»', (blocchi['PROVA MALATTIA'].match(/MAL 3,10 \(3 h e 10 min\)/g)||[]).length===8 && /dom\s+R/.test(blocchi['PROVA MALATTIA']), (blocchi['PROVA MALATTIA'].match(/MAL \d+,\d+[^·\n]*/g)||[]).slice(0,2).join(' | '));
   T('Q11 INGIUST: il 12 «ASS.ING 3,00 (3 h)» fra le non retribuite', /12 lun.*ASS\.ING 3,00 \(3 h\)/.test(blocchi['PROVA INGIUST']));
   { const z=(blocchi['PROVA QUINDICI'].match(/TOTALE[^\n]*/)||[''])[0].replace(/\s+/g,' '); T('Q12 QUINDICI (63 h lavorate): dalla ver203 ordinarie 63,00 e nello schema 2,13 di ore non lavorate trattenute (ver194: 65,13 pagate intere)', /TOTALE 63,00 \(63,00 = 63 h\) 0,00 \(0,00 = 0 min\) [\d,]+ \([^)]*\) 0,00 \(0,00 = 0 min\)/.test(z) && /da TRATTENERE: ore non lavorate 2,13/.test(blocchi['PROVA QUINDICI'].replace(/\s+/g,' ')), z); }
-  const S=await pdf(pg,'🖨️ Report PDF A4 per le paghe',9);
+  const S=await pdf(pg,/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,9);
   T('Q13 settembre (prima della base mensile): lo dice, nessun foglio', S.dl && /Nessun dipendente mensilizzato/.test(S.flat));
   const H2=await pdf(pg,'🖨️ Report PDF A4',10); T('Q14 il Report PDF A4 storico si genera ancora, ore in ore,minuti', H2.dl && /Report Ore/.test(H2.flat) && /\b\d+,[0-5]\d\b/.test(H2.flat));
   const H2raw=sh('pdftotext -raw '+JSON.stringify(H2.out)+' -').replace(/\s+/g,' ');

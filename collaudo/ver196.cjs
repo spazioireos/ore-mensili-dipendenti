@@ -31,7 +31,7 @@ async function pdf(pg,nomeBtn,mese){ const btn=pg.getByRole('button',{name:nomeB
 
 async function giro(br,url,tag){ const {ctx,pg,E}=await apri(br,url); pg.__tag=tag+'-'; const out={E};
   for(const n of ['PROVA SOLA','PROVA COMPENSA','PROVA PARZIALE','PROVA NIENTE','PROVA ORARIO']) out[n]=await card(pg,n);
-  const R=await pdf(pg,'🖨️ Report PDF A4 per le paghe',10); out.pag={};
+  const R=await pdf(pg,/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,10); out.pag={};
   R.txt.split('\f').filter(p=>p.trim()).forEach(p=>{ const n=(p.match(/PROVA \w+/)||[''])[0]; const r={}; p.split('\n').forEach(l=>{ const t=l.replace(/\s+/g,' ').trim(); const m=/^(1[23]|TOTALE)\b/.exec(t); if(m) r[m[1]]=t; }); out.pag[n]=r; });
   await ctx.close(); return out; }
 const sup=b=>{ const m=/ORE SUPPLEMENTARI \((?:Risultato del mese|oltre le ore mensili)\)\s*\+?([\d,]+) h/.exec(b||''); return m?m[1]:'?'; };

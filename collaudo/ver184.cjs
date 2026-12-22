@@ -38,7 +38,7 @@ const motore=(pg)=>pg.evaluate(()=>{ const st=JSON.parse(localStorage.getItem('s
       tot10:totOfRec(rec10,2026,10), tot9:totOfRec(getRecFrom(st,2026,9,dp.id),2026,9), tot11:totOfRec(getRecFrom(st,2026,11,dp.id),2026,11),
       righe:oreSuppPeriodo(st,dp,[{y:2026,m:9},{y:2026,m:10}],null,null,0).righe.map(r=>[r.supp,r.ordCed,r.ced,r.tratt]) }; });
   return o; });
-async function tsPdf(pg){ await K.vai(pg,'Ott'); await pg.getByRole('button',{name:'🖨️ Report PDF A4 per le paghe',exact:true}).click(); await pg.waitForTimeout(400);
+async function tsPdf(pg){ await K.vai(pg,'Ott'); await pg.getByRole('button',{name:/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/}).click(); await pg.waitForTimeout(400);
   const s=pg.locator('.modal select'); await s.nth(0).selectOption('10'); await s.nth(1).selectOption('2026');
   const f=await K.scarica(pg,()=>pg.locator('.modal .modal-actions button').last().click(),60000); const txt=require('./paghe-meta.cjs').testoPaghe(f.f).txt; return {f:f.f,nome:f.nome,pagine:txt.split('\f').filter(x=>x.trim())}; }   /* ver208: mezze pagine */
 (async()=>{ const br=await K.chromium.launch({args:['--no-sandbox']});

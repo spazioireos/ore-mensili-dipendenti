@@ -7,7 +7,7 @@ const PNG=process.argv[2]||'';
 const TORT='rgb(216, 205, 176)', MOR='rgb(91, 42, 107)', CARM='rgb(150, 0, 24)', VERDE='rgb(0, 139, 41)', BLU='rgb(21, 72, 137)', BIANCO='rgb(255, 255, 255)';
 const st=loc=>loc.first().evaluate(b=>{ const c=getComputedStyle(b); return {bg:c.backgroundColor,co:c.color,fw:c.fontWeight,w:Math.round(b.getBoundingClientRect().width),top:Math.round(b.getBoundingClientRect().top),col:b.getAttribute('data-col')}; });
 const btn=(pg,txt,sel)=>pg.locator((sel||'')+' button',{hasText:txt});
-const testi=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()).filter(t=>!/straordinari (spalmati|a inizio settimana)/.test(t)));   /* ver249, ver250: il secondo e il terzo report per le paghe sono pulsanti in più */
+const testi=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()).map(t=>t==='Report paghe: straordinari sui giorni con più ore'?'Report PDF A4 per le paghe':t).filter(t=>!/straordinari (spalmati|a inizio settimana|divisi in proporzione)/.test(t)));   /* ver249, ver250: il secondo e il terzo report per le paghe sono pulsanti in più; ver251: il primo si chiama «Report paghe: straordinari sui giorni con più ore» */
 const colori=(pg,sel)=>pg.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()+'='+getComputedStyle(b).backgroundColor),sel);
 const larghe=pg=>pg.evaluate(()=>[...document.querySelectorAll('.app-header button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim()+'='+Math.round(b.getBoundingClientRect().width)));
 function lum(rgb){ const v=rgb.match(/\d+/g).slice(0,3).map(x=>{ x=x/255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
@@ -26,12 +26,12 @@ const contr=(a,b)=>{ const x=lum(a),y=lum(b); return (Math.max(x,y)+0.05)/(Math.
   T('N00 targhetta '+K.APPV, new RegExp(K.APPV).test(await pg.locator('.app-rev').innerText()));
   await K.vai(pg,'Ott');
   T('N01 Tabellone: le scritte dei pulsanti sono le stesse della ver242', JSON.stringify(await testi(pg))===JSON.stringify(V.tab), (await testi(pg)).length+' pulsanti');
-  const ex=await st(btn(pg,'Excel','.app-header')), im=await st(btn(pg,'Importa','.app-header')), bk=await st(btn(pg,'Backup','.app-header')), pd=await st(btn(pg,'Report PDF A4 per le paghe','.app-header')), pin=await st(btn(pg,'PIN','.app-header'));
+  const ex=await st(btn(pg,'Excel','.app-header')), im=await st(btn(pg,'Importa','.app-header')), bk=await st(btn(pg,'Backup','.app-header')), pd=await st(btn(pg,'straordinari sui giorni con più ore','.app-header')), pin=await st(btn(pg,'PIN','.app-header'));
   T('C01 testata: «📊 Excel» e «⬆ Importa» (carica anche Excel) verde RAL 6037 con scritta bianca', ex.bg===VERDE && ex.co===BIANCO && im.bg===VERDE, ex.bg+' '+im.bg);
   T('C02 testata: Backup, Report PDF, PIN tortora con scritta morello in grassetto', [bk,pd,pin].every(x=>x.bg===TORT && x.co===MOR && +x.fw>=700), [bk,pd,pin].map(x=>x.bg+'/'+x.co+'/'+x.fw).join(' ; '));
   const sv=await st(btn(pg,'Salva','.app-header'));
   T('C03 testata: «💾 Salva» come prima (grigiolino da spento) e nella prima riga, accanto a «PIN»', sv.col==='keep' && sv.bg==='rgb(229, 231, 235)' && (Math.abs(sv.top-pin.top)<6 || sv.top<20), sv.bg+' top '+sv.top+'/'+pin.top);
-  const hw=(await larghe(pg)).filter(x=>!/straordinari (spalmati|a inizio settimana)/.test(x));   /* ver249: pulsante in più */
+  const hw=(await larghe(pg)).filter(x=>!/straordinari (spalmati|a inizio settimana|divisi in proporzione)/.test(x));   /* ver249: pulsante in più */
   const hwU=hw.filter((x,i)=>V.hdrW[i] && x.split('=')[0]===V.hdrW[i].split('=')[0]), hwV=V.hdrW.filter((x,i)=>hw[i] && x.split('=')[0]===hw[i].split('=')[0]); /* ver245: i pulsanti con l'icona nuova (scritta diversa) non si confrontano */
   T('C04 testata: i pulsanti larghi come nella ver242 (il bordo non li allarga)', hw.length===V.hdrW.length && JSON.stringify(hwU)===JSON.stringify(hwV), hw.join(' '));
   T('C05 linguette dei mesi e zoom come prima', JSON.stringify(await colori(pg,'.tabs .tab'))===JSON.stringify(V.tabs) && JSON.stringify(await colori(pg,'.zstep,.btn-100'))===JSON.stringify(V.zoom));

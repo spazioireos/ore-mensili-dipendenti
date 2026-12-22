@@ -37,7 +37,7 @@ const hm=s=>{ const m=/^(-?)(\d+),(\d{2})$/.exec(s); if(!m) return NaN; return (
 (async()=>{ const br=await chromium.launch({args:['--no-sandbox']});
   const prova=async(ver)=>{ const {ctx,pg,E}=await apri(br,'http://127.0.0.1:8300/'+ver+'/index.html');
     const eng=await pg.evaluate(()=>{ const st=JSON.parse(localStorage.getItem('spazioireos_reportore_v1')); const o={}; st.dipendenti.forEach(dp=>{ const r=oreSuppPeriodo(st,dp,[{y:2026,m:10}],null,null,0).righe[0]; o[dp.nome]=R2(r.ordCed,2); }); return o; });
-    const R=await pdf(pg,'🖨️ Report PDF A4 per le paghe',10); await ctx.close(); return {R,eng,E}; };
+    const R=await pdf(pg,/^🖨️ (Report PDF A4 per le paghe|Report paghe: straordinari sui giorni con più ore)$/,10); await ctx.close(); return {R,eng,E}; };
   const leggi=(pagina)=>{ const righe=pagina.split('\n').filter(r=>/^\s*\d{1,2} (lun|mar|mer|gio|ven|sab|dom)/.test(r));
     return righe.map(r=>{ const m=/^\s*(\d{1,2}) (\w{3})(\s+AN\b)?(?:\s+(\d+,\d{2}))?/.exec(r); return {d:+m[1], wd:m[2], an:!!m[3], v:m[4]?hm(m[4]):0}; }); };
   const A=await prova('ver194'), B=await prova('dip');
