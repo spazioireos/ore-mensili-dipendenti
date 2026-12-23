@@ -6,11 +6,12 @@ const PNG=process.argv[2]||'';
 const TORT='rgb(216, 205, 176)', MOR='rgb(91, 42, 107)', GIALLO='rgb(255, 230, 0)';
 const st=loc=>loc.first().evaluate(b=>{ const c=getComputedStyle(b); return {bg:c.backgroundColor,co:c.color,fw:c.fontWeight,w:Math.round(b.getBoundingClientRect().width),col:b.getAttribute('data-col')}; });
 const btn=(pg,txt,sel)=>pg.locator((sel||'')+' button',{hasText:txt});
-const testi=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()));
-const colori=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent && !/Annulla/.test(b.innerText)).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()+'='+getComputedStyle(b).backgroundColor));
+const testi=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim())).then(l=>l.filter(x=>!/Report PDF A4 per le paghe|Report paghe: straordinari|straordinari \((spalmati|a inizio settimana)\)/.test(x)));
+const colori=pg=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent && !/Annulla/.test(b.innerText)).map(b=>b.innerText.replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/^\s*\+\s/,'').replace(/\s+/g,' ').trim()+'='+getComputedStyle(b).backgroundColor)).then(l=>l.filter(x=>!/Report PDF A4 per le paghe|Report paghe: straordinari|straordinari \((spalmati|a inizio settimana)\)/.test(x)));
 function lum(rgb){ const v=rgb.match(/\d+/g).slice(0,3).map(x=>{ x=x/255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
 const contr=(a,b)=>{ const x=lum(a),y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
 async function excelModal(pg){ await btn(pg,'Excel','.app-header').first().click(); await pg.waitForTimeout(400); }
+/* ver251: i tre report per le paghe (rinominati nella ver251, due aggiunti nelle ver249/250) restano fuori dal confronto con la ver243, come in ver243.cjs e ver245.cjs (attesa aggiornata, non aggirata) */
 (async()=>{ const br=await K.chromium.launch({args:['--no-sandbox']});
   const V={};
   { const {ctx,pg}=await K.apri(br,{ver:'ver243',w:1500}); pg._risposta=false;

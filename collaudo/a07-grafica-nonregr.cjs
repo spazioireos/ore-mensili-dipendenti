@@ -63,7 +63,7 @@ async function giro(br,ver,w){ const {ctx,pg,E}=await K.apri(br,{ver,w}); const 
     T('A07 '+w+'px zero errori di pagina (ver183)', a.E.length===0, a.E.join('|'));
     if(w===1280){ const ha=a.head.replace(/\s+/g,' '), hb=b.head.replace(/\s+/g,' ');
       /* ver239: il «💾 Salva» si è spostato in fondo alla prima riga (Christian): si toglie da tutte e due prima del confronto. Aggiornato, non aggirato. */
-      const nh=x=>x.replace(/💾 Salva/,'').replace(/🖨️ Report PDF A4[^💾⬇⬆📊🔑]*/g,'').replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/(^|\s)\+ /g,'$1').replace(/ver\d+ · \d+[a-z]{3}\d\d/,'').replace(/🖨️ Report PDF A4[^💾⬇⬆📊🔑]*/g,'').replace(/\s+/g,' ').trim();
+      const nh=x=>x.replace(/💾 Salva/,'').replace(/🖨️ Report paghe:[^💾⬇⬆📊🔑🖨]*/g,'')   /* ver251: nomi nuovi dei report paghe (attesa aggiornata, non aggirata) */.replace(/🖨️ Report PDF A4[^💾⬇⬆📊🔑]*/g,'').replace(/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2900-\u29ff\u2b00-\u2bff\ufe0f]|[\u{1F300}-\u{1FAFF}]/gu,'').replace(/(^|\s)\+ /g,'$1').replace(/ver\d+ · \d+[a-z]{3}\d\d/,'').replace(/🖨️ Report PDF A4[^💾⬇⬆📊🔑]*/g,'').replace(/\s+/g,' ').trim();
       T('A07 testata: rispetto alla ver182 cambiano SOLO targhetta, pulsanti dei report e posto del 💾', nh(ha)===nh(hb), ha+' // '+hb); }
   }
   R.fine(); await br.close(); })().catch(e=>{ console.error(e); process.exit(1); });

@@ -241,3 +241,6 @@ confronto con la ver243; scritte e colori di tutti gli altri pulsanti identici n
 conferma di «🗑 Svuota mese» morello con scritta gialla, largo come prima, che chiude e lascia i dati; l'«Annulla» già morello dei moduli dell'Anagrafica resta `keep`;
 contrasto 8,33:1; 390px; 0 errori. Batteria: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver237` 15 · `ver238` 50 ·
 `ver239` 41 · `ver239b` 28 · `ver240` 11 · `ver241` 25 · `ver242` 39 · `ver243` 24, zero falliti. Nessuna attesa da aggiornare.
+
+## Collaudo integrato del 23/12/2026 (dopo Fase 0 e prime versioni della Fase 1)
+`a07`, `ver244`, `ver246`: i tre report paghe (nomi della ver251, due aggiunti nelle ver249/250) esclusi dal confronto con le versioni vecchie, come in `ver243`/`ver245`. Attese aggiornate, non aggirate: 64/0, 15/0, 17/0. `ver250.cjs` resta come storia (cerca i nomi di allora).

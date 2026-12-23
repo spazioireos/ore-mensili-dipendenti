@@ -26,7 +26,8 @@ const info=pg=>pg.evaluate(()=>{ const i=document.querySelector('input[placehold
   T('D04 dal Listino e dalle schede di Collaboratori, senza doppioni (vince la prima scrittura: massimali, poi Listino, poi schede)', ['DOPOSCUOLA','EDUCATIVA','LABORATORIO TEATRALE'].every(x=>b.opz.some(y=>y.toUpperCase()===x)) && b.opz.filter(x=>x.toUpperCase()==='DOPOSCUOLA').length===1 && b.opz.filter(x=>x.toUpperCase()==='EDUCATIVA').length===1);
   const ord=b.opz.slice().sort((x,y)=>x.toUpperCase()<y.toUpperCase()?-1:x.toUpperCase()>y.toUpperCase()?1:0);
   T('D05 in ordine alfabetico', JSON.stringify(ord)===JSON.stringify(b.opz));
-  T('D06 stessi pulsanti della ver245', JSON.stringify(a.b)===JSON.stringify(b.b), b.b.length+'/'+a.b.length);
+  const fp=l=>l.filter(x=>!/Report PDF A4 per le paghe|Report paghe: straordinari|straordinari \((spalmati|a inizio settimana)\)/.test(x));   /* ver251: report per le paghe rinominati e aggiunti (attesa aggiornata, non aggirata) */
+  T('D06 stessi pulsanti della ver245', JSON.stringify(fp(a.b))===JSON.stringify(fp(b.b)), fp(b.b).length+'/'+fp(a.b).length);
   T('D07 larghezza della pagina identica', a.sw===b.sw, a.sw+'→'+b.sw);
   if(process.env.PNG){ await B.pg.locator('input[placeholder="nome del servizio"]').fill('ca'); await B.pg.locator('.form-agg').last().screenshot({path:process.env.PNG+'/ant-dip-massimale.png'}); await B.pg.locator('input[placeholder="nome del servizio"]').fill(''); }
   T('D08 💾 Salva in alto a destra della testata (≤ 20px dal bordo destro, in cima)', b.salva && b.salva.dx<=20 && b.salva.top<=20, JSON.stringify(b.salva));
