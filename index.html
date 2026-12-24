@@ -17,6 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://spazioireos.github.io/rendicontazione-usoint/comune/v1/gestionale.js"></script>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; font-family:'IBM Plex Sans',sans-serif; background:#eef2f5; color:#1f2937; }
@@ -777,8 +778,13 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver251";
-const APP_DATA = "22dic26";
+const APP_VER = "ver252";
+const APP_DATA = "24dic26";
+/* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
+   dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
+   integrata. Sempre con «if (window.GSI…)»: se la libreria non si carica l'app funziona come prima. */
+if (window.GSI && GSI.errori) { GSI.errori.avvia("Dipendenti", APP_VER); }
+function gsiErr(tipo, e){ try { if (window.GSI && GSI.errori) GSI.errori.registra(tipo, String((e && e.code ? e.code + ": " : "") + ((e && e.message) || e || "")), ""); } catch (x) {} }
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -2284,7 +2290,7 @@ function saveLocal(state){
     try { localStorage.setItem(LS_TIMBRO, t); } catch (e2) {}
     return t;                                   /* una stringa: resta "vero" per chi la controlla */
   }
-  catch (e) { console.error("saveLocal", e); return false; }
+  catch (e) { console.error("saveLocal", e); gsiErr("salvataggio", e); return false; }
 }
 function getRecFrom(state, y, m, dipId){
   const mp = state.dati[monthKey(y, m)] || {};
@@ -9770,14 +9776,14 @@ function App(){
           setState(stL); if (stL.anni && stL.anni.length) setAnno(stL.anni[stL.anni.length-1]);
           dbRef.current.collection(FB_COLLECTION).doc(user.uid).set(withTemplatesForCloud(stL)).then(function(){
             cloudSospesoTogli(); showToast("Le modifiche rimaste solo nel browser sono state mandate nel cloud");
-          }).catch(function(e){ console.error(e); setDirty(true);
+          }).catch(function(e){ console.error(e); gsiErr("salvataggio", e); setDirty(true);
             showToast("Il cloud non risponde ancora: stai lavorando sui dati salvati in questo browser. Premi 💾 quando torna la linea", true); });
           return;
         }
         dbRef.current.collection(FB_COLLECTION).doc(user.uid).get().then(function(snap){
           let st; if (snap.exists){ const _raw = snap.data(); if (_raw && _raw.modelli){ applyTemplates(_raw.modelli); delete _raw.modelli; } st = migrate(_raw); } else st = migrate(loadLocal() || emptyState());
           setState(st); if (st.anni && st.anni.length) setAnno(st.anni[st.anni.length-1]);
-        }).catch(function(e){ console.error(e); const st = migrate(loadLocal() || emptyState()); setState(st); });
+        }).catch(function(e){ console.error(e); gsiErr("database", e); const st = migrate(loadLocal() || emptyState()); setState(st); });
       } else {
         /* ver184: uscita NON chiesta da qui (es. «Esci» in Fogli ore) con modifiche non salvate: si tengono */
         if (!uscitaVolutaRef.current && dirtyRef.current && stateRef.current && uidRef.current){
@@ -9806,7 +9812,7 @@ function App(){
       const per = {};
       snap.forEach(function(d){ const x = d.data() || {}; const k = x.legami && x.legami.dip; if (k != null && String(k) !== "") per[String(k)] = Object.assign({}, x, { id: d.id }); });
       ANA_CEN = { perDip: per, quando: Date.now(), err: "" }; setAnaCen(ANA_CEN);
-    }).catch(function(e){ console.error("anagrafiche", e);
+    }).catch(function(e){ console.error("anagrafiche", e); gsiErr("database", e);
       ANA_CEN = { perDip: null, quando: (ANA_CEN && ANA_CEN.quando) || 0, err: erroreTipo(e) || "errore" }; setAnaCen(ANA_CEN); });
   };
   useEffect(function(){ if (authState === "in" && state) leggiAnaCen(); }, [authState, !!state]);
@@ -10271,7 +10277,7 @@ function App(){
         /* ver225 (Christian, 04/12/2026: «5 automatico», poi «A ogni 💾»): a ogni salvataggio riuscito nel cloud i residui si
            ripubblicano da soli in Fogli ore, solo se sono cambiati. Un errore qui non tocca il salvataggio appena fatto. */
         try { pubblicaResidui({ auto:true }); } catch (e) { console.error("residui (automatico)", e); } })
-      .catch(function(e){ console.error(e); if (okLocal) cloudSospesoSegna(uidRef.current); showToast(okLocal ? "Cloud non raggiungibile — salvato in locale" : "Salvataggio non riuscito"); if (okLocal) setDirty(false); });
+      .catch(function(e){ console.error(e); gsiErr("salvataggio", e); if (okLocal) cloudSospesoSegna(uidRef.current); showToast(okLocal ? "Cloud non raggiungibile — salvato in locale" : "Salvataggio non riuscito"); if (okLocal) setDirty(false); });
     } else { if (okLocal){ setDirty(false); showToast("Salvato in locale"); } else showToast("Salvataggio non riuscito"); }
   };
   /* ver144: prima di scrivere, controlla se qualcun altro ha salvato dopo di te. */
@@ -10611,7 +10617,7 @@ function App(){
         if (!vivo) return;
         setFoData(res); setFoErr(false);
       }).catch(function(e){
-        console.error("confronto Fogli ore non disponibile", e);
+        console.error("confronto Fogli ore non disponibile", e); gsiErr("database", e);
         if (vivo) setFoErr(erroreTipo(e));
       });
     } catch (e){ console.error("confronto Fogli ore non disponibile", e); setFoErr(erroreTipo(e)); }

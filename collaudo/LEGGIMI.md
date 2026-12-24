@@ -244,3 +244,7 @@ contrasto 8,33:1; 390px; 0 errori. Batteria: `a01` 32 · `a02` 50 · `a03` 27 ·
 
 ## Collaudo integrato del 23/12/2026 (dopo Fase 0 e prime versioni della Fase 1)
 `a07`, `ver244`, `ver246`: i tre report paghe (nomi della ver251, due aggiunti nelle ver249/250) esclusi dal confronto con le versioni vecchie, come in `ver243`/`ver245`. Attese aggiornate, non aggirate: 64/0, 15/0, 17/0. `ver250.cjs` resta come storia (cerca i nomi di allora).
+
+## ver252 (24/12/2026, sul ramo): libreria comune v1
+Provata con `rendicontazione-usoint/collaudo/int-rev21.cjs` sul banco comune 8340 (serve la copia della ver251 in `comune/.banco/dip251`): D01-D09.
+Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anche quel caso): vedi il registro del collaudo.

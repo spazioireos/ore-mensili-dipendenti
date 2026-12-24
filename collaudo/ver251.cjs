@@ -5,6 +5,7 @@
 const { chromium } = (function(){ try { return require('playwright'); } catch(e) { return require('/opt/node-tools/node_modules/playwright'); } })();
 const cp=require('child_process'); const sh=(c)=>cp.execSync(c,{encoding:'utf8'});
 const PNG=process.argv[2]||'';
+const K={APPV:(require('fs').readFileSync(__dirname+'/../index.html','utf8').match(/const APP_VER = "(ver\d+)"/)||[])[1]};   /* versione letta dal file (attesa aggiornata, non aggirata) */
 let P=0,F=0; const T=(n,c,d)=>{(c?P++:F++);console.log((c?'  OK  ':'  NO  ')+n+(d!==undefined?'  -> '+d:''));};
 /* ottobre 2026: 27 giorni non domenicali; i giorni lavorativi si numerano in ordine (k = 0..26) */
 function ott(fn){ const g={}; let k=0; for(let d=1;d<=31;d++){ const wd=new Date(2026,9,d).getDay(); if(wd===0) continue; const v=fn(k++,d); if(v!=null) g[d]=v; } return g; }
@@ -41,7 +42,7 @@ const conta=async(pg,L)=>{ const o=[]; for(const n of L) o.push(await pg.getByRo
   const V={}; { const {ctx,pg,E}=await apri(br,'http://127.0.0.1:8300/ver250/index.html'); V.vec=await conta(pg,VEC); V.nuo=await conta(pg,NUO); V.p=[]; for(let i=0;i<3;i++) V.p.push(await pdf(pg,VEC[i],'v250c-'+i)); V.E=E; await ctx.close(); }
   const {ctx,pg,E}=await apri(br,'http://127.0.0.1:8300/dip/index.html');
   const N={vec:await conta(pg,VEC), nuo:await conta(pg,NUO), p:[]};
-  T('J00 targhetta ver251', /ver251/.test(await pg.locator('.app-rev').innerText()));
+  T('J00 targhetta ver251 o successiva (letta dal file: attesa aggiornata, non aggirata)', new RegExp(K.APPV).test(await pg.locator('.app-rev').innerText()));
   T('J01 ver250: i tre nomi vecchi; ver251: i tre nomi nuovi, nessuno vecchio', V.vec.join()==='1,1,1' && V.nuo.join()==='0,0,0' && N.vec.join()==='0,0,0' && N.nuo.join()==='1,1,1', V.vec+' '+V.nuo+' / '+N.vec+' '+N.nuo);
   await pg.getByRole('button',{name:NUO[2],exact:true}).click(); await pg.waitForTimeout(500);
   const tit=await pg.locator('.modal h2').first().innerText(); T('J02 titolo della finestra col nome nuovo', /Esporta Report paghe: straordinari a inizio settimana/.test(tit), tit);
@@ -49,7 +50,7 @@ const conta=async(pg,L)=>{ const o=[]; for(const n of L) o.push(await pg.getByRo
   for(let i=0;i<3;i++) N.p.push(await pdf(pg,NUO[i],'v251-'+i));
   T('J03 i tre PDF si generano', V.p.every(x=>!!x) && N.p.every(x=>!!x));
   ['sui giorni con più ore','divisi in proporzione','a inizio settimana'].forEach((n,i)=>T('J0'+(4+i)+' «'+n+'»: PDF identico a quello della ver250 (testo intero)', V.p[i].tutto===N.p[i].tutto && V.p[i].pagine===N.p[i].pagine, N.p[i].pagine+' pagine'));
-  T('J07 nomi dei file come prima, con ver251', /Ore da riportare a cedolino - \d{2}[a-z]{3}\d{2} - ver251 - /.test(N.p[0].nomeFile) && /straordinari spalmati - \d{2}[a-z]{3}\d{2} - ver251/.test(N.p[1].nomeFile) && /straordinari a inizio settimana - \d{2}[a-z]{3}\d{2} - ver251/.test(N.p[2].nomeFile), N.p.map(x=>x.nomeFile).join(' | '));
+  T('J07 nomi dei file come prima, con ver251', new RegExp('Ore da riportare a cedolino - \\d{2}[a-z]{3}\\d{2} - '+K.APPV+' - ').test(N.p[0].nomeFile) && new RegExp('straordinari spalmati - \\d{2}[a-z]{3}\\d{2} - '+K.APPV+'').test(N.p[1].nomeFile) && new RegExp('straordinari a inizio settimana - \\d{2}[a-z]{3}\\d{2} - '+K.APPV+'').test(N.p[2].nomeFile), N.p.map(x=>x.nomeFile).join(' | '));
   T('J08 zero errori di pagina', E.length===0 && V.E.length===0, JSON.stringify(E));
   await ctx.close();
   for(const w of [390,1280,1500,1920,2400]){ const o=await apri(br,'http://127.0.0.1:8300/dip/index.html',w);
