@@ -248,3 +248,6 @@ contrasto 8,33:1; 390px; 0 errori. Batteria: `a01` 32 · `a02` 50 · `a03` 27 ·
 ## ver252 (24/12/2026, sul ramo): libreria comune v1
 Provata con `rendicontazione-usoint/collaudo/int-rev21.cjs` sul banco comune 8340 (serve la copia della ver251 in `comune/.banco/dip251`): D01-D09.
 Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anche quel caso): vedi il registro del collaudo.
+
+## ver253 (24/12/2026, sul ramo): avviso «l'account di Fogli ore non coincide» con Anagrafiche
+`ver253.cjs` **13/0** sul banco comune 8340 (serve la ver252 in `comune/.banco/dip252`).

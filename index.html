@@ -778,7 +778,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver252";
+const APP_VER = "ver253";
 const APP_DATA = "24dic26";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
@@ -4764,6 +4764,17 @@ function anaCenApplica(st){   /* stato nuovo se qualcosa cambia, altrimenti null
   return cambia ? Object.assign({}, st, { dipendenti: dips }) : null;
 }
 
+/* ver253 (24/12/2026, Fase 1; Christian: «Ok, prepara l'anteprima di Dipendenti con l'avviso»): Anagrafiche (rev 16) tiene
+   l'account di Fogli ore della persona in legami.fo; qui c'è il proprio aggancio dp.foUid (ver158). Se tutti e due ci sono e
+   sono diversi lo si dice e basta: niente si cambia da solo. ⚠ Diciture nuove, scritte da Claude. */
+function foLegameDiverso(dp, ac){
+  if (!dp || !dp.anaId || !dp.foUid || !ac || !ac.perDip) return null;
+  const c = ac.perDip[String(dp.id)]; if (!c || c.id !== dp.anaId) return null;
+  const fa = c.legami && c.legami.fo ? String(c.legami.fo) : "";
+  return (fa && fa !== String(dp.foUid)) ? { ana: fa, dip: String(dp.foUid) } : null;
+}
+function foNomeAcc(uid, nomi){ return (nomi && nomi[uid]) ? nomi[uid] : "un altro account"; }
+
 /* ver233 (05/12/2026, Christian: «voglio la stessa cosa anche per Dipendenti, cioè una persona segnata «Dipendente» in Anagrafiche
    che compare in Dipendenti da creare»). Dalla rev 6 di Anagrafiche una scheda segnata «Dipendente» senza legame riceve
    legami.dip = il suo identificativo interno. Qui: le schede segnate «Dipendente», non archiviate, il cui legame non corrisponde a
@@ -6599,6 +6610,7 @@ function verificaIncongruenze(state, anaCen, oggi){
     if (!siglaDi(dp)) add("Collegamenti", dp, "manca il codice operatore (si assegna con «🔖 Assegna i codici mancanti»)", null);
     if (!dp.foUid) add("Collegamenti", dp, "non è agganciata a un account di Fogli ore (si aggancia con «🔗 Aggancia gli account di Fogli ore»)", null);
     if (anaCen && !dp.anaId) add("Collegamenti", dp, "non è collegata ad Anagrafiche", null);
+    if (foLegameDiverso(dp, anaCen)) add("Collegamenti", dp, "l'account di Fogli ore agganciato qui non è quello collegato in Anagrafiche", scheda);   /* ver253 */
     const aI = assunzInt(dp);
     if (aI && aI < yO * 10000 + 101 && tfrAttuale(dp, yO - 1) == null)
       add("Costo orario", dp, "manca il TFR accantonato al 31/12/" + (yO - 1) + " (si inserisce con «📎 Carica prospetto TFR» o nell'elenco «TFR accantonato per anno»)", scheda);
@@ -8351,7 +8363,10 @@ function Anagrafica(props){
               return <div className="ana-cen-box" style={Object.assign({ background:"#ecfdf5", border:"1.5px solid #86efac", color:"#14532d" }, box)}>
                 🗂 I <b>dati anagrafici</b> (nome, nascita, codice fiscale, email, residenza, domicilio) arrivano da <b>Anagrafiche</b>{quando?(" — letti il "+quando):""}: si cambiano solo lì.
                 {ac.err ? <span> ⚠️ Adesso Anagrafiche non risponde: vedi la copia salvata qui.</span> : null}
-                {nA && nA!==String(dp.nome||"").trim().toUpperCase() ? <span> ⚠️ In Anagrafiche il nome è «{nA}», qui la scheda si chiama «{dp.nome}».</span> : null}</div>; }
+                {nA && nA!==String(dp.nome||"").trim().toUpperCase() ? <span> ⚠️ In Anagrafiche il nome è «{nA}», qui la scheda si chiama «{dp.nome}».</span> : null}
+                {(function(){ const fd = foLegameDiverso(dp, ac); if (!fd) return null;   /* ver253 */
+                  return <div className="ana-fo-diverso" style={{ marginTop:"6px", padding:"6px 9px", background:"#fff7ed", border:"1.5px solid #fdba74", borderRadius:"7px", color:"#7c2d12" }}>
+                    ⚠️ <b>L'account di Fogli ore non coincide</b>: qui la persona è agganciata a «{foNomeAcc(fd.dip, props.foNomi)}», in Anagrafiche è collegata a «{foNomeAcc(fd.ana, props.foNomi)}». Le ore e il residuo di Fogli ore, qui, seguono l'aggancio di Dipendenti. Controlla quale dei due è giusto: in Anagrafiche si cambia dalla tendina «Account di questa persona in Fogli ore».</div>; })()}</div>; }
             if (ac.err) return <div className="ana-cen-box" style={Object.assign({ background:"#fff7ed", border:"1.5px solid #fdba74", color:"#7c2d12" }, box)}>⚠️ Non riesco a leggere Anagrafiche: i dati anagrafici di questa scheda restano quelli scritti qui.</div>;
             return <div className="ana-cen-box" style={Object.assign({ background:"#f8fafc", border:"1.5px solid #cbd5e1", color:"#334155" }, box)}>Questa persona non è ancora in <b>Anagrafiche</b>: i dati anagrafici si scrivono qui come prima (in Anagrafiche, «⬅ Trasferisci da Dipendenti» la collega).</div>;
           })()}
@@ -10608,6 +10623,13 @@ function App(){
   const [foData, setFoData] = useState(null);
   const [foErr, setFoErr] = useState(false);
   const foCacheRef = useRef({});
+  /* ver253: nomi degli account di Fogli ore, solo per scrivere l'avviso «non coincide» dell'Anagrafica (sola lettura, una volta) */
+  const [foNomi, setFoNomi] = useState(null);
+  useEffect(function(){
+    if (vista !== "ana" || foNomi || !FB_READY || !dbRef.current || !state || !ANA_CEN) return;
+    if (!(state.dipendenti || []).some(function(dp){ return !!foLegameDiverso(dp, ANA_CEN); })) return;
+    foLeggiUtenti(dbRef.current, foCacheRef.current).then(function(u){ setFoNomi(u || {}); }).catch(function(e){ gsiErr("database", e); setFoNomi({}); });
+  }, [vista, anaCen, state, foNomi]);
   useEffect(function(){
     let vivo = true;
     setFoData(null);
@@ -10733,7 +10755,7 @@ function App(){
 
       <div className="content" style={{ zoom: zoom / 100 }}>
         {vista === "rep" ? <Riepiloghi state={state} anno={anno} /> :
-         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} onTfrProspetto={onTfrProspetto} onVaiMese={onVaiMese} onCreaDaAna={creaDaAna} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
+         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} foNomi={foNomi} onTfrProspetto={onTfrProspetto} onVaiMese={onVaiMese} onCreaDaAna={creaDaAna} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
          vista === "costo" ? <CostoOrario state={state} anno={anno} onCostoPatch={onCostoPatch} onCostoPatchMulti={onCostoPatchMulti} onCostoComune={onCostoComune} onCCNLAdd={onCCNLAdd} onCCNLDel={onCCNLDel} onSave={doSave} dirty={dirty} /> :
          vista === "query" ? <QueryPanel state={state} /> :
           <div>
