@@ -252,5 +252,5 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 ## ver253 (24/12/2026, su `main`): avviso «l'account di Fogli ore non coincide» con Anagrafiche
 `ver253.cjs` **13/0** sul banco comune 8340 (serve la ver252 in `comune/.banco/dip252`).
 
-## ver254 (26/12/2026, sul ramo): registro delle modifiche e schede create da sole da Anagrafiche
+## ver254 (26/12/2026, su `main`): registro delle modifiche e schede create da sole da Anagrafiche
 `ver254.cjs` **23/0** sul banco comune 8340 (serve la ver253 in `comune/.banco/dip253`). Batteria a zero falliti: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver239` 41 · `ver242` 39 · `ver243` 24 · `ver245` 47 · `ver246` 17 · `ver251` 14.
