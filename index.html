@@ -17,7 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://spazioireos.github.io/rendicontazione-usoint/comune/v1/gestionale.js"></script>
+<script src="https://spazioireos.github.io/rendicontazione-usoint/comune/v2/gestionale.js"></script>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; font-family:'IBM Plex Sans',sans-serif; background:#eef2f5; color:#1f2937; }
@@ -778,13 +778,105 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver253";
-const APP_DATA = "24dic26";
+const APP_VER = "ver254";
+const APP_DATA = "26dic26";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
    integrata. Sempre con «if (window.GSI…)»: se la libreria non si carica l'app funziona come prima. */
 if (window.GSI && GSI.errori) { GSI.errori.avvia("Dipendenti", APP_VER); }
 function gsiErr(tipo, e){ try { if (window.GSI && GSI.errori) GSI.errori.registra(tipo, String((e && e.code ? e.code + ": " : "") + ((e && e.message) || e || "")), ""); } catch (x) {} }
+
+/* ver254 (26/12/2026, Fase 2, passo 2b; Christian: «La riga c'è, prepara il passo 2b»): REGISTRO DELLE MODIFICHE.
+   Dopo ogni 💾 riuscito, una riga per cosa cambiata nella collection «registro» (solo aggiunta, ora del server; libreria comune v2):
+   un dipendente (nuovo, modificato, eliminato), una persona in un mese del Tabellone, i valori comuni del Costo orario, le tabelle CCNL,
+   i mesi bloccati, le altre impostazioni; dopo un import, una riga sola. Valori di prima e di dopo per intero. Il registro si scrive
+   DOPO il salvataggio e non lo blocca mai: se non si scrive, la riga resta in attesa nel browser e parte al salvataggio dopo.
+   Senza la libreria v2 l'app salva come prima. */
+const REG_COLL = "registro", REG_DEST = "esterni", REG_MAX_RIGHE = 150;
+const REG_TOP_FUORI = ["anaNonCreare","version","updatedAt","cedOre","cedOreAgg","modelli","noteRecuperate2026","vociConvertite2026","dipendenti","dati","costoComune","ccnlTab","locked"];
+const REG_LAB_DIP = [[/^proroghe\[(\d+)\]\.?/, "Proroga $1 — "], [/^trasformazioni\[(\d+)\]\.?/, "Trasformazione $1 — "], [/^orariTemp\[(\d+)\]\.?/, "Monte ore temporaneo $1 — "],
+  [/^tettiAnnui\[(\d+)\]\.?/, "Massimale $1 — "], [/^costo\./, "Costo orario — "], [/^svcCaps/, "Massimali per servizio"], [/^ana\./, "Anagrafica — "]];
+const REG_LAB_REC = [[/^giorni\.(\d+)$/, "Giorno $1"], [/^ero\.(\d+)$/, "Giorno $1 — Senza ER"], [/^permessi\.(\d+)\.?/, "Giorno $1 — permesso orario "],
+  [/^voci\[(\d+)\]\.?/, "Note del mese $1 — "], [/^sost\[(\d+)\]\.?/, "Sostituzione $1 — "]];
+const REG_ET_REC = { dich:"Ore dichiarate (uso interno)", nota:"Nota del mese", oreLav:"Ore lavorate da inserire", saldoAzzerato:"Saldo azzerato a mano" };
+let _regEtDip = null;
+function regEtDip(){
+  if (_regEtDip) return _regEtDip;
+  const o = { nome:"Nome", livello:"Livello di inquadramento", oreSett:"Monte ore settimanali", tipoContratto:"Tipo contratto", scadenza:"Data conclusione / scadenza",
+    dataAssunzione:"Data avvio / assunzione", dataCessazione:"Data cessazione", cessManuale:"Cessazione scritta a mano", colore:"Colore della scheda",
+    mensilizzato:"Mensilizzato", mensilizzatoDal:"Mensilizzato dal", tettoAnnuo:"Massimale annuo", tettoPeriodo:"Periodo del massimale",
+    sigla:"Codice operatore", foUid:"Account di Fogli ore" };
+  ANA_SECTIONS.forEach(function(sz){ sz.f.forEach(function(f){ if (f[0].indexOf("__") !== 0) o["ana." + f[0]] = f[1]; }); });
+  return (_regEtDip = o);
+}
+function regLab(c, mappa){ for (let i = 0; i < mappa.length; i++){ if (mappa[i][0].test(c)) return c.replace(mappa[i][0], mappa[i][1]).replace(/ — $/, "").trim(); } return c; }
+function regClone(s){ return s ? JSON.parse(JSON.stringify(s)) : null; }
+function regUguali(a, b){ return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); }
+function regRighe(A, B, importato){
+  const R = window.GSI && GSI.registro; const righe = [];
+  if (!R || !A || !B) return righe;
+  const base = { app:"Dipendenti", rev:APP_VER };
+  const riga = function(o){ return Object.assign({}, base, o); };
+  const dipB = B.dipendenti || [], dipA = A.dipendenti || [];
+  if (importato){
+    righe.push(riga({ azione:"import da file", oggetto:{ tipo:"archivio", nome:String(importato) }, nCampi:0,
+      nota: dipB.length + (dipB.length === 1 ? " dipendente e " : " dipendenti e ") + Object.keys(B.dati || {}).length + (Object.keys(B.dati || {}).length === 1 ? " mese" : " mesi") + " nel file: i dati di prima sono stati sostituiti" }));
+    return righe;
+  }
+  const mA = {}, mB = {}; dipA.forEach(function(d){ mA[d.id] = d; }); dipB.forEach(function(d){ mB[d.id] = d; });
+  const og = function(d){ return { tipo:"dipendente", id:d.id, nome:d.nome || "(senza nome)", codice:d.sigla || "" }; };
+  const lab = function(lista, mappa){ return lista.map(function(x){ return { c:regLab(x.c, mappa), p:x.p, d:x.d }; }); };
+  dipB.forEach(function(d){
+    const p = mA[d.id]; if (regUguali(p, d)) return;
+    let c = lab(R.differenze(p || null, d, { etichette:regEtDip(), ignora:["id","anaId"] }), REG_LAB_DIP);
+    if (!p) c = c.filter(function(x){ return x.d !== "" && x.d !== "no"; });
+    if (c.length) righe.push(riga({ azione: p ? "modifica dipendente" : "nuovo dipendente", oggetto:og(d), campi:c, nCampi:c.length }));
+  });
+  dipA.forEach(function(p){
+    if (mB[p.id]) return;
+    const c = lab(R.differenze(p, null, { etichette:regEtDip(), ignora:["id","anaId"] }), REG_LAB_DIP).filter(function(x){ return x.p !== ""; });
+    let n = 0; Object.keys(A.dati || {}).forEach(function(mk){ if (A.dati[mk] && A.dati[mk][p.id]) n++; });
+    righe.push(riga({ azione:"dipendente eliminato", oggetto:og(p), campi:c, nCampi:c.length, nota:"eliminato con lo storico di " + n + (n === 1 ? " mese" : " mesi") + " del Tabellone" }));
+  });
+  const DA = A.dati || {}, DB = B.dati || {}, vistiM = {}; const mesi = [];
+  Object.keys(DA).concat(Object.keys(DB)).forEach(function(k){ if (!vistiM[k]){ vistiM[k] = 1; mesi.push(k); } });
+  mesi.sort().forEach(function(mk){
+    const a0 = DA[mk] || {}, b0 = DB[mk] || {}, vistiI = {}; const ids = [];
+    Object.keys(b0).concat(Object.keys(a0)).forEach(function(k){ if (!vistiI[k]){ vistiI[k] = 1; ids.push(k); } });
+    ids.forEach(function(id){
+      if (!mB[id]) return;   /* dipendente eliminato: è già nella sua riga */
+      if (regUguali(a0[id], b0[id])) return;
+      const c = lab(R.differenze(a0[id] || null, b0[id] || null, { etichette:REG_ET_REC }), REG_LAB_REC);
+      if (!c.length) return;
+      const pz = mk.split("-"); const mese = (MONTH_LABEL[parseInt(pz[1], 10) - 1] || pz[1]) + " " + pz[0];
+      righe.push(riga({ azione:"modifica Tabellone", oggetto:Object.assign(og(mB[id]), { mese:mese }), campi:c, nCampi:c.length }));
+    });
+  });
+  const sez = [["costoComune", "valori comuni del Costo orario", "Aliquote e costi fissi validi per tutti"], ["ccnlTab", "tabelle CCNL", "Tabelle CCNL"], ["locked", "blocco dei mesi", "Mesi bloccati"]];
+  sez.forEach(function(x){
+    if (regUguali(A[x[0]], B[x[0]])) return;
+    const pa = {}, pb = {}; pa[x[2]] = A[x[0]] === undefined ? null : A[x[0]]; pb[x[2]] = B[x[0]] === undefined ? null : B[x[0]];
+    const c = R.differenze(pa, pb); if (c.length) righe.push(riga({ azione:x[1], oggetto:{ tipo:"impostazioni", nome:x[2] }, campi:c, nCampi:c.length }));
+  });
+  const altA = {}, altB = {};
+  Object.keys(A).forEach(function(k){ if (REG_TOP_FUORI.indexOf(k) < 0) altA[k] = A[k]; });
+  Object.keys(B).forEach(function(k){ if (REG_TOP_FUORI.indexOf(k) < 0) altB[k] = B[k]; });
+  const cAlt = R.differenze(altA, altB);
+  if (cAlt.length) righe.push(riga({ azione:"altre impostazioni", oggetto:{ tipo:"impostazioni", nome:"Impostazioni" }, campi:cAlt, nCampi:cAlt.length }));
+  if (righe.length > REG_MAX_RIGHE){
+    const resto = righe.length - (REG_MAX_RIGHE - 1);
+    righe.length = REG_MAX_RIGHE - 1;
+    righe.push(riga({ azione:"altre modifiche", oggetto:{ tipo:"archivio", nome:"Salvataggio" }, nCampi:0, nota:"e altre " + resto + " cose cambiate in questo salvataggio, non scritte una per una" }));
+  }
+  return righe;
+}
+function regScrivi(db, ut, righe, avvisa){
+  if (!(window.GSI && GSI.registro) || !db || !ut || !ut.uid) return;
+  const coll = db.collection(REG_COLL);
+  GSI.registro.riprova(coll, REG_DEST, ut).then(function(){
+    return Promise.all((righe || []).map(function(r){ return GSI.registro.scrivi(coll, REG_DEST, r, ut); }));
+  }).then(function(){ const n = GSI.registro.inAttesa(REG_DEST); if (n && avvisa) avvisa(n); }).catch(function(){});
+}
 const MONTH_ABBR = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
 const MENS_DAL_DEFAULT = "01/10/2026";   // decorrenza normale della mensilizzazione (decisione di Christian, 02/11/2026)
 const MONTH_LABEL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
@@ -8290,14 +8382,15 @@ function Anagrafica(props){
               </div>; })}
           <div style={{ marginTop:"8px" }}><button className="btn btn-gray" onClick={function(){ setVerOpen(false); }}>Chiudi</button></div>
         </div>; })() : null}
-      {(function(){ const l = anaDipDaCreare(state, props.anaCen); if (!l.length) return null;   /* ver233 */
+      {(function(){ const l = anaDipDaCreare(state, props.anaCen); const au = props.anaAuto || []; if (!l.length && !au.length) return null;   /* ver233; ver254: schede create da sole */
         return <div className="ana-crea-box" style={{ background:"#ecfdf5", border:"1.5px solid #86efac", borderRadius:"8px", padding:"8px 10px", marginBottom:"10px", color:"#14532d", fontSize:"13px" }}>
-          🗂 In <b>Anagrafiche</b> {l.length===1 ? <span>c’è <b>1</b> persona segnata «Dipendente» che qui non ha ancora una scheda</span> : <span>ci sono <b>{l.length}</b> persone segnate «Dipendente» che qui non hanno ancora una scheda</span>}:
+          {au.length ? <div className="ana-auto" style={{ marginBottom: l.length ? "6px" : 0 }}>🗂 {au.length === 1 ? "Creata da sola, da Anagrafiche, la scheda di " : "Create da sole, da Anagrafiche, le schede di "}<b>{au.join(", ")}</b>: completa contratto e orario, poi premi <b>💾 Salva</b>.</div> : null}
+          {l.length ? <span>🗂 In <b>Anagrafiche</b> {l.length===1 ? <span>c’è <b>1</b> persona segnata «Dipendente» che qui non ha ancora una scheda</span> : <span>ci sono <b>{l.length}</b> persone segnate «Dipendente» che qui non hanno ancora una scheda</span>}:
           <div style={{ display:"flex", flexWrap:"wrap", gap:"6px", marginTop:"6px", alignItems:"center" }}>
             {l.map(function(x){ return x.gia
               ? <span key={x.k} className="ana-crea-gia" style={{ fontSize:"12.5px", color:"#7c2d12", background:"#fff7ed", border:"1px solid #fdba74", borderRadius:"6px", padding:"4px 8px" }}>{x.nome}: c’è già «{x.gia}» qui — collegali in Anagrafiche con «⬅ Trasferisci da Dipendenti»</span>
               : <button key={x.k} className="btn ana-crea" style={{ background:"#14532d", color:"#fff" }} title={"Crea la scheda di " + x.nome + ": i dati anagrafici arriveranno da Anagrafiche"} onClick={function(){ if (props.onCreaDaAna) props.onCreaDaAna(x.k); }}>+ Crea scheda {x.nome}</button>; })}
-          </div></div>; })()}
+          </div></span> : null}</div>; })()}
       {mtOpen ?
         <div style={{ background:"#ecfdf5", border:"2px solid #6ee7b7", borderRadius:"10px", padding:"12px 14px", marginBottom:"12px" }}>
           <div style={{ fontSize:"14px", fontWeight:800, color:"#065f46", marginBottom:"6px" }}>Mensilizza più persone in una volta</div>
@@ -9755,6 +9848,8 @@ function App(){
   const [exportModal, setExportModal] = useState(null);
   const [quickFill, setQuickFill] = useState(null);
   const fileRef = useRef(null); const dbRef = useRef(null); const uidRef = useRef(null); const preImportRef = useRef(null);
+  /* ver254: registro delle modifiche — lo stato come è nel cloud (base del confronto), il file importato, chi è entrato */
+  const regBaseRef = useRef(null); const regImpRef = useRef(null); const regUtRef = useRef(null);
 
   useEffect(function(){
     if (!FB_READY){ const loc = loadLocal(); const st = migrate(loc || emptyState()); setState(st); if (st.anni && st.anni.length) setAnno(st.anni[st.anni.length-1]); return; }
@@ -9773,7 +9868,7 @@ function App(){
           uscitaVolutaRef.current = false;
           setDenied(user.email || ""); setAuthState("out"); return;
         }
-        setDenied(""); uidRef.current = user.uid; setAuthState("in");
+        setDenied(""); uidRef.current = user.uid; regUtRef.current = { uid:user.uid, email:user.email || "" }; setAuthState("in");
         /* ver184: rientro dopo un'uscita fatta da un'altra scheda, con modifiche non salvate */
         const pend = pendenteRef.current;
         if (pend){
@@ -10241,23 +10336,44 @@ function App(){
     showToast("Scheda creata: scrivi Cognome e Nome, poi premi 💾");
   };
   // ver233: crea il dipendente di una persona segnata «Dipendente» in Anagrafiche (id = il legame scritto da Anagrafiche).
-  const creaDaAna = function(k){
-    const c = ANA_CEN && ANA_CEN.perDip ? ANA_CEN.perDip[k] : null; if (!c) return;
-    if ((state.dipendenti || []).some(function(x){ return String(x.id) === String(k); })) return;
-    const next = JSON.parse(JSON.stringify(state));
-    const nome = ((c.cognome || "") + " " + (c.nome || "")).replace(/\s+/g, " ").trim().toUpperCase() || "NUOVO DIPENDENTE";
-    const ana = {}; ANA_CEN_CAMPI.forEach(function(f){ ana[f] = c[f] == null ? "" : String(c[f]); });
-    const nuovo = { id: String(k), nome: nome, livello:"", oreSett:0,
-      tipoContratto:"indeterminato", scadenza:"", proroghe:[], trasformazioni:[], orariTemp:[],
-      mensilizzato:true, mensilizzatoDal:MENS_DAL_DEFAULT, tettoAnnuo:"", tettoPeriodo:"scolastico", tettiAnnui:[],
-      ana: ana, anaId: c.id, dataAssunzione:"", dataCessazione:"", cessManuale:false, colore:PALETTE[next.dipendenti.length % PALETTE.length] };
-    const cod = String(c.codice || "").trim().toUpperCase();
-    if (cod && !next.dipendenti.some(function(x){ return String(x.sigla || "").toUpperCase() === cod; })) nuovo.sigla = cod;
-    next.dipendenti.push(nuovo);
+  // ver254 (Christian, 26/12/2026: «Se metto un nome in anagrafica lo voglio già inserito nella pagina propria; non farmi fare +crea scheda …
+  //   crea tu e al più io modifico»): le schede si creano DA SOLE dopo ogni lettura di Anagrafiche (in memoria: serve 💾). Il pulsante resta
+  //   solo per chi è stato eliminato qui (state.anaNonCreare: chi si elimina non torna da solo).
+  const creaDaAnaMolti = function(keys){
+    const next = JSON.parse(JSON.stringify(state)); const creati = [];
+    keys.forEach(function(k){
+      const c = ANA_CEN && ANA_CEN.perDip ? ANA_CEN.perDip[k] : null; if (!c) return;
+      if (next.dipendenti.some(function(x){ return String(x.id) === String(k); })) return;
+      const nome = ((c.cognome || "") + " " + (c.nome || "")).replace(/\s+/g, " ").trim().toUpperCase() || "NUOVO DIPENDENTE";
+      const ana = {}; ANA_CEN_CAMPI.forEach(function(f){ ana[f] = c[f] == null ? "" : String(c[f]); });
+      const nuovo = { id: String(k), nome: nome, livello:"", oreSett:0,
+        tipoContratto:"indeterminato", scadenza:"", proroghe:[], trasformazioni:[], orariTemp:[],
+        mensilizzato:true, mensilizzatoDal:MENS_DAL_DEFAULT, tettoAnnuo:"", tettoPeriodo:"scolastico", tettiAnnui:[],
+        ana: ana, anaId: c.id, dataAssunzione:"", dataCessazione:"", cessManuale:false, colore:PALETTE[next.dipendenti.length % PALETTE.length] };
+      const cod = String(c.codice || "").trim().toUpperCase();
+      if (cod && !next.dipendenti.some(function(x){ return String(x.sigla || "").toUpperCase() === cod; })) nuovo.sigla = cod;
+      next.dipendenti.push(nuovo); creati.push({ id: nuovo.id, nome: nome });
+    });
+    if (!creati.length) return [];
+    if (Array.isArray(next.anaNonCreare)) next.anaNonCreare = next.anaNonCreare.filter(function(x){ return !creati.some(function(c){ return String(c.id) === String(x); }); });
     next.dipendenti.sort(function(a,b){ return a.nome.localeCompare(b.nome); });
-    touch(next); setAnaSel(nuovo.id); setVista("ana");
-    showToast("Scheda di " + nome + " creata con i dati di Anagrafiche: completa contratto e orario, poi premi 💾");
+    touch(next); return creati;
   };
+  const creaDaAna = function(k){
+    const cr = creaDaAnaMolti([k]); if (!cr.length) return;
+    setAnaSel(cr[0].id); setVista("ana");
+    showToast("Scheda di " + cr[0].nome + " creata con i dati di Anagrafiche: completa contratto e orario, poi premi 💾");
+  };
+  const [anaAuto, setAnaAuto] = useState([]);
+  useEffect(function(){
+    if (!state || authState !== "in" || !anaCen || !anaCen.perDip) return;
+    const escl = (state.anaNonCreare || []).map(String);
+    const l = anaDipDaCreare(state, anaCen).filter(function(x){ return !x.gia && escl.indexOf(String(x.k)) < 0; });
+    if (!l.length) return;
+    const cr = creaDaAnaMolti(l.map(function(x){ return x.k; })); if (!cr.length) return;
+    setAnaAuto(function(v){ return v.concat(cr.map(function(c){ return c.nome; })); });
+    showToast("🗂 " + (cr.length === 1 ? "Creata da sola la scheda di " : "Create da sole le schede di ") + cr.map(function(c){ return c.nome; }).join(", ") + " (da Anagrafiche): completa contratto e orario, poi premi 💾", true);
+  }, [anaCen, state, authState]);
   // La matita apre la scheda ANAGRAFICA di quella persona (la finestrella non c'e' piu').
   const apriScheda = function(d){ setAnaSel(d.id); setVista("ana"); };
   const askDelDip = function(dp){
@@ -10267,7 +10383,10 @@ function App(){
         const next = JSON.parse(JSON.stringify(state));
         next.dipendenti = next.dipendenti.filter(function(x){ return x.id !== dp.id; });
         Object.keys(next.dati).forEach(function(mk){ if (next.dati[mk][dp.id]) delete next.dati[mk][dp.id]; });
-        touch(next); setConfirm(null); showToast("Dipendente eliminato");
+        /* ver254: chi è in Anagrafiche come «Dipendente» non torna da solo dopo l'eliminazione */
+        const inAna = !!(dp.anaId || (ANA_CEN && ANA_CEN.perDip && ANA_CEN.perDip[dp.id]));
+        if (inAna){ next.anaNonCreare = (next.anaNonCreare || []).filter(function(x){ return String(x) !== String(dp.id); }).concat([String(dp.id)]); }
+        touch(next); setConfirm(null); showToast(inAna ? "Dipendente eliminato (in Anagrafiche resta segnato «Dipendente»: qui non verrà ricreato da solo)" : "Dipendente eliminato");
       } });
   };
   const addAnno = function(dir){
@@ -10279,6 +10398,8 @@ function App(){
   /* ver144: il timbro che questa scheda ha trovato quando e' partita, o che ha scritto lei. */
   const timbroMio = useRef(null);
   useEffect(function(){ if (timbroMio.current === null) timbroMio.current = timbroCorrente(); }, []);
+  /* ver254: la base del registro è lo stato appena aperto (senza modifiche); poi quello di ogni salvataggio */
+  useEffect(function(){ if (state && regBaseRef.current === null && !dirty) regBaseRef.current = regClone(state); }, [state, dirty]);
   const onTemplateChanged = function(){ setDirty(true); };
   const salvaDavvero = function(){
     /* ver176: le ore a cedolino per USOINT si rifanno a ogni salvataggio. Se il conto non riesce si
@@ -10287,12 +10408,17 @@ function App(){
     try { stSalva = Object.assign({}, state, { cedOre: cedOrePubblica(state), cedOreAgg: new Date().toISOString() }); } catch (e) { console.error("cedOre", e); }
     const okLocal = saveLocal(stSalva);
     if (okLocal) timbroMio.current = okLocal;          /* ver144: da ora il timbro buono e' il mio */
+    /* ver254: le righe del registro si preparano adesso e si scrivono solo dopo il salvataggio riuscito */
+    let regR = []; try { regR = regRighe(regBaseRef.current, state, regImpRef.current); } catch (e) { console.error("registro", e); }
+    const regDopo = function(){ regBaseRef.current = regClone(state); regImpRef.current = null;
+      regScrivi(dbRef.current, regUtRef.current, regR, function(n){ showToast("✓ Salvato. ⚠️ Registro delle modifiche non scritto: " + n + (n === 1 ? " riga resta" : " righe restano") + " in attesa in questo browser, le rimando al prossimo salvataggio.", true); }); };
     if (FB_READY && uidRef.current && dbRef.current){
       dbRef.current.collection(FB_COLLECTION).doc(uidRef.current).set(withTemplatesForCloud(stSalva)).then(function(){ cloudSospesoTogli(); setDirty(false); showToast("Salvato (cloud + locale)");
+        regDopo();
         /* ver225 (Christian, 04/12/2026: «5 automatico», poi «A ogni 💾»): a ogni salvataggio riuscito nel cloud i residui si
            ripubblicano da soli in Fogli ore, solo se sono cambiati. Un errore qui non tocca il salvataggio appena fatto. */
         try { pubblicaResidui({ auto:true }); } catch (e) { console.error("residui (automatico)", e); } })
-      .catch(function(e){ console.error(e); gsiErr("salvataggio", e); if (okLocal) cloudSospesoSegna(uidRef.current); showToast(okLocal ? "Cloud non raggiungibile — salvato in locale" : "Salvataggio non riuscito"); if (okLocal) setDirty(false); });
+      .catch(function(e){ console.error(e); gsiErr("salvataggio", e); if (okLocal) cloudSospesoSegna(uidRef.current); showToast(okLocal ? "Cloud non raggiungibile — salvato in locale" : "Salvataggio non riuscito"); if (okLocal){ setDirty(false); regDopo(); } });
     } else { if (okLocal){ setDirty(false); showToast("Salvato in locale"); } else showToast("Salvataggio non riuscito"); }
   };
   /* ver144: prima di scrivere, controlla se qualcun altro ha salvato dopo di te. */
@@ -10331,7 +10457,7 @@ function App(){
     if (!preImportRef.current){ return; }
     if (!window.confirm("Ripristinare lo stato di PRIMA dell ultimo import? Le modifiche portate dall import verranno annullate (ricorda poi di premere salva).")) return;
     const snap = JSON.parse(JSON.stringify(preImportRef.current));
-    touch(snap);
+    touch(snap); regImpRef.current = null;
     if (snap.anni && snap.anni.length) setAnno(snap.anni[snap.anni.length-1]);
     setCanRestoreImport(false);
     showToast("Ripristinato lo stato di prima dell import - ricorda di salvare");
@@ -10361,12 +10487,12 @@ function App(){
             return;
           }
           if (obj.modelli){ applyTemplates(obj.modelli); delete obj.modelli; }
-          obj = migrate(obj); touch(obj); if (obj.anni && obj.anni.length) setAnno(obj.anni[obj.anni.length-1]); showToast("Backup JSON importato — se sbagliato usa Annulla import, poi salva"); }
+          obj = migrate(obj); touch(obj); regImpRef.current = file.name || "backup JSON"; if (obj.anni && obj.anni.length) setAnno(obj.anni[obj.anni.length-1]); showToast("Backup JSON importato — se sbagliato usa Annulla import, poi salva"); }
         catch (err) { console.error(err); showToast("Backup JSON non valido"); }
       };
       reader.readAsText(file);
     } else {
-      importaExcel(file, state, function(next, errMsg){ if (errMsg){ showToast(errMsg); return; } touch(next); if (next.anni && next.anni.length) setAnno(next.anni[next.anni.length-1]); showToast("Excel importato — se sbagliato usa Annulla import, poi salva"); });
+      importaExcel(file, state, function(next, errMsg){ if (errMsg){ showToast(errMsg); return; } touch(next); regImpRef.current = file.name || "file Excel"; if (next.anni && next.anni.length) setAnno(next.anni[next.anni.length-1]); showToast("Excel importato — se sbagliato usa Annulla import, poi salva"); });
     }
     e.target.value = "";
   };
@@ -10755,7 +10881,7 @@ function App(){
 
       <div className="content" style={{ zoom: zoom / 100 }}>
         {vista === "rep" ? <Riepiloghi state={state} anno={anno} /> :
-         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} foNomi={foNomi} onTfrProspetto={onTfrProspetto} onVaiMese={onVaiMese} onCreaDaAna={creaDaAna} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
+         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} foNomi={foNomi} onTfrProspetto={onTfrProspetto} onVaiMese={onVaiMese} onCreaDaAna={creaDaAna} anaAuto={anaAuto} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
          vista === "costo" ? <CostoOrario state={state} anno={anno} onCostoPatch={onCostoPatch} onCostoPatchMulti={onCostoPatchMulti} onCostoComune={onCostoComune} onCCNLAdd={onCCNLAdd} onCCNLDel={onCCNLDel} onSave={doSave} dirty={dirty} /> :
          vista === "query" ? <QueryPanel state={state} /> :
           <div>
