@@ -254,3 +254,13 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 
 ## ver254 (26/12/2026, su `main`): registro delle modifiche e schede create da sole da Anagrafiche
 `ver254.cjs` **23/0** sul banco comune 8340 (serve la ver253 in `comune/.banco/dip253`). Batteria a zero falliti: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver239` 41 · `ver242` 39 · `ver243` 24 · `ver245` 47 · `ver246` 17 · `ver251` 14.
+
+## ver255 (27/12/2026, doppio clic sul 💾 e libreria comune v3)
+- `ver255.cjs` **10/0** (banco comune 8340; confronto con la ver254 in `comune/.banco/dip254`): ver254 col doppio clic 2 righe nel registro; ver255 una
+  riga in tre cicli, clic singolo come prima, cloud caduto e poi tornato, scrittura che non risponde (secondo clic ignorato, dopo 12 s il 💾 salva), 0 errori.
+- Batteria sulla ver255 a zero falliti: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver246` 17 · `ver251` 14 ·
+  `ver253` 13 · `ver254` 23. ⚠️ Attese aggiornate, non aggirate: `ver254` W05 (revisione letta dal file) e W13 (si blocca `gestionale-v*.js`: dalla ver255 la
+  libreria è la v3).
+- Interconnessioni (repo USOINT) sulla ver255: b1 16/0 (+1 parziale come sempre) · b10 26/0 · b2 16/0 (+1 non verificato) · b2b 16/0 · b3 22/0 · b5 12/0 ·
+  b6 8/0 · b7 10/0 · b8 11/0 · b9 6/0 · b8b 9/0 · b11 18/0 · b12 25/0 · b13 11/0 · **b14 28/0** (prima 24/4); `int-a01` 22 · `int-rev21` 24 (attesa
+  aggiornata: libreria v1, v2 o v3) · `int-rev22` 30 · `int-rev23` 13; `comune-v1` 25 · `comune-v2` 31 · `comune-v3` 17.

@@ -17,7 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://spazioireos.github.io/rendicontazione-usoint/comune/v2/gestionale.js"></script>
+<script src="https://spazioireos.github.io/rendicontazione-usoint/comune/v3/gestionale.js"></script>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; font-family:'IBM Plex Sans',sans-serif; background:#eef2f5; color:#1f2937; }
@@ -778,8 +778,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver254";
-const APP_DATA = "26dic26";
+const APP_VER = "ver255";
+const APP_DATA = "27dic26";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
    integrata. Sempre con «if (window.GSI…)»: se la libreria non si carica l'app funziona come prima. */
@@ -10401,7 +10401,18 @@ function App(){
   /* ver254: la base del registro è lo stato appena aperto (senza modifiche); poi quello di ogni salvataggio */
   useEffect(function(){ if (state && regBaseRef.current === null && !dirty) regBaseRef.current = regClone(state); }, [state, dirty]);
   const onTemplateChanged = function(){ setDirty(true); };
+  /* ver255 (collaudo del 27/12/2026, B14-C2; Christian: «Nu*»): un secondo clic sul 💾 mentre il primo salvataggio è ancora in corso
+     non fa niente (prima scriveva due volte le stesse righe nel registro). Il segno si toglie a salvataggio finito, e comunque dopo 12 s,
+     così una scrittura che non risponde non blocca il 💾 per sempre. */
+  const salvaInCorso = useRef(false);
   const salvaDavvero = function(){
+    if (salvaInCorso.current) return;
+    salvaInCorso.current = true;
+    const tSalva = setTimeout(function(){ salvaInCorso.current = false; }, 12000);
+    const salvaFine = function(){ clearTimeout(tSalva); salvaInCorso.current = false; };
+    try { salvaDavvero0(salvaFine); } catch (e) { salvaFine(); throw e; }
+  };
+  const salvaDavvero0 = function(salvaFine){
     /* ver176: le ore a cedolino per USOINT si rifanno a ogni salvataggio. Se il conto non riesce si
        salva lo stesso, senza (USOINT ricade sulle ore del Tabellone): il 💾 non deve mai fallire per questo. */
     let stSalva = state;
@@ -10414,12 +10425,12 @@ function App(){
       regScrivi(dbRef.current, regUtRef.current, regR, function(n){ showToast("✓ Salvato. ⚠️ Registro delle modifiche non scritto: " + n + (n === 1 ? " riga resta" : " righe restano") + " in attesa in questo browser, le rimando al prossimo salvataggio.", true); }); };
     if (FB_READY && uidRef.current && dbRef.current){
       dbRef.current.collection(FB_COLLECTION).doc(uidRef.current).set(withTemplatesForCloud(stSalva)).then(function(){ cloudSospesoTogli(); setDirty(false); showToast("Salvato (cloud + locale)");
-        regDopo();
+        regDopo(); salvaFine();
         /* ver225 (Christian, 04/12/2026: «5 automatico», poi «A ogni 💾»): a ogni salvataggio riuscito nel cloud i residui si
            ripubblicano da soli in Fogli ore, solo se sono cambiati. Un errore qui non tocca il salvataggio appena fatto. */
         try { pubblicaResidui({ auto:true }); } catch (e) { console.error("residui (automatico)", e); } })
-      .catch(function(e){ console.error(e); gsiErr("salvataggio", e); if (okLocal) cloudSospesoSegna(uidRef.current); showToast(okLocal ? "Cloud non raggiungibile — salvato in locale" : "Salvataggio non riuscito"); if (okLocal){ setDirty(false); regDopo(); } });
-    } else { if (okLocal){ setDirty(false); showToast("Salvato in locale"); } else showToast("Salvataggio non riuscito"); }
+      .catch(function(e){ console.error(e); gsiErr("salvataggio", e); if (okLocal) cloudSospesoSegna(uidRef.current); showToast(okLocal ? "Cloud non raggiungibile — salvato in locale" : "Salvataggio non riuscito"); if (okLocal){ setDirty(false); regDopo(); } salvaFine(); });
+    } else { if (okLocal){ setDirty(false); showToast("Salvato in locale"); } else showToast("Salvataggio non riuscito"); salvaFine(); }
   };
   /* ver144: prima di scrivere, controlla se qualcun altro ha salvato dopo di te. */
   const doSave = function(){

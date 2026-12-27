@@ -15,7 +15,7 @@ const seme=id=>({ id, [FO]:{ reset:true, users:[{email:ADMIN,password:PWD,uid:'A
 async function apri(br,cart,id,o){
   o=o||{}; const ctx=await br.newContext({viewport:o.vp||{width:1500,height:1000}});
   await ctx.addInitScript(s=>{ window.__FAKEFB_SEED__=s; },seme(id));
-  if(o.senzaLib) await ctx.route('**/lib/gestionale-v2.js',r=>r.abort());
+  if(o.senzaLib) await ctx.route('**/lib/gestionale-v*.js',r=>r.abort());  /* 27/12/2026: dalla ver255 la libreria è la v3 */
   const pg=await ctx.newPage(); const E=[]; pg.on('pageerror',e=>E.push(e.message.slice(0,160))); pg.on('dialog',d=>d.accept());
   await pg.goto(URL+cart+'/'); await pg.waitForSelector('.app-header',{timeout:40000}).catch(()=>{}); await pg.waitForTimeout(1200);
   return {ctx,pg,E}; }
@@ -38,7 +38,7 @@ const pulito=d=>{ const o=JSON.parse(JSON.stringify(d)); delete o.updatedAt; del
   let r=await reg(pg), x=r[0]||{};
   T('W03 ver253: nessuna riga nel registro', (await reg(V.pg)).length===0);
   T('W04 una riga «modifica Tabellone» per ALFA PROVA, col mese, con il giorno prima → dopo', r.length===1 && x.app==='Dipendenti' && x.azione==='modifica Tabellone' && x.oggetto.nome==='ALFA PROVA' && x.oggetto.codice==='ALF1' && /^[A-Z][a-z]+ 2026$/.test(x.oggetto.mese) && (x.campi||[]).some(c=>/^Giorno \d+$/.test(c.c) && c.d==='4'), JSON.stringify(x).slice(0,300));
-  T('W05 la riga ha l\'ora del server, il codice e la mail di chi ha salvato, la revisione', x.quando && x.uid==='ADMIN0001' && x.chi===ADMIN && x.rev==='ver254');
+  T('W05 la riga ha l\'ora del server, il codice e la mail di chi ha salvato, la revisione', x.quando && x.uid==='ADMIN0001' && x.chi===ADMIN && x.rev===(fs.readFileSync(__dirname+'/../index.html','utf8').match(/const APP_VER = "(ver\d+)"/)||[])[1]);  /* revisione letta dal file (27/12/2026) */
   T('W06 il documento salvato è identico alla ver253 (stessa modifica)', JSON.stringify(pulito(await docu(pg)))===JSON.stringify(pulito(await docu(V.pg))));
   // 2) Anagrafica: un campo di BETA
   await ana(pg); await scheda(pg,'BETA PROVA'); await campo(pg,'Comune e indirizzo').fill('VIA PROVA 1, MILANO'); await campo(pg,'Comune e indirizzo').press('Tab'); await salva(pg);
