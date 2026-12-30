@@ -281,3 +281,11 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 - Batteria a zero falliti: `a01` 32 · `a04` 30 · `a06` 23 · `a07` 64 · `ver236` 44 · `ver243` 24 · `ver245` 47 · `ver246` 17 · `ver256` 36. ⚠️ Attese aggiornate, non aggirate: `a07`,
   `ver243`, `ver245`, `ver246` (il pulsante nuovo si toglie prima del confronto con le versioni vecchie). Non rieseguite le prove del banco comune (ver253-ver256b, `ic-04-b12`): la ver257
   cambia solo la riga «Azioni su tutti» di ANAGRAFICA e la funzione `onFerieTutti`.
+
+## ver258 (30/12/2026, su `main`): «📎 Carica prospetto ferie (PDF)» accanto al TFR
+- PDF di prova INVENTATI: `node collaudo/genera-prospetto-ferie.cjs` → `out/ferie-prova-ratei.pdf` (prospetto dei ratei), `-cedolini.pdf` (cedolini di dicembre), `-vuoto.pdf`.
+- `ver258.cjs` **22/0** (confronto con la ver257 in `.banco/ver257`): pulsante subito dopo quello del TFR, lettura di ferie ed ex festività (ultimo numero della riga), ROL ignorato,
+  negativi non inseriti, permessi in giorni portati in ore, persona assente «non trovato nel prospetto», conferma e 💾, calcolo della ver256, file sbagliato senza scritture, 390px, 0 errori.
+- Batteria a zero falliti: `a01` 32 · `a04` 30 · `a06` 23 · `a07` 64 · `ver236` 44 · `ver243` 24 · `ver245` 47 · `ver246` 17 · `ver256` 36. ⚠️ Attese aggiornate, non aggirate: `ver236` (le caselle
+  file PDF sono due: si usa quella del TFR), `a07`, `ver243`, `ver245`, `ver246` (pulsante nuovo tolto dal confronto). `ver257.cjs` resta come storia: prova il pulsante a mano, tolto dalla ver258.
+- ⚠️ Non provato col prospetto vero (formato non visto): se non si legge, l'avviso chiede di mandarlo a Claude.

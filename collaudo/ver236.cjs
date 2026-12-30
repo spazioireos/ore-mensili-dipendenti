@@ -10,7 +10,8 @@ function stato(){ const s=L.statoBase();
   s.dati['2026-10'].c.giorni[20]='pippo';
   return s; }
 async function anag(pg){ await L.vai(pg,'ana'); await pg.waitForTimeout(500); }
-async function carica(pg,f){ await pg.locator('input[type=file][accept*=pdf]').setInputFiles(f); await pg.waitForFunction(()=>{ const b=document.querySelector('.tfr-box'); return b && !/Leggo il prospetto/.test(b.innerText); },null,{timeout:30000}); await pg.waitForTimeout(300); }
+/* ver258: le caselle file PDF sono due (TFR e ferie): quella del TFR è l'ultima. Aggiornato, non aggirato. */
+async function carica(pg,f){ await pg.locator('input[type=file][accept*=pdf]').last().setInputFiles(f); await pg.waitForFunction(()=>{ const b=document.querySelector('.tfr-box'); return b && !/Leggo il prospetto/.test(b.innerText); },null,{timeout:30000}); await pg.waitForTimeout(300); }
 const riga=(pg,nome)=>pg.locator('.tfr-tab tbody tr').filter({hasText:nome});
 (async()=>{
   const br=await L.chromium.launch();
@@ -58,7 +59,7 @@ const riga=(pg,nome)=>pg.locator('.tfr-tab tbody tr').filter({hasText:nome});
   T('V20 prospetto di novembre rifiutato, niente scritto', /non è quello al 31 dicembre/.test(await pg.locator('.tfr-box').innerText()));
   await pg.locator('.tfr-box button').click();
   await carica(pg,__dirname+'/../index.html').catch(()=>{});
-  await pg.locator('input[type=file][accept*=pdf]').setInputFiles({name:'x.pdf',mimeType:'application/pdf',buffer:Buffer.from('non sono un pdf')}); await pg.waitForFunction(()=>/Non riesco|Non riconosco/.test((document.querySelector('.tfr-box')||{}).innerText||''),null,{timeout:20000}).catch(()=>{});
+  await pg.locator('input[type=file][accept*=pdf]').last().setInputFiles({name:'x.pdf',mimeType:'application/pdf',buffer:Buffer.from('non sono un pdf')}); await pg.waitForFunction(()=>/Non riesco|Non riconosco/.test((document.querySelector('.tfr-box')||{}).innerText||''),null,{timeout:20000}).catch(()=>{});
   T('V21 file rotto: errore chiaro, niente scritto', /Non ho scritto niente|non ho scritto niente/.test(await pg.locator('.tfr-box').innerText()) && JSON.stringify(await L.statoLS(pg))===JSON.stringify(st));
   await pg.locator('.tfr-box button').click();
   // B3
