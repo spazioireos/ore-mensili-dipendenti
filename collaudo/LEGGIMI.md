@@ -265,7 +265,7 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   b6 8/0 · b7 10/0 · b8 11/0 · b9 6/0 · b8b 9/0 · b11 18/0 · b12 25/0 · b13 11/0 · **b14 28/0** (prima 24/4); `int-a01` 22 · `int-rev21` 24 (attesa
   aggiornata: libreria v1, v2 o v3) · `int-rev22` 30 · `int-rev23` 13; `comune-v1` 25 · `comune-v2` 31 · `comune-v3` 17.
 
-## ver256 (30/12/2026, sul ramo, da approvare): residuo ferie e permessi al 31/12, anno per anno
+## ver256 (30/12/2026, su `main`): residuo ferie e permessi al 31/12, anno per anno
 - `ver256.cjs` **36/0** (banco locale 8300, confronto con la ver255: `bash collaudo/prepara-banco.sh ver255`): elenco assente nella ver255; `ferieSaldoAl` ricalcolato a mano
   (13 gg dal cedolino, 22 al 31/12/2026, 19,5 a fine ottobre); Ferie da smaltire con la colonna del riporto (9 → 22), anno con la riga del cedolino («dal cedolino»), fascia di
   aprile; liquidazione di GAMMA 30 → 32,5; senza elenco identico alla ver255; riga aggiunta in ANAGRAFICA a 1500 e 390px (= gg in tutto, bordo verde, meno rifiutato, solo col 💾, ✕ con conferma).
