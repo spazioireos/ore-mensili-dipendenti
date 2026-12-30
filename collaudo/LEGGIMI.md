@@ -298,3 +298,8 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 - V Formule App (30/12/2026): `vfa/ferie.cjs <backup>` ricalcola da sé il residuo ferie (ferieSaldoAl, con righe al 31/12 inventate) e la liquidazione alla cessazione
   (cessazione inventata al 30/11/2026, più il caso «PROVA SMALTISCE»); trovato e corretto il saldo sommato a pezzi nella liquidazione; `ver259.cjs` V20 lo controlla senza
   dati veri. `vfa/ric.cjs` sul backup del 24/12: 0 differenze.
+
+## ver260 (30/12/2026, sul ramo): etichette del residuo ferie e del TFR nel registro
+- `ver260.cjs` **14/0** (banco comune 8340, confronto con la ver259 in `comune/.banco/dip259` fatta con `git show 80a6531:index.html` + `localizza.py`): righe del registro
+  calcolate dall'app (`regRighe`) per riga nuova, anno tolto, numero cambiato, TFR, due righe dello stesso anno, dipendente eliminato; senza residuo ferie né TFR righe
+  identiche alla ver259; ANAGRAFICA identica; 390px; 0 errori.

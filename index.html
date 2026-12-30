@@ -780,7 +780,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver259";
+const APP_VER = "ver260";
 const APP_DATA = "30dic26";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
@@ -796,7 +796,27 @@ function gsiErr(tipo, e){ try { if (window.GSI && GSI.errori) GSI.errori.registr
    Senza la libreria v2 l'app salva come prima. */
 const REG_COLL = "registro", REG_DEST = "esterni", REG_MAX_RIGHE = 150;
 const REG_TOP_FUORI = ["anaNonCreare","version","updatedAt","cedOre","cedOreAgg","modelli","noteRecuperate2026","vociConvertite2026","dipendenti","dati","costoComune","ccnlTab","locked"];
-const REG_LAB_DIP = [[/^proroghe\[(\d+)\]\.?/, "Proroga $1 — "], [/^trasformazioni\[(\d+)\]\.?/, "Trasformazione $1 — "], [/^orariTemp\[(\d+)\]\.?/, "Monte ore temporaneo $1 — "],
+/* ver260 (30/12/2026, collaudo integrato del 30/12, B15-06; Christian: «Nu*»): nel registro il residuo ferie (ver256) e il TFR anno per anno
+   (ver161) si confrontano ANNO PER ANNO, non per posizione nell'elenco, e senza l'identificativo interno della riga; etichette leggibili.
+   ⚠ Diciture nuove, scritte da Claude. */
+function regAnniPerAnno(l, campi){
+  const o = {};
+  (Array.isArray(l) ? l : []).forEach(function(r){
+    const k = String((r && r.anno) || "").trim() || "(anno non scritto)"; let kk = k, n = 2;
+    while (o[kk]) kk = k + " (" + (n++) + ")";
+    const x = {}; campi.forEach(function(c){ x[c] = (r && r[c] != null) ? r[c] : ""; }); o[kk] = x;
+  });
+  return o;
+}
+function regPrepDip(d){
+  if (!d || !d.ana || (!Array.isArray(d.ana.ferieAnni) && !Array.isArray(d.ana.tfrFondi))) return d;
+  const a = Object.assign({}, d.ana);
+  if (Array.isArray(a.ferieAnni)) a.ferieAnni = regAnniPerAnno(a.ferieAnni, ["ferieGG","permH"]);
+  if (Array.isArray(a.tfrFondi)) a.tfrFondi = regAnniPerAnno(a.tfrFondi, ["eur"]);
+  return Object.assign({}, d, { ana: a });
+}
+const REG_LAB_DIP = [[/^ana\.ferieAnni\.(.+)\.ferieGG$/, "Residuo ferie al 31/12/$1 — ferie (gg)"], [/^ana\.ferieAnni\.(.+)\.permH$/, "Residuo ferie al 31/12/$1 — permessi ex festività (h)"],
+  [/^ana\.tfrFondi\.(.+)\.eur$/, "TFR accantonato al 31/12/$1 (€)"], [/^proroghe\[(\d+)\]\.?/, "Proroga $1 — "], [/^trasformazioni\[(\d+)\]\.?/, "Trasformazione $1 — "], [/^orariTemp\[(\d+)\]\.?/, "Monte ore temporaneo $1 — "],
   [/^tettiAnnui\[(\d+)\]\.?/, "Massimale $1 — "], [/^costo\./, "Costo orario — "], [/^svcCaps/, "Massimali per servizio"], [/^ana\./, "Anagrafica — "]];
 const REG_LAB_REC = [[/^giorni\.(\d+)$/, "Giorno $1"], [/^ero\.(\d+)$/, "Giorno $1 — Senza ER"], [/^permessi\.(\d+)\.?/, "Giorno $1 — permesso orario "],
   [/^voci\[(\d+)\]\.?/, "Note del mese $1 — "], [/^sost\[(\d+)\]\.?/, "Sostituzione $1 — "]];
@@ -830,13 +850,13 @@ function regRighe(A, B, importato){
   const lab = function(lista, mappa){ return lista.map(function(x){ return { c:regLab(x.c, mappa), p:x.p, d:x.d }; }); };
   dipB.forEach(function(d){
     const p = mA[d.id]; if (regUguali(p, d)) return;
-    let c = lab(R.differenze(p || null, d, { etichette:regEtDip(), ignora:["id","anaId"] }), REG_LAB_DIP);
+    let c = lab(R.differenze(regPrepDip(p) || null, regPrepDip(d), { etichette:regEtDip(), ignora:["id","anaId"] }), REG_LAB_DIP);
     if (!p) c = c.filter(function(x){ return x.d !== "" && x.d !== "no"; });
     if (c.length) righe.push(riga({ azione: p ? "modifica dipendente" : "nuovo dipendente", oggetto:og(d), campi:c, nCampi:c.length }));
   });
   dipA.forEach(function(p){
     if (mB[p.id]) return;
-    const c = lab(R.differenze(p, null, { etichette:regEtDip(), ignora:["id","anaId"] }), REG_LAB_DIP).filter(function(x){ return x.p !== ""; });
+    const c = lab(R.differenze(regPrepDip(p), null, { etichette:regEtDip(), ignora:["id","anaId"] }), REG_LAB_DIP).filter(function(x){ return x.p !== ""; });
     let n = 0; Object.keys(A.dati || {}).forEach(function(mk){ if (A.dati[mk] && A.dati[mk][p.id]) n++; });
     righe.push(riga({ azione:"dipendente eliminato", oggetto:og(p), campi:c, nCampi:c.length, nota:"eliminato con lo storico di " + n + (n === 1 ? " mese" : " mesi") + " del Tabellone" }));
   });
