@@ -273,3 +273,11 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 - Batteria sulla ver256 a zero falliti: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver236` 44 · `ver242` 39 · `ver243` 24 · `ver245` 47 ·
   `ver246` 17 · `ver251` 14 · `ver253` 13 · `ver254` 23 · `ver255` 10; interconnessioni `ic-04-b12` 25/0 · `ic-01-b10` 26/0. ⚠️ Attese aggiornate, non aggirate: `a04` A04.12 (si preme
   «Aggiungi anno» del riquadro del TFR), `a07` e `ver253` (l'elenco nuovo si toglie prima del confronto dei testi), `ver246` D06 (il secondo «➕ Aggiungi anno» si toglie).
+
+## ver257 (30/12/2026, sul ramo, da approvare): pulsante «🏖️ Residui ferie e permessi al 31/12 (tutti)» accanto al TFR
+- `ver257.cjs` **20/0** (banco locale 8300, ver256 in `.banco/ver256` con `python3 collaudo/rigenera.py ver256`): pulsante subito dopo «📎 Carica prospetto TFR (PDF)»,
+  resto della pagina identico alla ver256, tabella al 31/12 dell'anno prima, meno rifiutato, conferma che elenca chi cambia, annullo, scrittura solo col 💾, riga tolta svuotandola,
+  calcolo della ver256 che la usa, «Niente da inserire», cambio d'anno, 390px, 0 errori.
+- Batteria a zero falliti: `a01` 32 · `a04` 30 · `a06` 23 · `a07` 64 · `ver236` 44 · `ver243` 24 · `ver245` 47 · `ver246` 17 · `ver256` 36. ⚠️ Attese aggiornate, non aggirate: `a07`,
+  `ver243`, `ver245`, `ver246` (il pulsante nuovo si toglie prima del confronto con le versioni vecchie). Non rieseguite le prove del banco comune (ver253-ver256b, `ic-04-b12`): la ver257
+  cambia solo la riga «Azioni su tutti» di ANAGRAFICA e la funzione `onFerieTutti`.

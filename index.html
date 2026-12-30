@@ -780,7 +780,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver256";
+const APP_VER = "ver257";
 const APP_DATA = "30dic26";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
@@ -8273,6 +8273,16 @@ function Anagrafica(props){
   /* ver236 · A1: prospetto TFR letto dal PDF (in memoria), e B3: elenco delle incongruenze (solo lettura). */
   const tfrRef = React.useRef(null);
   const [tfrP, setTfrP] = useState(null);
+  /* ver257 (30/12/2026, Christian: «mettilo vicino al pulsante dei tfr»): residui ferie e permessi al 31/12 di tutti, in una tabella sola. */
+  const [frT, setFrT] = useState(null);
+  const frTApri = function(Y){
+    const D = Y*10000 + 1231, righe = {};
+    dipSorted(state).forEach(function(dp){
+      const r = ferieAnniList(dp).find(function(x){ return Number(String(x.anno||"").trim()) === Y; });
+      righe[dp.id] = { f: r ? String(r.ferieGG==null?"":r.ferieGG) : "", h: r ? String(r.permH==null?"":r.permH) : "", inForza: inForceAt(dp, D), c: !!r };
+    });
+    setFrT({ anno: Y, righe: righe, tutti: false }); setMsg("");
+  };
   const [verOpen, setVerOpen] = useState(false);
   const onTfrFile = function(ev){
     const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
@@ -8395,6 +8405,7 @@ function Anagrafica(props){
         <button className="btn btn-gray" title="Collega una volta per tutte ogni persona al suo account di Fogli ore: da lì in poi il legame non dipende più dal nome" onClick={function(){ if (props.onAgganciaFO) props.onAgganciaFO(function(t){ setMsg(t); }); }}>🔗 Aggancia gli account di Fogli ore</button>
         {/* ver236 · A1 e B3 */}
         <button className="btn btn-gray" title="Legge il «Prospetto riassuntivo T.F.R.» di dicembre (PDF del programma paghe) e propone il TFR accantonato al 31/12 di ogni persona. Il file non si salva." onClick={function(){ tfrRef.current.click(); }}>📎 Carica prospetto TFR (PDF)</button>
+        <button className="btn btn-gray" title="Apre una tabella con tutti i dipendenti per scrivere in un colpo solo il residuo ferie e permessi al 31/12 (dal riquadro RATEI del cedolino di dicembre)" onClick={function(){ if (frT) setFrT(null); else frTApri(new Date().getFullYear() - 1); }}>🏖️ Residui ferie e permessi al 31/12 (tutti)</button>
         <button className="btn btn-gray" title="Elenca i dati mancanti o incoerenti di tutte le schede e di tutti i mesi. Non cambia niente." onClick={function(){ setVerOpen(!verOpen); setMsg(""); }}>✔ Verifica incongruenze</button>
         <input ref={tfrRef} type="file" accept=".pdf,application/pdf" style={{ display:"none" }} onChange={onTfrFile} />
       </div>
@@ -8433,6 +8444,47 @@ function Anagrafica(props){
           <div style={{ display:"flex", gap:"8px", flexWrap:"wrap", marginTop:"8px" }}>
             <button className="btn btn-blue" onClick={tfrInserisci}>✔ Inserisci le righe spuntate</button>
             <button className="btn btn-gray" onClick={function(){ setTfrP(null); }}>Annulla</button>
+          </div>
+        </div>; })() : null}
+      {frT ? (function(){
+        const Y = frT.anno, D = Y*10000 + 1231;
+        const pulisci = function(v){ return String(v||"").replace(/[^0-9.,]/g,"").slice(0,8); };
+        const num = function(v){ const t = String(v||"").trim(); if (!t) return 0; const n = parseFloat(t.replace(",", ".")); return isFinite(n) ? n : 0; };
+        const setR = function(id, k, v){ const rr = Object.assign({}, frT.righe); rr[id] = Object.assign({}, rr[id]); rr[id][k] = pulisci(v); setFrT(Object.assign({}, frT, { righe: rr })); };
+        const tutte = dipSorted(state), vis = tutte.filter(function(dp){ return frT.tutti || (frT.righe[dp.id] && frT.righe[dp.id].inForza); });
+        const fuori = tutte.length - tutte.filter(function(dp){ return frT.righe[dp.id] && frT.righe[dp.id].inForza; }).length;
+        const anni = []; for (let a = new Date().getFullYear(); a >= 2024; a--) anni.push(a);
+        const cambi = function(){ const l = []; tutte.forEach(function(dp){ const x = frT.righe[dp.id]; if (!x) return; const r = ferieAnniList(dp).find(function(q){ return Number(String(q.anno||"").trim()) === Y; });
+          const pf = r ? String(r.ferieGG==null?"":r.ferieGG) : "", ph = r ? String(r.permH==null?"":r.permH) : "";
+          if (x.f === pf && x.h === ph) return; l.push({ dipId: dp.id, nome: dp.nome, anno: Y, f: x.f, h: x.h, togli: !String(x.f).trim() && !String(x.h).trim() }); }); return l; };
+        const inserisci = function(){ const l = cambi(); if (!l.length){ setMsg("Niente da inserire: nessuna riga è cambiata."); return; }
+          const testo = l.map(function(x){ return "• " + x.nome + ": " + (x.togli ? "tolgo la riga del 31/12/" + Y : "ferie " + (x.f||"0") + " gg, permessi " + (x.h||"0") + " h"); }).join("\n");
+          if (!window.confirm("Residuo ferie e permessi al 31/12/" + Y + ":\n\n" + testo + "\n\nScrivo queste righe nell’elenco «anno per anno» di ogni scheda? Serve poi il 💾 per salvare.")) return;
+          const n = props.onFerieTutti ? props.onFerieTutti(l) : 0;
+          setFrT(null); setMsg("🏖️ Residuo ferie e permessi al 31/12/" + Y + " scritto per " + n + (n===1 ? " persona" : " persone") + ". Premi 💾 per salvare."); };
+        return <div className="tfr-box fr-tutti">
+          <div className="tfr-tit">🏖️ Residui ferie e permessi al 31/12/{Y} — tutti i dipendenti</div>
+          <div className="tfr-sub">Copia dal riquadro RATEI del cedolino di dicembre le <b>ferie residue in giorni</b> e i <b>permessi ex festività residui in ore</b>. Una casella vuota non scrive niente; svuotando una riga che c’era la si toglie. Si scrive solo premendo «Inserisci», poi serve il 💾.</div>
+          <div style={{ display:"flex", gap:"10px", alignItems:"center", flexWrap:"wrap", margin:"4px 0 8px" }}>
+            <label style={{ fontSize:"13px", fontWeight:700 }}>Anno: <select value={Y} onChange={function(e){ frTApri(Number(e.target.value)); }} style={{ padding:"6px 8px", border:"2px solid #f59e0b", background:"#fffde7", borderRadius:"8px", fontSize:"14px" }}>{anni.map(function(a){ return <option key={a} value={a}>31/12/{a}</option>; })}</select></label>
+            {fuori > 0 ? <label style={{ fontSize:"13px" }}><input type="checkbox" checked={frT.tutti} onChange={function(e){ setFrT(Object.assign({}, frT, { tutti: e.target.checked })); }} /> mostra anche chi non era in forza al 31/12/{Y} ({fuori})</label> : null}
+          </div>
+          <div className="tfr-scroll"><table className="tfr-tab"><thead><tr><th>Dipendente</th><th>Ferie residue (giorni)</th><th>Permessi ex fest. residui (ore)</th><th>In tutto</th><th>Adesso in scheda</th></tr></thead><tbody>
+            {vis.map(function(dp){ const x = frT.righe[dp.id] || { f:"", h:"" };
+              const q = ferieQuotaAnno(dp, Y), tot = num(x.f) + (q > 0 ? num(x.h) / q : 0);
+              const r = ferieAnniList(dp).find(function(z){ return Number(String(z.anno||"").trim()) === Y; });
+              const box = { width:"84px", padding:"6px 8px", border:"2px solid #47b82a", background:"#fffde7", borderRadius:"8px", fontFamily:"inherit", fontSize:"14px", textAlign:"right" };
+              return <tr key={dp.id}>
+                <td><b>{dp.nome}</b>{!(frT.righe[dp.id] && frT.righe[dp.id].inForza) ? <div className="tfr-sez">non in forza al 31/12/{Y}</div> : null}</td>
+                <td><input className="fr-f" value={x.f} inputMode="decimal" style={box} onChange={function(e){ setR(dp.id, "f", e.target.value); }} /></td>
+                <td><input className="fr-h" value={x.h} inputMode="decimal" style={box} onChange={function(e){ setR(dp.id, "h", e.target.value); }} /></td>
+                <td>{(String(x.f).trim() || String(x.h).trim()) ? <span title={q > 0 ? "ore ÷ " + fmt3(q) + " h, la quota del giorno di dicembre " + Y : "quota del giorno non calcolabile: contano solo i giorni"}>= <b>{fmt2(R2(tot, 2))}</b> gg</span> : <span className="tfr-sez">—</span>}</td>
+                <td>{r ? <span>ferie {fmt2(num(r.ferieGG))} gg · permessi {fmt2(num(r.permH))} h</span> : <span className="tfr-sez">—</span>}</td>
+              </tr>; })}
+          </tbody></table></div>
+          <div style={{ display:"flex", gap:"8px", flexWrap:"wrap", marginTop:"8px" }}>
+            <button className="btn btn-blue" onClick={inserisci}>✔ Inserisci le righe cambiate</button>
+            <button className="btn btn-gray" onClick={function(){ setFrT(null); }}>Annulla</button>
           </div>
         </div>; })() : null}
       {verOpen ? (function(){
@@ -10133,6 +10185,20 @@ function App(){
     if (n) touch(next);
     return n;
   };
+  /* ver257: residui ferie e permessi al 31/12 di più persone in una sola copia dello stato. */
+  const onFerieTutti = function(lista){
+    const next = JSON.parse(JSON.stringify(state)); let n = 0;
+    (lista || []).forEach(function(x){
+      const dp = next.dipendenti.find(function(d){ return d.id === x.dipId; }); if (!dp) return;
+      if (!dp.ana) dp.ana = {};
+      const l = ferieAnniList(dp).filter(function(r){ return Number(String(r.anno||"").trim()) !== x.anno; });
+      if (!x.togli) l.push({ id: "f" + Date.now().toString(36) + n, anno: String(x.anno), ferieGG: x.f, permH: x.h });
+      l.sort(function(a, b){ return Number(a.anno) - Number(b.anno); });
+      dp.ana.ferieAnni = l; n++;
+    });
+    if (n) touch(next);
+    return n;
+  };
   /* ver236 · B3: dal riquadro delle incongruenze al mese da sistemare. */
   const onVaiMese = function(y, m){ setAnno(y); setVista("m" + m); };
   const onAnaSet = function(dipId, patch){
@@ -11002,7 +11068,7 @@ function App(){
 
       <div className="content" style={{ zoom: zoom / 100 }}>
         {vista === "rep" ? <Riepiloghi state={state} anno={anno} /> :
-         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} foNomi={foNomi} onTfrProspetto={onTfrProspetto} onVaiMese={onVaiMese} onCreaDaAna={creaDaAna} anaAuto={anaAuto} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
+         vista === "ana" ? <Anagrafica key={"ana-"+(anaSel||"")} selInit={anaSel} anaCen={anaCen} foNomi={foNomi} onTfrProspetto={onTfrProspetto} onFerieTutti={onFerieTutti} onVaiMese={onVaiMese} onCreaDaAna={creaDaAna} anaAuto={anaAuto} onDipPatch={onDipPatch} onMensTutti={onMensTutti} onSigle={onSigle} onAgganciaFO={onAgganciaFO} state={state} onAnaField={onAnaField} onAnaSet={onAnaSet} onCessCleanup={onCessCleanup} onTemplateChanged={onTemplateChanged} onImportAna={onImportAna} onExportAna={onExportAna} onAddDip={addDipDiretto} onEditDip={apriScheda} onSave={doSave} dirty={dirty} /> :
          vista === "costo" ? <CostoOrario state={state} anno={anno} onCostoPatch={onCostoPatch} onCostoPatchMulti={onCostoPatchMulti} onCostoComune={onCostoComune} onCCNLAdd={onCCNLAdd} onCCNLDel={onCCNLDel} onSave={doSave} dirty={dirty} /> :
          vista === "query" ? <QueryPanel state={state} /> :
           <div>

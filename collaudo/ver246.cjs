@@ -28,7 +28,7 @@ const info=pg=>pg.evaluate(()=>{ const i=document.querySelector('input[placehold
   T('D05 in ordine alfabetico', JSON.stringify(ord)===JSON.stringify(b.opz));
   const fp=l=>l.filter(x=>!/Report PDF A4 per le paghe|Report paghe: straordinari|straordinari \((spalmati|a inizio settimana)\)/.test(x));   /* ver251: report per le paghe rinominati e aggiunti (attesa aggiornata, non aggirata) */
   /* ver256: in ANAGRAFICA c'è un secondo «➕ Aggiungi anno» (residuo ferie e permessi, chiesto da Christian): si toglie il secondo prima del confronto. Aggiornato, non aggirato. */
-  const senzaFerie=l=>{ const x=fp(l); const i=x.indexOf('➕ Aggiungi anno'), j=i>=0?x.indexOf('➕ Aggiungi anno',i+1):-1; if(j>=0) x.splice(j,1); return x; };
+  const senzaFerie=l=>{ const x=fp(l); const i=x.indexOf('➕ Aggiungi anno'), j=i>=0?x.indexOf('➕ Aggiungi anno',i+1):-1; if(j>=0) x.splice(j,1); const k=x.findIndex(t=>/Residui ferie e permessi al 31\/12 \(tutti\)/.test(t)); if(k>=0) x.splice(k,1); return x; };   /* ver257: e il pulsante nuovo accanto al TFR */
   T('D06 stessi pulsanti della ver245', JSON.stringify(fp(a.b))===JSON.stringify(senzaFerie(b.b)), senzaFerie(b.b).length+'/'+fp(a.b).length);
   T('D07 larghezza della pagina identica', a.sw===b.sw, a.sw+'→'+b.sw);
   if(process.env.PNG){ await B.pg.locator('input[placeholder="nome del servizio"]').fill('ca'); await B.pg.locator('.form-agg').last().screenshot({path:process.env.PNG+'/ant-dip-massimale.png'}); await B.pg.locator('input[placeholder="nome del servizio"]').fill(''); }
