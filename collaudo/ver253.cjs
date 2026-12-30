@@ -23,7 +23,7 @@ async function apri(br,cart,id,cfg,w){
   return {ctx,pg,E}; }
 const scheda=async(pg,nome)=>{ await pg.locator('.ana-wrap button').filter({hasText:nome}).first().click(); await pg.waitForTimeout(900); };
 const avv=pg=>pg.locator('.ana-fo-diverso').innerText().catch(()=>'').then(t=>t.replace(/\s+/g,' '));
-const testo=pg=>pg.evaluate(()=>{ const s=document.querySelector('.ana-sheet'); if(!s) return ''; const c=s.cloneNode(true); c.querySelectorAll('.ana-fo-diverso').forEach(e=>e.remove()); return c.innerText.replace(/letti il \d\d\/\d\d\/\d{4} alle \d\d\.\d\d/,'').replace(/\s+/g,' '); });
+const testo=pg=>pg.evaluate(()=>{ const s=document.querySelector('.ana-sheet'); if(!s) return ''; const c=s.cloneNode(true); c.querySelectorAll('.ana-fo-diverso,.fa-anni').forEach(e=>e.remove());   /* ver256: l'elenco nuovo del residuo ferie e permessi si toglie prima del confronto (aggiornato, non aggirato) */ return c.innerText.replace(/letti il \d\d\/\d\d\/\d{4} alle \d\d\.\d\d/,'').replace(/\s+/g,' '); });
 const verifica=async pg=>{ const b=pg.locator('button').filter({hasText:'Verifica incongruenze'}).first(); await b.click(); await pg.waitForTimeout(500); const t=(await pg.locator('body').innerText()).replace(/\s+/g,' '); await b.click(); await pg.waitForTimeout(200); return t; };
 const scritture=pg=>pg.evaluate(()=>__fakefb.log.filter(o=>/^(set|update|delete|batch)$/.test(o.op)).length);
 (async()=>{

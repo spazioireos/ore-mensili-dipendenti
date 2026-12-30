@@ -27,7 +27,9 @@ const info=pg=>pg.evaluate(()=>{ const i=document.querySelector('input[placehold
   const ord=b.opz.slice().sort((x,y)=>x.toUpperCase()<y.toUpperCase()?-1:x.toUpperCase()>y.toUpperCase()?1:0);
   T('D05 in ordine alfabetico', JSON.stringify(ord)===JSON.stringify(b.opz));
   const fp=l=>l.filter(x=>!/Report PDF A4 per le paghe|Report paghe: straordinari|straordinari \((spalmati|a inizio settimana)\)/.test(x));   /* ver251: report per le paghe rinominati e aggiunti (attesa aggiornata, non aggirata) */
-  T('D06 stessi pulsanti della ver245', JSON.stringify(fp(a.b))===JSON.stringify(fp(b.b)), fp(b.b).length+'/'+fp(a.b).length);
+  /* ver256: in ANAGRAFICA c'è un secondo «➕ Aggiungi anno» (residuo ferie e permessi, chiesto da Christian): si toglie il secondo prima del confronto. Aggiornato, non aggirato. */
+  const senzaFerie=l=>{ const x=fp(l); const i=x.indexOf('➕ Aggiungi anno'), j=i>=0?x.indexOf('➕ Aggiungi anno',i+1):-1; if(j>=0) x.splice(j,1); return x; };
+  T('D06 stessi pulsanti della ver245', JSON.stringify(fp(a.b))===JSON.stringify(senzaFerie(b.b)), senzaFerie(b.b).length+'/'+fp(a.b).length);
   T('D07 larghezza della pagina identica', a.sw===b.sw, a.sw+'→'+b.sw);
   if(process.env.PNG){ await B.pg.locator('input[placeholder="nome del servizio"]').fill('ca'); await B.pg.locator('.form-agg').last().screenshot({path:process.env.PNG+'/ant-dip-massimale.png'}); await B.pg.locator('input[placeholder="nome del servizio"]').fill(''); }
   T('D08 💾 Salva in alto a destra della testata (≤ 20px dal bordo destro, in cima)', b.salva && b.salva.dx<=20 && b.salva.top<=20, JSON.stringify(b.salva));

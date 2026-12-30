@@ -49,7 +49,7 @@ async function giro(br,ver,w){ const {ctx,pg,E}=await K.apri(br,{ver,w}); const 
          di prima solo in quelle due viste (nell'Anagrafica c'erano già). Aggiornato, non aggirato. */
       const v239=(t)=> nome==='Costo orario' ? t.replace(/Monte ore settimanali/g,'Ore settimanali').replace(/Livello di inquadramento/g,'Livello').replace(/Data avvio \/ assunzione/g,'Assunto il')
                      : nome==='Query personale' ? t.replace(/Livello di inquadramento/g,'Livello').replace(/Data avvio \/ assunzione/g,'Data assunzione')
-                     : nome==='Anagrafica' ? t.replace(/Lettera del contratto[\s\S]*?altra prova/i,'') : t;   /* ver241: sezione nuova «Lettera del contratto» (Christian: «Procedi con b)»). Aggiornato, non aggirato. */
+                     : nome==='Anagrafica' ? t.replace(/Lettera del contratto[\s\S]*?altra prova/i,'').replace(/Residuo ferie e permessi al 31\/12, anno per anno[\s\S]*?tutto resta come prima\./,'') : t;   /* ver256: elenco nuovo del residuo ferie e permessi (Christian: «1, il primo. 2, tutti e tre»). Aggiornato, non aggirato. */   /* ver241: sezione nuova «Lettera del contratto» (Christian: «Procedi con b)»). Aggiornato, non aggirato. */
       /* ver242: il «💾 Salva» delle barre di Anagrafica e Costo orario si è spostato in fondo a destra della barra (Christian): si toglie da tutte e
          due le parti prima del confronto, solo in quelle due viste. Aggiornato, non aggirato. */
       const v242=(t)=> (nome==='Anagrafica'||nome==='Costo orario') ? t.replace(/💾 Salva/,'') : t;

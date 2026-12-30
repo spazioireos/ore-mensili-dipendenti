@@ -35,7 +35,8 @@ const ver=process.argv[2]||'dip';
   const vis=await campo('Rimborso — per quanti mesi').count(); await sel.selectOption({label:opts.find(o=>/Forfait/.test(o))}); await pg.waitForTimeout(200);
   T('A04.11 «Mensile» mostra «Rimborso — per quanti mesi», «Forfait» la nasconde', vis===1 && await campo('Rimborso — per quanti mesi').count()===0);
   /* TFR per anno */
-  await pg.getByRole('button',{name:'Aggiungi anno'}).click(); await pg.waitForTimeout(200);
+  /* ver256: c'è anche «+ Aggiungi anno» del residuo ferie e permessi: si preme quello del riquadro del TFR. Aggiornato, non aggirato. */
+  await pg.locator('.ana-sheet .field').filter({hasText:'TFR accantonato al 31/12, anno per anno'}).getByRole('button',{name:'Aggiungi anno'}).click(); await pg.waitForTimeout(200);
   const ntfr=await pg.locator('.ana-sheet').getByText('non più in uso').count();
   T('A04.12 «+ Aggiungi anno» nel TFR per anno: le due caselle vecchie dicono «non più in uso»', ntfr>=1, ntfr);
   /* codice operatore */

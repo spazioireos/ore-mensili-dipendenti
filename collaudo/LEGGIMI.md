@@ -264,3 +264,12 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 - Interconnessioni (repo USOINT) sulla ver255: b1 16/0 (+1 parziale come sempre) · b10 26/0 · b2 16/0 (+1 non verificato) · b2b 16/0 · b3 22/0 · b5 12/0 ·
   b6 8/0 · b7 10/0 · b8 11/0 · b9 6/0 · b8b 9/0 · b11 18/0 · b12 25/0 · b13 11/0 · **b14 28/0** (prima 24/4); `int-a01` 22 · `int-rev21` 24 (attesa
   aggiornata: libreria v1, v2 o v3) · `int-rev22` 30 · `int-rev23` 13; `comune-v1` 25 · `comune-v2` 31 · `comune-v3` 17.
+
+## ver256 (30/12/2026, sul ramo, da approvare): residuo ferie e permessi al 31/12, anno per anno
+- `ver256.cjs` **36/0** (banco locale 8300, confronto con la ver255: `bash collaudo/prepara-banco.sh ver255`): elenco assente nella ver255; `ferieSaldoAl` ricalcolato a mano
+  (13 gg dal cedolino, 22 al 31/12/2026, 19,5 a fine ottobre); Ferie da smaltire con la colonna del riporto (9 → 22), anno con la riga del cedolino («dal cedolino»), fascia di
+  aprile; liquidazione di GAMMA 30 → 32,5; senza elenco identico alla ver255; riga aggiunta in ANAGRAFICA a 1500 e 390px (= gg in tutto, bordo verde, meno rifiutato, solo col 💾, ✕ con conferma).
+- `ver256b.cjs` **13/0** (banco comune 8340, ver255 in `comune/.banco/dip255`): pastiglia «🏖️ Disponibili a fine ottobre: 11,50 gg» accanto a «+ Chiede ferie/permessi a completamento».
+- Batteria sulla ver256 a zero falliti: `a01` 32 · `a02` 50 · `a03` 27 · `a04` 30 · `a05` 28 · `a06` 23 · `a07` 64 · `a08` 10 · `ver236` 44 · `ver242` 39 · `ver243` 24 · `ver245` 47 ·
+  `ver246` 17 · `ver251` 14 · `ver253` 13 · `ver254` 23 · `ver255` 10; interconnessioni `ic-04-b12` 25/0 · `ic-01-b10` 26/0. ⚠️ Attese aggiornate, non aggirate: `a04` A04.12 (si preme
+  «Aggiungi anno» del riquadro del TFR), `a07` e `ver253` (l'elenco nuovo si toglie prima del confronto dei testi), `ver246` D06 (il secondo «➕ Aggiungi anno» si toglie).

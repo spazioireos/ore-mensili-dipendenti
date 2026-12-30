@@ -619,6 +619,8 @@ input:focus,select:focus,textarea:focus{outline:3px solid #1d4ed8;outline-offset
   .emp-head .chiu-pill { border-radius:20px; padding:3px 11px; font-size:13px; font-weight:800; white-space:nowrap; }
   .emp-head .chiu-pill.chiu-si { background:#fbbf24; color:#451a03; border:2px solid #b45309; font-size:14px; }
   .emp-head .chiu-pill .chiu-piu { color:#0033ff; font-weight:900; font-size:18px; line-height:1; }   /* ver212: «+» blu elettrico al posto della busta */
+  .emp-head .chiu-pill.chiu-saldo { background:#ecfeff; color:#0c4a6e; border:2px solid #0891b2; font-weight:800; }   /* ver256 */
+  .emp-head .chiu-pill.chiu-saldo.zero { background:#fde8e8; color:#7f1d1d; border-color:#f19999; }
   .emp-head .chiu-pill.chiu-no { background:rgba(255,255,255,.85); color:#334155; border:1px solid #94a3b8; font-weight:700; }
   /* ver227: stati del foglio ore in colori vivi (verde chiuso, arancio compilato non chiuso, rosso non compilato) */
   .emp-head .chiu-pill.chiu-ok, .emp-head .chiu-pill.chiu-aperto, .emp-head .chiu-pill.chiu-vuoto { color:#fff; font-size:14px; font-weight:900; border:2px solid #fff; letter-spacing:.2px; }
@@ -778,8 +780,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver255";
-const APP_DATA = "27dic26";
+const APP_VER = "ver256";
+const APP_DATA = "30dic26";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
    integrata. Sempre con «if (window.GSI…)»: se la libreria non si carica l'app funziona come prima. */
@@ -1903,9 +1905,10 @@ function ferieGGAnno(state){
   const p = Number(String(c.altriPermessi==null?"":c.altriPermessi).replace(",",".")) || 0;
   return (f+p) > 0 ? (f+p) : FERIE_GG_ANNO_DEF;
 }
-function ferieGodute(state, dp, year){     // giornate di ferie / ex festivita' godute nell'anno
+function ferieGodute(state, dp, year, fino){     // giornate di ferie / ex festivita' godute nell'anno (ver256: `fino` = ultimo mese, facoltativo)
   let gg = 0;
-  for(let mo=1; mo<=12; mo++){
+  const mMax = (fino>=1 && fino<=12) ? fino : 12;
+  for(let mo=1; mo<=mMax; mo++){
     const rec=(state.dati[monthKey(year,mo)]||{})[dp.id];
     if(!rec||!rec.giorni) continue;
     const nd=daysInMonth(year,mo);
@@ -1917,10 +1920,11 @@ function ferieGodute(state, dp, year){     // giornate di ferie / ex festivita' 
   }
   return R2(gg,3);
 }
-function mesiFerieAnno(state, dp, year){   // mesi dell'anno che maturano le ferie
+function mesiFerieAnno(state, dp, year, fino){   // mesi dell'anno che maturano le ferie (ver256: `fino` facoltativo)
   const senzaData = !assunzInt(dp);
   let n=0;
-  for(let mo=1; mo<=12; mo++){
+  const mMax = (fino>=1 && fino<=12) ? fino : 12;
+  for(let mo=1; mo<=mMax; mo++){
     const rec=(state.dati[monthKey(year,mo)]||{})[dp.id];
     if(!rec||!rec.giorni) continue;
     const nd=daysInMonth(year,mo);
@@ -1933,8 +1937,47 @@ function mesiFerieAnno(state, dp, year){   // mesi dell'anno che maturano le fer
   }
   return n;
 }
-function ferieMaturato(state, dp, year){ return R2(ferieGGAnno(state)/12*mesiFerieAnno(state,dp,year),3); }
+function ferieMaturato(state, dp, year, fino){ return R2(ferieGGAnno(state)/12*mesiFerieAnno(state,dp,year,fino),3); }
 function ferieResiduo(state, dp, year){ return R2((ferieMaturato(state,dp,year)-ferieGodute(state,dp,year)),3); }
+/* ver256 (30/12/2026, Christian: «in DIPENDENTI vorrei poter caricare il residuo ferie e permessi al 31 12 dell'anno
+   prima, come i tfr» → «1, il primo. 2, tutti e tre»). Elenco `dp.ana.ferieAnni` = [{id, anno, ferieGG, permH}]:
+   il residuo del riquadro RATEI del cedolino al 31/12 di quell'anno, ferie in GIORNATE e permessi ex festivita' in ORE.
+   L'app porta le ore in giornate con la quota del giorno di dicembre di quell'anno (ore settimanali ÷ giorni), la
+   stessa che usa per le ex festivita' prese a ore. Ferie ed ex festivita' sono un solo monte (30 GG l'anno, ver129).
+   ⚠️ Elenco vuoto = tutto come fino alla ver255: nessun numero cambia finche' non si scrive una riga.
+   Lo usano: la liquidazione alla cessazione (Costo orario), «🏖️ Ferie da smaltire» con la fascia di aprile, e il
+   saldo mostrato nel Tabellone accanto alla richiesta di ferie/permessi a completamento. */
+function ferieAnniList(dp){ const a = dp && dp.ana && dp.ana.ferieAnni; return Array.isArray(a)?a:[]; }
+function ferieRigaVuota(r){ return String(r && r.ferieGG!=null ? r.ferieGG : "").trim()==="" && String(r && r.permH!=null ? r.permH : "").trim()===""; }
+function ferieQuotaAnno(dp, anno){ let q = quotaGiorno(dp, anno, 12); if (!(q>0)) q = quotaGiorno(dp, anno+1, 1); return (q>0) ? q : 0; }
+/* Le giornate di una riga (ferie + permessi portati in giornate). null se la riga non ha anno o e' vuota. */
+function ferieRigaGG(dp, r){
+  const a = annoNum(r && r.anno); if (a==null || ferieRigaVuota(r)) return null;
+  const f = cNum(r.ferieGG, 0), h = cNum(r.permH, 0), q = ferieQuotaAnno(dp, a);
+  return { anno:a, ferieGG:R2(f,3), permH:R2(h,3), quota:q, gg:R2(f + (q>0 ? h/q : 0), 3) };
+}
+/* La riga scritta piu' recente con anno <= annoMax (null se non c'e'). */
+function ferieResBase(dp, annoMax){
+  let best = null;
+  ferieAnniList(dp).forEach(function(r){ const g = ferieRigaGG(dp, r); if (!g || g.anno > annoMax) return; if (!best || g.anno > best.anno) best = g; });
+  return best;
+}
+/* Il residuo di ferie e permessi al 31/12 dell'anno Y, in giornate.
+   - c'e' la riga di Y → e' quella (dal cedolino);
+   - c'e' una riga di un anno prima → quella + maturate − godute degli anni dopo, fino a Y compreso;
+   - non c'e' niente → come fino alla ver255: maturate − godute del solo anno Y (senza riporto).
+   `fino` (facoltativo) ferma il conto dell'anno Y a quel mese: serve al saldo «a oggi». */
+function ferieSaldoAl(state, dp, Y, fino){
+  const base = ferieResBase(dp, Y);
+  if (base && base.anno === Y && !(fino>=1 && fino<12))
+    return { res:base.gg, mat:ferieMaturato(state,dp,Y), god:ferieGodute(state,dp,Y), riporto:null, base:base, cedolino:true };
+  const prec = base && base.anno < Y ? base : ferieResBase(dp, Y-1);
+  const mat = ferieMaturato(state,dp,Y,fino), god = ferieGodute(state,dp,Y,fino);
+  if (!prec) return { res:R2(mat-god,3), mat:mat, god:god, riporto:null, base:null, cedolino:false };
+  let rip = prec.gg;
+  for (let yy = prec.anno+1; yy < Y; yy++) rip = R2(rip + ferieMaturato(state,dp,yy) - ferieGodute(state,dp,yy), 3);
+  return { res:R2(rip + mat - god, 3), mat:mat, god:god, riporto:R2(rip,3), base:prec, cedolino:false };
+}
 function annoHasData(state, year){ const ks=Object.keys(state.dati||{}); for(let i=0;i<ks.length;i++){ if(ks[i].indexOf(String(year)+"-")===0) return true; } return false; }
 function tettiList(dp){ return (Array.isArray(dp.tettiAnnui)?dp.tettiAnnui:[]).map(function(t){ return { anno:parseInt(t&&t.anno,10)||0, ore:parseFloat(String(t&&t.ore).replace(",",".")) }; }).filter(function(t){ return !isNaN(t.ore) && t.ore>0; }).sort(function(a,b){ return a.anno-b.anno; }); }
 /* ver100 (05/11/2026, richiesta di Christian: «sarebbe bello che esso derivasse dalla somma di
@@ -4199,7 +4242,13 @@ function EmployeeCard(props){
           if (st === "vuoto") return <span className="chiu-pill chiu-vuoto" title={"Ha l'account in Fogli ore, ma per " + per + " non ha scritto niente (né ore né assenze)."}>✗ Foglio ore NON compilato</span>;
           if (st === "aperto") return <span className="chiu-pill chiu-aperto" title={"In Fogli ore ci sono ore o assenze di " + per + ", ma il mese non è ancora stato chiuso."}>✎ Foglio ore compilato · mese NON chiuso</span>;
           const pill = <span key="ok" className="chiu-pill chiu-ok" title={"Ha compilato e chiuso " + per + " in Fogli ore" + quando + "."}>✔ Foglio ore compilato e chiuso</span>;
-          if (ch && ch.completamento === "si") return [pill, <span key="r" className="chiu-pill chiu-si" title={"Ha chiuso " + per + " in Fogli ore" + quando + " e, se le ore dichiarate non arrivano al dovuto contrattuale, chiede che siano assegnati ferie/permessi a completamento. Qui non cambia niente da solo: lo decidi tu nel Tabellone."}><b className="chiu-piu">+</b> Chiede ferie/permessi a completamento</span>];
+          /* ver256: accanto alla richiesta, il saldo di ferie e permessi a fine mese (solo se in ANAGRAFICA c'è il residuo
+             al 31/12 dal cedolino). ⚠ Dicitura nuova, scritta da Claude. */
+          const fs = props.ferieSaldo;
+          const saldoPill = (fs && ch && ch.completamento === "si")
+            ? <span key="s" className={"chiu-pill chiu-saldo" + (fs.res > 0.0005 ? "" : " zero")} title={"Ferie e permessi ex festività: residuo al 31/12/" + (fs.base ? fs.base.anno : "") + " dal cedolino" + (fs.riporto != null && fs.base && fs.base.anno < y-1 ? " (con gli anni dopo)" : "") + (fs.riporto != null ? " " + fmt2(fs.riporto) : "") + " + maturate " + fmt2(fs.mat) + " − godute " + fmt2(fs.god) + " da gennaio a " + MONTH_LABEL[m-1].toLowerCase() + " " + y + "."}>🏖️ {fs.res > 0.0005 ? ("Disponibili a fine " + MONTH_LABEL[m-1].toLowerCase() + ": " + fmt2(fs.res) + " gg") : ("Niente disponibile a fine " + MONTH_LABEL[m-1].toLowerCase() + " (" + fmt2(fs.res) + " gg)")}</span>
+            : null;
+          if (ch && ch.completamento === "si") return [pill, <span key="r" className="chiu-pill chiu-si" title={"Ha chiuso " + per + " in Fogli ore" + quando + " e, se le ore dichiarate non arrivano al dovuto contrattuale, chiede che siano assegnati ferie/permessi a completamento. Qui non cambia niente da solo: lo decidi tu nel Tabellone."}><b className="chiu-piu">+</b> Chiede ferie/permessi a completamento</span>, saldoPill];
           if (ch && ch.completamento === "no") return [pill, <span key="r" className="chiu-pill chiu-no" title={"Ha chiuso " + per + " in Fogli ore" + quando + " e, alla domanda su ferie/permessi a completamento delle ore dovute, ha risposto di lasciare così."}>Lascia così</span>];
           return pill;
         })()}
@@ -4235,8 +4284,8 @@ function EmployeeCard(props){
       {props.ferieApr ? (function(){
         const f = props.ferieApr;
         if (f.noData) return <div style={{ background:"#f1f5f9", borderBottom:"2px solid #cbd5e1", color:"#475569", fontSize:"12px", fontWeight:700, padding:"5px 10px" }}>🏖️ Ferie anno {f.year}: dati non presenti nel programma — residuo non calcolabile.</div>;
-        if (f.res > 0.0005) return <div style={{ background:"#fee2e2", borderBottom:"3px solid #dc2626", color:"#991b1b", fontSize:"13px", fontWeight:800, padding:"6px 10px" }}>⚠️ FERIE DA SMALTIRE (anno {f.year}): <b>{fmt2(f.res)} GG</b> ancora da fare — maturate {fmt2(f.mat)} − godute {fmt2(f.god)}. Da far godere entro il 30 aprile.</div>;
-        return <div style={{ background:"#dcfce7", borderBottom:"2px solid #16a34a", color:"#166534", fontSize:"12px", fontWeight:700, padding:"5px 10px" }}>✓ Ferie anno {f.year} in regola — nessun residuo (maturate {fmt2(f.mat)}, godute {fmt2(f.god)}).</div>;
+        if (f.res > 0.0005) return <div style={{ background:"#fee2e2", borderBottom:"3px solid #dc2626", color:"#991b1b", fontSize:"13px", fontWeight:800, padding:"6px 10px" }}>⚠️ FERIE DA SMALTIRE (anno {f.year}): <b>{fmt2(f.res)} GG</b> ancora da fare — {f.ced ? ("residuo al 31/12/" + f.year + " dal cedolino") : ((f.rip!=null ? ("residuo al 31/12/" + (f.year-1) + " " + fmt2(f.rip) + " + ") : "") + "maturate " + fmt2(f.mat) + " − godute " + fmt2(f.god))}. Da far godere entro il 30 aprile.</div>;
+        return <div style={{ background:"#dcfce7", borderBottom:"2px solid #16a34a", color:"#166534", fontSize:"12px", fontWeight:700, padding:"5px 10px" }}>✓ Ferie anno {f.year} in regola — nessun residuo ({f.ced ? ("residuo al 31/12/" + f.year + " dal cedolino") : ((f.rip!=null ? ("residuo al 31/12/" + (f.year-1) + " " + fmt2(f.rip) + ", ") : "") + "maturate " + fmt2(f.mat) + ", godute " + fmt2(f.god))}).</div>;
       })() : null}
       {(function(){   /* ver101: le celle con una scritta non riconosciuta */
         const ign = celleIgnoteMese(rec, y, m);
@@ -4811,6 +4860,7 @@ const ANA_SECTIONS = [
     ["tfrFondo","TFR accantonato al 31/12 €"],["tfrFondoAnno","TFR accantonato — anno"],
     ["__tfrAnni","TFR accantonato al 31/12, anno per anno","tfranni"],
     ["ferieResidue","Giornate di ferie residue da anni precedenti"],
+    ["__ferieAnni","Residuo ferie e permessi al 31/12, anno per anno","ferieanni"],   /* ver256 */
     ["mesiMater","Mesi di maternità"],
     ["ggSettCosto","Giorni settimanali (per il costo orario)"]
   ] },
@@ -6932,13 +6982,23 @@ function datiCosto(state, dp, pairs){
     /* ver127: il saldo si conta DALL'ASSUNZIONE alla cessazione, non sul periodo scelto.
        Cosi' l'app se lo ricava da sola per chiunque sia stato assunto dopo l'inizio dei dati,
        e il numero a mano serve SOLO a chi e' entrato prima (li' l'app non puo' sapere niente). */
-    const sp = pairsSaldoFerie(state, dp, cessYmd);
+    let sp = pairsSaldoFerie(state, dp, cessYmd);
+    /* ver256: se nell'elenco «Residuo ferie e permessi al 31/12» c'e' un anno PRIMA della cessazione, si parte dal
+       residuo del cedolino al 31/12 di quell'anno e si contano solo i mesi dopo, fino alla cessazione. Cosi' il numero
+       torna con quello delle paghe. Si ignora una riga di un anno in cui la persona non era ancora assunta. */
+    const cessY = Math.floor(cessYmd/10000), assI = ymdIt(dp && dp.dataAssunzione);
+    const fbase = ferieResBase(dp, cessY-1);
+    const fbOk  = !!(fbase && (!assI || assI <= fbase.anno*10000 + 1231));
+    if (fbOk){
+      sp = { pairs: monthsBetween(fbase.anno+1, 1, cessY, Math.floor((cessYmd%10000)/100)), dalPrimoDato:false,
+             senzaAssunzione: !assI, primoDato: primoMeseDati(state), da: { y:fbase.anno+1, m:1 } };
+    }
     const prs  = sp ? sp.pairs : pairs;
     const sr   = mesiSenzaRapporto(state, dp, prs);
     const mrat = mesiRateiPeriodo(dp, prs, sr);
     const fb = ferieBilancio(state, dp, prs, c, sr, mrat);
-    const serveMano = !sp || sp.dalPrimoDato;          /* assunto prima dei dati, o senza data */
-    const ggPrec = serveMano ? ((aFerieRes!=null)? aFerieRes : cNum(p.ferieResidue, 0)) : 0;   /* ver146 */
+    const serveMano = !fbOk && (!sp || sp.dalPrimoDato);          /* assunto prima dei dati, o senza data */
+    const ggPrec = fbOk ? fbase.gg : (serveMano ? ((aFerieRes!=null)? aFerieRes : cNum(p.ferieResidue, 0)) : 0);   /* ver146, ver256 */
     const ggTot = R2(Math.max(0, fb.debitoGG) + Math.max(0, ggPrec), 2);
     const p0 = prs[0], pN = prs[prs.length-1];
     o.ferieLiqGG = (ggTot > 0) ? ggTot : 0;
@@ -6948,7 +7008,8 @@ function datiCosto(state, dp, pairs){
       /* da dove a dove e' stato contato il saldo, per scriverlo a video */
       daLbl: p0 ? mLabelY(p0.y, p0.m) : "", aLbl: pN ? mLabelY(pN.y, pN.m) : "",
       serveMano: serveMano,
-      senzaAssunzione: !!(sp && sp.senzaAssunzione) || !ymdIt(dp && dp.dataAssunzione),
+      dalCedolino: fbOk ? fbase : null,   /* ver256 */
+      senzaAssunzione: !fbOk && (!!(sp && sp.senzaAssunzione) || !ymdIt(dp && dp.dataAssunzione)),
       /* la data a cui il residuo scritto a mano si riferisce: il giorno prima del primo mese
          che l'app conosce. Non dipende piu' dal periodo scelto, quindi l'app la sa dire. */
       residuoAl: (function(){
@@ -7340,7 +7401,9 @@ function CostoOrario(props){
          + " — cessazione del " + d.ferieLiq.cess
          + ": " + nTxt(d.ferieLiq.ggPeriodo) + " dal saldo " + d.ferieLiq.daLbl + " → " + d.ferieLiq.aLbl
          + " (maturate " + nTxt(d.ferieLiq.matGG) + " − godute " + nTxt(d.ferieLiq.godGG) + ")"
-         + (d.ferieLiq.serveMano
+         + (d.ferieLiq.dalCedolino   /* ver256 */
+             ? (" + " + nTxt(d.ferieLiq.ggPrec) + " residuo al 31/12/" + d.ferieLiq.dalCedolino.anno + " dal cedolino (ferie " + nTxt(d.ferieLiq.dalCedolino.ferieGG) + " gg + permessi " + nTxt(d.ferieLiq.dalCedolino.permH) + " h)")
+             : d.ferieLiq.serveMano
              ? (" + " + nTxt(d.ferieLiq.ggPrec) + " scritte a mano per gli anni prima dei dati")
              : " — niente da aggiungere: l'app ha tutta la storia dall'assunzione"))
       : (d.ferieLiq ? "nessuna giornata da liquidare" : "non dovuta: nel periodo non cade nessuna cessazione"),
@@ -7785,6 +7848,10 @@ function CostoOrario(props){
                         (d.ferieLiq.residuoAl
                            ? ("il residuo al " + d.ferieLiq.residuoAl + ": prima di lì l'app non ha dati. Lo trovi nel riquadro RATEI di un cedolino SENZA liquidazione")
                            : "il residuo prima del primo mese che l'app conosce. Lo trovi nel riquadro RATEI di un cedolino SENZA liquidazione")), AIUTO_ANA)
+                    : null}
+                  {(d.ferieLiq && d.ferieLiq.dalCedolino)   /* ver256 */
+                    ? campoRO("Residuo ferie e permessi al 31/12/" + d.ferieLiq.dalCedolino.anno, fmt2(d.ferieLiq.dalCedolino.gg) + " gg",
+                        "dal cedolino: ferie " + fmt2(d.ferieLiq.dalCedolino.ferieGG) + " gg + permessi ex festività " + fmt2(d.ferieLiq.dalCedolino.permH) + " h. Si scrive in ANAGRAFICA → Costo del lavoro, «Residuo ferie e permessi al 31/12, anno per anno»", AIUTO_ANA)
                     : null}
                   {(d.ferieLiq && d.ferieLiq.senzaAssunzione) ? (
                     <div style={{ gridColumn:"1 / -1", background:"#FFEDD5", border:"1px solid #F59E0B", borderRadius:"8px", padding:"7px 10px", marginTop:"2px", fontSize:"13px", lineHeight:1.35, color:"#7c2d12" }}>
@@ -8481,6 +8548,8 @@ function Anagrafica(props){
                   /* ver161: quando l'elenco per anno c'è, le due caselle vecchie non valgono più. */
                   const nota2 = ((key==="tfrFondo"||key==="tfrFondoAnno") && tfrFondiList(dp).length)
                     ? "non più in uso: vale l’elenco per anno qui sotto"
+                    : (key==="ferieResidue" && ferieAnniList(dp).length)   /* ver256 */
+                    ? "vale solo se nell’elenco per anno qui sotto manca un anno che serve"
                     : nota;
                   const cls = (ANA_ITINERE.indexOf(key)>=0) ? "field itinere" : "field";   /* ver159 */
                   /* ver226 (Fase 2): per chi è collegato ad Anagrafiche i 13 campi anagrafici si leggono da lì, grigi. ⚠ Nota nuova, scritta da Claude. */
@@ -8594,6 +8663,42 @@ function Anagrafica(props){
                           onClick={function(){ scrivi(lista.concat([{ id:"t"+Date.now()+Math.round(Math.random()*1e6), anno:"", eur:"" }])); }}>+ Aggiungi anno</button></div>
                       </div>
                       <span className="ana-nota">una riga per anno: l’app usa da sé quella dell’anno <b>prima</b> del periodo che stai calcolando. Finché l’elenco è vuoto valgono le due caselle qui sopra.</span>
+                    </div>; }
+                  /* ver256: il residuo ferie e permessi al 31/12, una riga per anno, come il TFR (ver161).
+                     Vive in `dp.ana.ferieAnni`; se è vuoto non cambia niente. ⚠️ Diciture nuove, scritte da Claude. */
+                  if (kind==="ferieanni"){
+                    const lista = ferieAnniList(dp);
+                    const scrivi = function(nuova){ props.onAnaField(dp.id,"ferieAnni",nuova); };
+                    const cella = { border:"2px solid #47b82a", background:"#fffde7", borderRadius:"6px", padding:"7px 9px", fontFamily:"inherit", fontSize:"15px" };
+                    const pic = { fontSize:"12.5px", color:"#475569", whiteSpace:"nowrap" };
+                    return <div key={key} className="field fa-anni" style={{margin:0, gridColumn:"1 / -1"}}><label>{lbl}</label>
+                      <div style={{ display:"flex", flexDirection:"column", gap:"4px" }}>
+                        {lista.map(function(r,i){ const g = ferieRigaGG(dp, r); return (
+                          <div key={r.id||("riga"+i)} className="fa-riga" style={{ display:"flex", gap:"6px", alignItems:"center", flexWrap:"wrap" }}>
+                            <span style={pic}>al 31/12 del</span>
+                            <input value={r.anno==null?"":r.anno} maxLength={4} inputMode="numeric" placeholder="aaaa"
+                              onChange={function(e){ const n=lista.slice(); n[i]=Object.assign({},r,{anno:e.target.value.replace(/[^0-9]/g,"").slice(0,4)}); scrivi(n); }}
+                              style={Object.assign({ width:"86px" }, cella)} />
+                            <span style={pic}>ferie</span>
+                            <input value={r.ferieGG==null?"":r.ferieGG} inputMode="decimal" placeholder="giorni"
+                              onChange={function(e){ const n=lista.slice(); n[i]=Object.assign({},r,{ferieGG:e.target.value.replace(/[^0-9.,]/g,"")}); scrivi(n); }}
+                              style={Object.assign({ width:"96px" }, cella)} />
+                            <span style={pic}>permessi ex fest.</span>
+                            <input value={r.permH==null?"":r.permH} inputMode="decimal" placeholder="ore"
+                              onChange={function(e){ const n=lista.slice(); n[i]=Object.assign({},r,{permH:e.target.value.replace(/[^0-9.,]/g,"")}); scrivi(n); }}
+                              style={Object.assign({ width:"96px" }, cella)} />
+                            {g ? <span style={{ fontSize:"12.5px", color:"#334155", whiteSpace:"nowrap" }} title={g.quota>0 ? ("Le ore dei permessi diventano giornate con la quota del giorno di dicembre " + g.anno + ": " + fmt3(g.quota) + " h") : "Manca la quota del giorno (ore settimanali): le ore dei permessi non si possono portare in giornate"}>= <b>{fmt2(g.gg)} gg</b> in tutto</span> : null}
+                            <button type="button" className="btn btn-red" style={{ minHeight:"34px" }} title="Togli questa riga"
+                              onClick={function(){
+                                const pieno = String(r.anno||"").trim()!=="" || !ferieRigaVuota(r);
+                                if (pieno && !window.confirm("Togliere la riga del residuo ferie e permessi al 31/12/"+(r.anno||"?")+"?\n\nSi cancella solo questa riga; le altre restano. Serve il 💾 per salvare.")) return;
+                                scrivi(lista.filter(function(_,k){ return k!==i; }));
+                              }}>✕</button>
+                          </div>); })}
+                        <div><button type="button" className="btn" style={{ minHeight:"34px" }}
+                          onClick={function(){ scrivi(lista.concat([{ id:"f"+Date.now()+Math.round(Math.random()*1e6), anno:"", ferieGG:"", permH:"" }])); }}>+ Aggiungi anno</button></div>
+                      </div>
+                      <span className="ana-nota">copia i residui del riquadro RATEI del cedolino di dicembre (ferie in giorni, permessi ex festività in ore). L’app parte dalla riga più recente e aggiunge da sé maturate e godute dei mesi dopo. Serve alla liquidazione alla cessazione, a «Ferie da smaltire» e al saldo nel Tabellone. Finché l’elenco è vuoto tutto resta come prima.</span>
                     </div>; }
                   if (kind==="accesso"){ const sv=(String(anaVal(dp,key)||"")==="tutti")?"tutti":"";   /* ver241 */
                     return <div key={key} className={cls} style={{margin:0}}><label>{lbl}</label>
@@ -8715,9 +8820,12 @@ function QueryPanel(props){
   // --- Ferie da smaltire: residuo (ver129: 30 GG/anno = 2,50 al mese, godute FERIE+EXF) per l'anno scelto ---
   const fY = parseInt(fAnno,10)||0;
   const fHasData = fY>0 && annoHasData(state, fY);
-  const rowsF = fY>0 ? dips.map(function(dp){ const mat=ferieMaturato(state,dp,fY), god=ferieGodute(state,dp,fY), res=R2((mat-god),3); return { nome:nomeOf(dp), col:dp.colore, mat:mat, god:god, res:res }; }) : [];
+  /* ver256: con l'elenco «Residuo ferie e permessi al 31/12» il residuo porta con sé gli anni prima (riporto), oppure
+     è quello del cedolino se c'è la riga dell'anno scelto. Senza elenco: maturate − godute dell'anno, come prima. */
+  const rowsF = fY>0 ? dips.map(function(dp){ const sa=ferieSaldoAl(state,dp,fY); return { nome:nomeOf(dp), col:dp.colore, mat:sa.mat, god:sa.god, res:sa.res, rip:sa.riporto, ced:sa.cedolino, base:sa.base }; }) : [];
+  const fRip = rowsF.some(function(r){ return r.rip!=null || r.ced; });
   const daSmaltire = rowsF.filter(function(r){ return r.res>0.0005; });
-  function expF(){ const aoa=[["FERIE DA SMALTIRE — anno "+fY+" (verifica al 30 aprile "+(fY+1)+")"],["30 GG annui (26 ferie + 4 ex festività) = 2,50 GG/mese riproporzionati sui mesi in forza con dati. Godute = FERIE + EXF. Residuo = maturate − godute. In rosso chi ha residuo > 0."],[],["COGNOME NOME","FERIE MATURATE (GG)","FERIE GODUTE (GG)","RESIDUO DA SMALTIRE (GG)"]]; rowsF.forEach(function(r){ aoa.push([r.nome, R2(r.mat,3), R2(r.god,3), R2(r.res,3)]); }); qExport("Query - Ferie da smaltire "+fY+".xlsx", aoa); }
+  function expF(){ const aoa=[["FERIE DA SMALTIRE — anno "+fY+" (verifica al 30 aprile "+(fY+1)+")"],["30 GG annui (26 ferie + 4 ex festività) = 2,50 GG/mese riproporzionati sui mesi in forza con dati. Godute = FERIE + EXF. Residuo = maturate − godute. In rosso chi ha residuo > 0."],[],["COGNOME NOME","RESIDUO AL 31/12/"+(fY-1)+" (GG)","FERIE MATURATE (GG)","FERIE GODUTE (GG)","RESIDUO DA SMALTIRE (GG)","NOTA"]]; rowsF.forEach(function(r){ aoa.push([r.nome, r.rip!=null?R2(r.rip,3):"", R2(r.mat,3), R2(r.god,3), R2(r.res,3), r.ced?("dal cedolino al 31/12/"+fY):(r.rip!=null?("riporto dal cedolino al 31/12/"+r.base.anno):"")]); });   /* ver256 */ qExport("Query - Ferie da smaltire "+fY+".xlsx", aoa); }
 
   return (
     <div style={{ padding:"14px" }}>
@@ -8893,6 +9001,7 @@ function QueryPanel(props){
         <div>
           <div style={{ fontSize:"12px", color:"#334155", background:"#fff7ed", border:"1px dashed #fb923c", borderRadius:"8px", padding:"8px 12px", marginBottom:"12px", lineHeight:1.5 }}>
             Residuo ferie per l'anno scelto: <b>30 GG annui</b> (26 ferie + 4 ex festività) = 2,50 GG/mese riproporzionati sui mesi in forza che hanno dati. <b>Residuo = maturate − godute</b> (un giorno "FERIE" o "EXF" nel foglio = 1 GG; le ex festività prese <b>a ore</b> si convertono in giornate con la quota del mese). Al <b>30 aprile</b> si controlla l'anno <b>precedente</b>, per far godere il residuo in tempo.
+            {/* ver256 ⚠️ frase nuova, scritta da Claude */} Se in ANAGRAFICA c'è il <b>residuo al 31/12 dal cedolino</b>, si aggiunge il riporto degli anni prima; se c'è proprio l'anno scelto, vale quello del cedolino.
           </div>
           <div style={{ display:"flex", alignItems:"flex-end", gap:"10px", flexWrap:"wrap", marginBottom:"12px" }}>
             <div><div style={{ fontSize:"12px", fontWeight:700, marginBottom:"3px" }}>Anno da controllare</div><input value={fAnno} onChange={function(e){ setFAnno(e.target.value.replace(/[^0-9]/g,"").slice(0,4)); }} inputMode="numeric" style={Object.assign({},yInput,{width:"100px"})} /></div>
@@ -8906,8 +9015,8 @@ function QueryPanel(props){
              </div>
              <div style={{ overflowX:"auto", border:"1px solid #e2e8f0", borderRadius:"8px" }}>
                <table style={{ borderCollapse:"collapse", width:"100%", minWidth:"560px" }}>
-                 <thead><tr><th style={th}>Cognome Nome</th><th style={Object.assign({},th,{textAlign:"right"})}>Maturate (GG)</th><th style={Object.assign({},th,{textAlign:"right"})}>Godute (GG)</th><th style={Object.assign({},th,{textAlign:"right"})}>Residuo da smaltire (GG)</th></tr></thead>
-                 <tbody>{rowsF.map(function(r,i){ const flag=r.res>0.0005; return <tr key={i} style={flag?{background:"#fee2e2"}:undefined}><td style={Object.assign({},td,{borderLeft:"7px solid "+(r.col||"#94a3b8")},flag?{fontWeight:800,color:"#991b1b"}:undefined)}>{r.nome}</td><td style={Object.assign({},td,{textAlign:"right"})}>{fmt2(r.mat)}</td><td style={Object.assign({},td,{textAlign:"right"})}>{fmt2(r.god)}</td><td style={Object.assign({},td,{textAlign:"right",fontWeight:800,color:flag?"#dc2626":"#94a3b8"})}>{flag?fmt2(r.res):"0,00"}</td></tr>; })}</tbody>
+                 <thead><tr><th style={th}>Cognome Nome</th>{fRip ? <th style={Object.assign({},th,{textAlign:"right"})}>Residuo al 31/12/{fY-1} (GG)</th> : null}<th style={Object.assign({},th,{textAlign:"right"})}>Maturate (GG)</th><th style={Object.assign({},th,{textAlign:"right"})}>Godute (GG)</th><th style={Object.assign({},th,{textAlign:"right"})}>Residuo da smaltire (GG)</th></tr></thead>
+                 <tbody>{rowsF.map(function(r,i){ const flag=r.res>0.0005; return <tr key={i} style={flag?{background:"#fee2e2"}:undefined}><td style={Object.assign({},td,{borderLeft:"7px solid "+(r.col||"#94a3b8")},flag?{fontWeight:800,color:"#991b1b"}:undefined)}>{r.nome}</td>{fRip ? <td style={Object.assign({},td,{textAlign:"right"})} title={r.rip!=null?("Dal cedolino al 31/12/"+r.base.anno+(r.base.anno<fY-1?", più maturate − godute degli anni dopo":"")):""}>{r.rip!=null?fmt2(r.rip):"—"}</td> : null}<td style={Object.assign({},td,{textAlign:"right"})}>{fmt2(r.mat)}</td><td style={Object.assign({},td,{textAlign:"right"})}>{fmt2(r.god)}</td><td style={Object.assign({},td,{textAlign:"right",fontWeight:800,color:flag?"#dc2626":"#94a3b8"})} title={r.ced?("Dal cedolino al 31/12/"+fY):""}>{flag?fmt2(r.res):"0,00"}{r.ced ? <div style={{ fontSize:"12.5px", fontWeight:600, color:"#475569" }}>dal cedolino</div> : null}</td></tr>; })}</tbody>
                </table>
              </div>
            </div>}
@@ -10216,6 +10325,7 @@ function App(){
         if (c[0]==="impTot") return anaTot(dp);
         if (c[0]==="__proroAvvio") return proroAvvioAuto(dp);
         if (c[0]==="__trasfAvvio") return trasfAvvioAuto(dp);
+        if (c[0]==="__ferieAnni") return ferieAnniList(dp).map(function(r){ const g=ferieRigaGG(dp,r); return g ? ("31/12/" + g.anno + ": ferie " + fmt2(g.ferieGG) + " gg, permessi " + fmt2(g.permH) + " h") : ""; }).filter(Boolean).join(" · ");   /* ver256 */
         if (c[0]==="accessoDati") return anaVal(dp,"accessoDati")==="tutti" ? "tutti i dati comuni, particolari e giudiziari" : "solo dati comuni e particolari necessari alla mansione";   /* ver241 */
         return String(anaVal(dp, c[0])); }))); });
       const corto = String(sec.t).split(" — ")[0].split(" (")[0];
@@ -10988,7 +11098,10 @@ function App(){
                 const bancaP = dp.mensilizzato ? bancaPrecA(state, dp, anno, mese) : 0;
                 const tettoNum = tettoForPeriod(dp, anno, mese);
                 const tettoC = (!isNaN(tettoNum) && tettoNum>0) ? consumoTetto(state, dp, anno, mese) : 0;
-                const ferieApr = (mese===4) ? { year:anno-1, mat:ferieMaturato(state,dp,anno-1), god:ferieGodute(state,dp,anno-1), res:ferieResiduo(state,dp,anno-1), noData:!annoHasData(state,anno-1) } : null;
+                const ferieApr = (mese===4) ? (function(){ const sa = ferieSaldoAl(state, dp, anno-1);   /* ver256 */
+                  return { year:anno-1, mat:sa.mat, god:sa.god, res:sa.res, rip:sa.riporto, ced:sa.cedolino, noData:!annoHasData(state,anno-1) && !sa.cedolino && sa.riporto==null }; })() : null;
+                /* ver256: saldo di ferie e permessi a fine mese, solo se c'è un residuo al 31/12 dal cedolino di un anno prima. */
+                const ferieSaldo = ferieResBase(dp, anno-1) ? ferieSaldoAl(state, dp, anno, mese) : null;
                 /* ver150 (punto 1): due persone con lo stesso nome. Il confronto si SOSPENDE,
                    perche' mostrerebbe le ore di una sola persona come se fossero di questa. */
                 /* ver158 (TR-03): se la persona ha l'account di Fogli ore AGGANCIATO in
@@ -10997,7 +11110,7 @@ function App(){
                 return <EmployeeCard key={dp.id} dp={dp} rec={recDp} fuoriPeriodo={fuoriPeriodo} anno={anno} mese={mese} fset={fuoriMilano(dp) ? festivitaDip(anno, dp) : fset} mLocked={mLocked}
                   dipList={dipList} onCell={onCell} onEro={onEro} onNota={onNota} onFestConfirm={onFestConfirm} onQuickFill={onQuickFill}
                   onSvuotaRosso={onSvuotaRosso}   /* ver155 */
-                  onVoceSet={onVoceSet} onVoceAdd={onVoceAdd} onVoceDel={onVoceDel} ferieApr={ferieApr} fogliOre={foDiff} fogliOreOmon={foOmon} foStato={foStato}
+                  onVoceSet={onVoceSet} onVoceAdd={onVoceAdd} onVoceDel={onVoceDel} ferieApr={ferieApr} ferieSaldo={ferieSaldo} fogliOre={foDiff} fogliOreOmon={foOmon} foStato={foStato}
                   onDich={onDich} onOreLav={onOreLav} onSvuotaMese={onSvuotaMese} saldoPrec={saldoP} bancaPrec={bancaP} tettoConsumo={tettoC} onAzzeraSaldo={onAzzeraSaldo} onAnnullaAzzera={onAnnullaAzzera}
                   onSostAdd={onSostAdd} onSostChange={onSostChange} onSostDel={onSostDel} onOpenPerm={onOpenPerm}
                   festOre={festGoduteMese(state, dp, anno, mese, null).ore} festGG={festGoduteMese(state, dp, anno, mese, null).gg}
