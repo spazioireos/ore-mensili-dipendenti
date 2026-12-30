@@ -20,3 +20,21 @@ scrivi('ferie-prova-cedolini.pdf',[ ced('ALFA PROVA','XXXXXX00A00X000X',['Ferie'
   ced('BETA PROVA','YYYYYY00A00Y000Y',['Ferie','','8,67','6,17','2,50'],['Permessi Ex-Fs gg','','1,00','0,50','0,50']),
   ced('ZETA SCONOSCIUTA','ZZZZZZ00A00Z000Z',['Ferie','','1,00','0,00','1,00'],['Permessi Ex-Fs','','1,00','0,00','1,00']) ]);
 scrivi('ferie-prova-vuoto.pdf',[[['Documento qualsiasi'],['ALFA PROVA','nessun rateo'],['Totale','100,00']]]);
+/* ver259: 4) ferie-prova-infinity.pdf: lo stesso impianto della «Situazione ratei di ferie e permessi - Quantita» di Paghe Infinity
+   (colonne a posto fisso, unità G = giorni, il residuo al 31/12 sta in TOTALI → «Residuo», dopo ci sono «Da fruire» e le informazioni aggiuntive).
+   Persone e numeri INVENTATI. */
+(function(){ const doc=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'}); doc.setFontSize(7);
+  const t=(s,x,y,r)=>doc.text(String(s), x, y, r?{align:'right'}:undefined);
+  t('Situazione ratei di ferie e permessi - Quantita',22,30); t('Periodo di elaborazione:',22,42); t('Dicembre 2025',160,42); t('Azienda: 000099 COOPERATIVA DI PROVA',22,54);
+  t('ESERCIZIO PRECEDENTE',200,70); t('ESERCIZIO IN CORSO',380,70); t('TOTALI',530,70); t('INFORMAZIONI AGGIUNTIVE',680,70);
+  [['TP',62],['CH',108],['Residuo',139],['Goduto',205],['Saldo',273],['Maturato',326],['Goduto',385],['Saldo',444],['Residuo',496],['Spett.',547],['Da fruire',585],['Non inden.',637],['Da god.',688],['Da assogget.',730],['Già assogg.',784]].forEach(([s,x])=>t(s,x,82));
+  /* colonne dei numeri: bordo destro */
+  const C={rp:183,gp:248,sp:313,mat:367,god:425,sal:478,res:536,fru:622,ni:683,dg:716,mm:744,q:780};
+  let y=100; const persona=(nome,righe)=>{ t(nome,22,y); y+=12; righe.forEach(r=>{ t(r[0],22,y); t('G',64,y); t(r[1],107,y,true); t('12',110,y);
+      Object.keys(r[2]).forEach(k=>t(r[2][k], C[k], y, k!=='mm')); y+=12; }); y+=18; };
+  persona('0000001 ALFA PROVA Ass. 28/12/2015',[['F01 Ferie','26,00',{rp:'24,48666',gp:'11,00000',sp:'13,48666',mat:'26,00000',sal:'26,00000',res:'39,48666',fru:'39,48666',ni:'11,48666',dg:'24,00',mm:'06/26',q:'13,48666'}],
+    ['F02 Ex-fest.','4,00',{rp:'18,70083',sp:'18,70083',mat:'4,00000',sal:'4,00000',res:'22,70083',fru:'22,70083',q:'18,37750'}]]);
+  persona('0000002 BETA PROVA Ass. 05/11/2025',[['F01 Ferie','26,00',{mat:'4,33333',god:'4,00000',sal:'0,33333',res:'0,33333',fru:'0,33333'}],['F02 Ex-fest.','4,00',{mat:'0,66666',sal:'0,66666',res:'0,66666',fru:'0,66666'}]]);
+  persona('0000003 GAMMA PROVA Ass. 06/10/2025 Cess. 24/12/2025',[['F01 Ferie','26,00',{mat:'6,50000',god:'6,50000'}],['F02 Ex-fest.','4,00',{mat:'1,00000',god:'1,00000'}]]);
+  t('Totali ditta',22,y); y+=12; t('F01 Ferie',22,y); t('G',64,y); t('70,32',536,y,true); t('70,32',622,y,true);
+  fs.writeFileSync(path.join(OUT,'ferie-prova-infinity.pdf'), Buffer.from(doc.output('arraybuffer'))); console.log('scritto ferie-prova-infinity.pdf'); })();

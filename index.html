@@ -780,7 +780,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver258";
+const APP_VER = "ver259";
 const APP_DATA = "30dic26";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
@@ -6640,13 +6640,16 @@ function caricaPdfJs(){
 function pdfRighePagina(items){
   const pz = items.filter(function(it){ return it && typeof it.str === "string" && it.str.trim() !== "" && it.transform; })
     .map(function(it){ const t = it.transform; const na = Math.hypot(t[0], t[1]) || 1, nc = Math.hypot(t[2], t[3]) || 1;
-      return { s: it.str, lungo: (t[4]*t[0] + t[5]*t[1]) / na, riga: -(t[4]*t[2] + t[5]*t[3]) / nc }; });
+      return { s: it.str, lungo: (t[4]*t[0] + t[5]*t[1]) / na, riga: -(t[4]*t[2] + t[5]*t[3]) / nc, w: Number(it.width) || 0 }; });
   pz.sort(function(a,b){ return (a.riga - b.riga) || (a.lungo - b.lungo); });
   const righe = [];
   pz.forEach(function(p){ const r = righe.find(function(q){ return Math.abs(q.r - p.riga) <= 2.5; }); if (r) r.p.push(p); else righe.push({ r: p.riga, p: [p] }); });
   righe.sort(function(a,b){ return a.r - b.r; });
-  return righe.map(function(r){ r.p.sort(function(a,b){ return a.lungo - b.lungo; });
+  const out = righe.map(function(r){ r.p.sort(function(a,b){ return a.lungo - b.lungo; });
     return r.p.map(function(p){ return p.s; }).join(" ").replace(/\s+/g, " ").trim(); });
+  /* ver259: i pezzi di ogni riga con la loro posizione (servono a leggere le colonne del prospetto dei ratei); il TFR non li usa */
+  out.pos = righe.map(function(r){ return r.p.map(function(p){ return { s: p.s.trim(), x: p.lungo, w: p.w }; }); });
+  return out;
 }
 async function pdfLeggiRighe(buf){
   const lib = await caricaPdfJs();
@@ -6664,14 +6667,28 @@ function tfrNum(s){ const t = String(s||"").trim(); if (!/^-?[\d.]+(,\d+)?$/.tes
    contrario (GG / ORE) si converte con la quota del giorno di dicembre. Più blocchi della stessa persona: vale l'ultimo. */
 function ferNumeri(t){ return String(t||"").split(/\s+/).filter(function(x){ return x.indexOf("/") < 0; }).map(function(x){ return tfrNum(x.replace(/[()]/g, "")); }).filter(function(v){ return v != null; }); }
 function ferieProspettoLeggi(pagine, dips){
-  const righe = []; (pagine || []).forEach(function(p, pi){ (p || []).forEach(function(t){ righe.push({ t: String(t||""), pi: pi }); }); });
+  const righe = []; (pagine || []).forEach(function(p, pi){ (p || []).forEach(function(t, li){ righe.push({ t: String(t||""), pi: pi, pz: (p.pos || [])[li] || null }); }); });
+  /* ver259 (30/12/2026, Christian: «io vedo un giunchiglia con 1 gg tra ferie e permessi e tu mi dici 0,55»): prospetto «Situazione ratei di ferie
+     e permessi» (Paghe Infinity). Il residuo al 31/12 è la colonna TOTALI → «Residuo» (la seconda «Residuo» dell'intestazione), non l'ultimo numero
+     della riga (che può essere «Già assogg.» o «Quant.»); una casella vuota in quella colonna vale 0. L'unità è la lettera dopo la voce: G = giorni,
+     O = ore (le ex festività di Infinity sono in giorni). */
+  let col = null;
+  righe.forEach(function(r){ if (col || !r.pz) return; const res = r.pz.filter(function(p){ return /^Residuo$/i.test(p.s); }).sort(function(a, b){ return a.x - b.x; });
+    if (res.length < 2) return; const da = res[1].x;
+    const dopo = r.pz.filter(function(p){ return p.x > da + 1 && /^(Spett|Da fruire|Da\s+fruire)/i.test(p.s); }).sort(function(a, b){ return a.x - b.x; })[0];
+    col = { da: da, a: dopo ? dopo.x : da + 60 }; });
+  const colVal = function(r){ if (!col || !r || !r.pz) return null;
+    const n = r.pz.filter(function(p){ const v = tfrNum(p.s); if (v == null) return false; const c = p.x + (p.w || 0) / 2; return p.x >= col.da - 8 && c < col.a; });
+    return n.length ? tfrNum(n[0].s) : 0; };
+  const unita = function(t){ const m = String(t||"").match(/\bF\d\d\s+[A-Za-zÀ-ÿ.\-' ]+?\s+(G|GG|O|ORE|H)\s+-?\d/i); return m ? m[1].toUpperCase() : ""; };
   const chiavi = dips.map(function(dp){ const a = dp.ana || {}; const k1 = foChiave(dp.nome || ""); const w = k1.split(" ");
     const ks = [k1, (a.cognome && a.nome) ? foChiave(a.nome + " " + a.cognome) : "", w.length > 1 ? w.slice(1).join(" ") + " " + w[0] : ""];
     return { dp: dp, ks: ks.filter(function(x, i){ return x && x.length >= 5 && ks.indexOf(x) === i; }) }; });
   const chi = function(t){ const k = " " + foChiave(t) + " "; let best = null;
     chiavi.forEach(function(o){ o.ks.forEach(function(x){ if (k.indexOf(" " + x + " ") >= 0 && (!best || x.length > best.n)) best = { dp: o.dp, n: x.length }; }); }); return best; };
   const blocchi = {}; let cur = null;
-  righe.forEach(function(r){ const b = chi(r.t); if (b){ cur = { righe: [r.t] }; (blocchi[b.dp.id] = blocchi[b.dp.id] || []).push(cur); } else if (cur) cur.righe.push(r.t); });
+  righe.forEach(function(r){ if (/^Totali\s+ditta\b/i.test(r.t)){ cur = null; return; }
+    const b = chi(r.t); if (b){ cur = { righe: [r.t], rr: [r] }; (blocchi[b.dp.id] = blocchi[b.dp.id] || []).push(cur); } else if (cur){ cur.righe.push(r.t); cur.rr.push(r); } });
   const anni = {}; righe.forEach(function(r){ const re = /(?:31\/12\/|\b12\/|DICEMBRE\s+)(20\d\d)\b/gi; let m; while ((m = re.exec(r.t))) anni[m[1]] = (anni[m[1]] || 0) + 1; });
   const anno = Object.keys(anni).sort(function(a, b){ return anni[b] - anni[a]; })[0] || null;
   const isF = function(t){ return /\bFERIE\b/i.test(t) && !/NON\s+GODUT|LIQUID|INDENN|SOSPES/i.test(t) && ferNumeri(t).length > 0; };
@@ -6683,8 +6700,11 @@ function ferieProspettoLeggi(pagine, dips){
     if (!bl.length) return;
     const b = bl[bl.length - 1];
     const rF = b.righe.find(isF) || null, rP = b.righe.find(isX) || b.righe.find(isP) || null;
-    const ul = function(t){ const n = ferNumeri(t); return n.length ? n[n.length - 1] : null; };
-    persone[id] = { f: rF ? ul(rF) : null, h: rP ? ul(rP) : null, srcF: rF, srcH: rP, fOre: !!(rF && /\b(ORE|HH|H)\b/i.test(rF) && !/\bGG\b|GIORN/i.test(rF)), hGG: !!(rP && /\bGG\b|GIORN/i.test(rP) && !/\bORE\b/i.test(rP)), volte: bl.length };
+    const ul = function(t){ const rr = b.rr[b.righe.indexOf(t)]; const v = colVal(rr); if (v != null) return v; const n = ferNumeri(t); return n.length ? n[n.length - 1] : null; };
+    const uF = unita(rF), uP = unita(rP);
+    persone[id] = { f: rF ? ul(rF) : null, h: rP ? ul(rP) : null, srcF: rF, srcH: rP,
+      fOre: uF ? /^(O|ORE|H)$/.test(uF) : !!(rF && /\b(ORE|HH|H)\b/i.test(rF) && !/\bGG\b|GIORN/i.test(rF)),
+      hGG: uP ? /^(G|GG)$/.test(uP) : !!(rP && /\bGG\b|GIORN/i.test(rP) && !/\bORE\b/i.test(rP)), volte: bl.length };
     trovati++;
   });
   return { anno: anno ? Number(anno) : null, persone: persone, ok: trovati > 0 };
