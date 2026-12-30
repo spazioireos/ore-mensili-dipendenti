@@ -290,7 +290,7 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   file PDF sono due: si usa quella del TFR), `a07`, `ver243`, `ver245`, `ver246` (pulsante nuovo tolto dal confronto). `ver257.cjs` resta come storia: prova il pulsante a mano, tolto dalla ver258.
 - ⚠️ Non provato col prospetto vero (formato non visto): se non si legge, l'avviso chiede di mandarlo a Claude.
 
-## ver259 (30/12/2026, sul ramo): lettura giusta del prospetto ferie di Paghe Infinity
+## ver259 (30/12/2026, su `main`): lettura giusta del prospetto ferie di Paghe Infinity
 - `ver259.cjs` **10/0** (confronto con la ver258 in `.banco/ver258`): PDF INVENTATO `out/ferie-prova-infinity.pdf` (`genera-prospetto-ferie.cjs`) con le colonne della
   «Situazione ratei di ferie e permessi - Quantita»; ferie dalla colonna TOTALI → Residuo (39,49, non l'ultimo numero 13,49), ex festività in giorni «G» portate in ore
   (BETA 0,33 gg + 0,67 gg = 1,00 gg in tutto; la ver258 dava circa mezza giornata), colonna vuota = 0, prospetto semplice e cedolini come nella ver258.
