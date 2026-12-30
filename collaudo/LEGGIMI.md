@@ -274,7 +274,7 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   `ver246` 17 · `ver251` 14 · `ver253` 13 · `ver254` 23 · `ver255` 10; interconnessioni `ic-04-b12` 25/0 · `ic-01-b10` 26/0. ⚠️ Attese aggiornate, non aggirate: `a04` A04.12 (si preme
   «Aggiungi anno» del riquadro del TFR), `a07` e `ver253` (l'elenco nuovo si toglie prima del confronto dei testi), `ver246` D06 (il secondo «➕ Aggiungi anno» si toglie).
 
-## ver257 (30/12/2026, sul ramo, da approvare): pulsante «🏖️ Residui ferie e permessi al 31/12 (tutti)» accanto al TFR
+## ver257 (30/12/2026, su `main`): pulsante «🏖️ Residui ferie e permessi al 31/12 (tutti)» accanto al TFR
 - `ver257.cjs` **20/0** (banco locale 8300, ver256 in `.banco/ver256` con `python3 collaudo/rigenera.py ver256`): pulsante subito dopo «📎 Carica prospetto TFR (PDF)»,
   resto della pagina identico alla ver256, tabella al 31/12 dell'anno prima, meno rifiutato, conferma che elenca chi cambia, annullo, scrittura solo col 💾, riga tolta svuotandola,
   calcolo della ver256 che la usa, «Niente da inserire», cambio d'anno, 390px, 0 errori.
