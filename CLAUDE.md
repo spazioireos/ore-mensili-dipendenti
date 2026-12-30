@@ -31,6 +31,14 @@ Banca ore, tetto annuo, contratti e export.
   Sul PDF vero (solo nello scratchpad) tutte le 11 persone uguali alla colonna TOTALI Residuo. Nessuna dicitura nuova. **Provato**: `collaudo/ver259.cjs` **10/0**
   (PDF INVENTATO nello stesso impianto, `genera-prospetto-ferie.cjs` → `ferie-prova-infinity.pdf`; confronto con la ver258); `ver258` 22 · `ver256` 36 · `ver236` 44
   (TFR) · `a04` 30 · `a07` 64, zero falliti. ⚠️ Non verificato con Firebase vero.
+  🔎 **Stessa ver259 — V Formule App su Dipendenti (30/12/2026, Christian: «/v-formule-app Dipendenti»)**: sul backup vero del 24/12 il ricalcolo indipendente
+  `collaudo/vfa/ric.cjs` dà **0 differenze** su 231 schede-mese (B, C, E, F, G, H, Risultato del mese, TS, `cedOre`, massimali); il nuovo `collaudo/vfa/ferie.cjs`
+  (residuo ferie della ver256 con righe «al 31/12» inventate, 264 confronti: 0 differenze) ha trovato **un difetto nella liquidazione alla cessazione** (`datiCosto`):
+  con il residuo di partenza (riga del cedolino o residuo scritto a mano) il saldo si sommava a pezzi tagliati a zero, `max(0, maturate − godute) + residuo`, quindi
+  chi smaltiva l'arretrato si vedeva liquidare tutto il residuo (caso inventato: 10 gg invece di 10 + 27,5 − 33 = 4,5; «Ferie da smaltire» diceva 4,5). Ora
+  `max(0, residuo + maturate − godute)`, come `ferieSaldoAl`; senza residuo di partenza niente cambia; la nota della voce mostra il saldo del periodo col segno.
+  Sui dati veri costo, €/h e giornate liquidate **identici alla ver258** (32 schede-periodo su 32). J13 = mensile fisso dell'ultimo pezzo ÷ 26 × giornate (verificato
+  anche con due pezzi). **Provato**: `ver259` **11/0** (V20), `a05` 28 · `a02` 50 · `ver256` 36 · `ver258` 22, zero falliti.
 - 📎 **ver258 (30/12/2026, Christian: «Non voglio inserirli io. Ti do il prospetto e metti tu!!! come per tfr» → «il prospetto te lo allego schiacciando il pulsante. è un import che voglio»;
   su `main` dal 30/12/2026: «nu\* quando sei pronto»)**: il pulsante a mano della ver257 diventa **«📎 Carica prospetto ferie (PDF)»**, sempre subito dopo «📎 Carica prospetto TFR (PDF)». Legge il PDF nel browser
   con lo stesso motore del TFR (`pdfLeggiRighe`, il file non si salva) e la funzione nuova **`ferieProspettoLeggi(pagine, dips)`** (con `ferNumeri`): riconosce le persone dal nome

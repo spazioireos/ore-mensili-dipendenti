@@ -295,3 +295,6 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   «Situazione ratei di ferie e permessi - Quantita»; ferie dalla colonna TOTALI → Residuo (39,49, non l'ultimo numero 13,49), ex festività in giorni «G» portate in ore
   (BETA 0,33 gg + 0,67 gg = 1,00 gg in tutto; la ver258 dava circa mezza giornata), colonna vuota = 0, prospetto semplice e cedolini come nella ver258.
 - Batteria: `ver258` 22 · `ver256` 36 · `ver236` 44 · `a04` 30 · `a07` 64, zero falliti.
+- V Formule App (30/12/2026): `vfa/ferie.cjs <backup>` ricalcola da sé il residuo ferie (ferieSaldoAl, con righe al 31/12 inventate) e la liquidazione alla cessazione
+  (cessazione inventata al 30/11/2026, più il caso «PROVA SMALTISCE»); trovato e corretto il saldo sommato a pezzi nella liquidazione; `ver259.cjs` V20 lo controlla senza
+  dati veri. `vfa/ric.cjs` sul backup del 24/12: 0 differenze.

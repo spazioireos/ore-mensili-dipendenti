@@ -7051,11 +7051,15 @@ function datiCosto(state, dp, pairs){
     const fb = ferieBilancio(state, dp, prs, c, sr, mrat);
     const serveMano = !fbOk && (!sp || sp.dalPrimoDato);          /* assunto prima dei dati, o senza data */
     const ggPrec = fbOk ? fbase.gg : (serveMano ? ((aFerieRes!=null)? aFerieRes : cNum(p.ferieResidue, 0)) : 0);   /* ver146, ver256 */
-    const ggTot = R2(Math.max(0, fb.debitoGG) + Math.max(0, ggPrec), 2);
+    /* ver259 (V Formule App, 30/12/2026): il saldo si somma INTERO, come in «Ferie da smaltire» (ferieSaldoAl): residuo al 31/12 + maturate − godute.
+       Prima si sommavano le due parti tagliate a zero una per una: chi smaltiva l'arretrato (godute > maturate nel periodo) si vedeva liquidare
+       tutto il residuo del cedolino (caso di prova: 10 gg invece di 4,5). Senza residuo di partenza (ggPrec 0) il numero non cambia. */
+    const ggPer = R2(fb.matGG - fb.godGG, 2);
+    const ggTot = R2(Math.max(0, ggPer + Math.max(0, ggPrec)), 2);
     const p0 = prs[0], pN = prs[prs.length-1];
     o.ferieLiqGG = (ggTot > 0) ? ggTot : 0;
     o.ferieLiq = {
-      gg: Math.max(0, ggTot), ggPeriodo: R2(Math.max(0, fb.debitoGG),2), ggPrec: R2(Math.max(0, ggPrec),2),
+      gg: Math.max(0, ggTot), ggPeriodo: (ggPrec > 0) ? ggPer : R2(Math.max(0, fb.debitoGG),2), ggPrec: R2(Math.max(0, ggPrec),2),
       matGG: fb.matGG, godGG: fb.godGG, cess: intToIt(cessYmd),
       /* da dove a dove e' stato contato il saldo, per scriverlo a video */
       daLbl: p0 ? mLabelY(p0.y, p0.m) : "", aLbl: pN ? mLabelY(pN.y, pN.m) : "",

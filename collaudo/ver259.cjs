@@ -29,5 +29,14 @@ const val=async(pg,n)=>[await riga(pg,n).locator('.fr-f').inputValue(), await ri
   T('V10 prospetto semplice: ALFA 10 / 19 come nella ver258', JSON.stringify(await val(pg,'ALFA'))==='["10","19"]', JSON.stringify(await val(pg,'ALFA')));
   await carica(pg,'cedolini');
   T('V11 cedolini: BETA 2,5 / 1,58 come nella ver258', JSON.stringify(await val(pg,'BETA'))==='["2,5","1,58"]', JSON.stringify(await val(pg,'BETA')));
+  /* V Formule App: liquidazione alla cessazione = residuo al 31/12 + maturate − godute, sommati interi (persona INVENTATA) */
+  const lq=await pg.evaluate(()=>{ const S=JSON.parse(localStorage.getItem('spazioireos_reportore_v1'));
+    const dp={ id:'zzprova', nome:'PROVA SMALTISCE', oreSett:18, livello:'D1', tipoContratto:'indeterminato', dataAssunzione:'01/01/2020', dataCessazione:'30/11/2026',
+      ana:{ ggSettCosto:'6', ferieAnni:[{id:'z',anno:'2025',ferieGG:'10',permH:''}] }, costo:{} };
+    S.dipendenti.push(dp); for(let m=1;m<=12;m++){ const k='2026-'+String(m).padStart(2,'0'); S.dati[k]=S.dati[k]||{}; const g={}; let f=0;
+      for(let d=1;d<=new Date(2026,m,0).getDate();d++){ if(new Date(2026,m-1,d).getDay()===0) continue; g[d]=(m<=11&&f<3&&d>9)?(f++,'FERIE'):'3'; } S.dati[k][dp.id]={giorni:g}; }
+    const pairs=[]; for(let m=1;m<=11;m++) pairs.push({y:2026,m}); const o=datiCosto(S,dp,pairs); const sa=ferieSaldoAl(S,dp,2026,11);
+    return { gg:o.ferieLiq.gg, per:o.ferieLiq.ggPeriodo, saldo:sa.res, J13:o.res.J13, H5:o.res.H5 }; });
+  T('V20 liquidazione di chi smaltisce l’arretrato: 10 + 27,5 − 33 = 4,5 gg, come «Ferie da smaltire» (la ver258 dava 10)', Math.abs(lq.gg-4.5)<0.01 && Math.abs(lq.saldo-4.5)<0.01 && Math.abs(lq.per+5.5)<0.01 && Math.abs(lq.J13-lq.H5/26*4.5)<0.01, JSON.stringify(lq));
   T('V12 nessun errore di pagina', B.E.length===0, B.E.join(' · '));
   await br.close(); R.fine(); })();
