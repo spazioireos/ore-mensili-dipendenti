@@ -780,7 +780,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver262";
+const APP_VER = "ver263";
 const APP_DATA = "01gen27";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
@@ -3748,7 +3748,8 @@ function esportaPDFPaghe(state, pairs, opz){
         head: [["Giorno", "Ordinarie", "Supplementari", "Assenze giustificate", "Non retribuite (ASS.ING / ASP 0h / SCIOP)", "Totale giorno"]],
         body: body,
         foot: [["TOTALE", ft(tO), ft(tS), ft(tR), ft(tN), ft(tG)]]
-          .concat(arrTxt ? [[{ content: arrTxt, colSpan: 5, styles:{ halign:"right" } }, (scarto > 0 ? "+" : "-") + fh(Math.abs(scarto))]] : [])
+          /* ver263 (Christian, 01/01/2027: «va eliminato detto arrotondamento in fine colonna»): tolta la riga dell'arrotondamento in fondo;
+             resta la scritta in testa al foglio e resta il TOTALE DEFINITIVO */
           .concat([[{ content: "TOTALE DEFINITIVO ore lavorate (ordinarie + supplementari)", colSpan: 5, styles:{ halign:"right" } }, ft(tDef)]]),
         styles:{ fontSize:fs, cellPadding:pad, valign:"middle", lineColor:[214,214,214], lineWidth:0.1, overflow:"linebreak" },
         headStyles:{ fillColor:[15,39,64], textColor:[255,255,255], fontSize:fs, fontStyle:"bold", halign:"center" },
@@ -3780,10 +3781,9 @@ function esportaPDFPaghe(state, pairs, opz){
             data.cell.styles.fillColor = [220,252,231];
             data.cell.styles.textColor = [20,83,45]; data.cell.styles.fontStyle = "bold";
           }
-          if (data.section === "foot" && data.row.index > 0){   /* ver262: riga dell'arrotondamento (arancio) e TOTALE DEFINITIVO (verde) */
-            const def = (data.row.index === data.table.foot.length - 1);
-            data.cell.styles.fillColor = def ? [187,247,208] : [255,243,223];
-            data.cell.styles.textColor = def ? [20,83,45] : [154,52,18];
+          if (data.section === "foot" && data.row.index > 0){   /* ver262: TOTALE DEFINITIVO (verde); ver263: senza la riga dell'arrotondamento */
+            data.cell.styles.fillColor = [187,247,208];
+            data.cell.styles.textColor = [20,83,45];
           }
         }
       }; };

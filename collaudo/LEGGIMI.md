@@ -299,6 +299,10 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   (cessazione inventata al 30/11/2026, più il caso «PROVA SMALTISCE»); trovato e corretto il saldo sommato a pezzi nella liquidazione; `ver259.cjs` V20 lo controlla senza
   dati veri. `vfa/ric.cjs` sul backup del 24/12: 0 differenze.
 
+## ver263 (01/01/2027, sul ramo di lavoro): tolta la riga dell'arrotondamento in fondo a «Totale giorno»
+- Banco: `bash collaudo/prepara-banco.sh ver262`, poi `node collaudo/ver263.cjs [cartella-png]` → **27/0**.
+- `ver262.cjs` T08/T08b ora falliscono di proposito (aspettano la riga dell'arrotondamento).
+
 ## ver262 (01/01/2027, su `main` dal 01/01/2027: «262 ok»): «Totale giorno» solo ore lavorate, arrotondamento e TOTALE DEFINITIVO
 - Banco: `bash collaudo/prepara-banco.sh ver261`, poi `node collaudo/ver262.cjs [cartella-png]` → **27/0**.
 - `ver261.cjs` T04-T08 ora falliscono di proposito (aspettano l'azzurrino e il permesso sommato al giorno lavorato).
