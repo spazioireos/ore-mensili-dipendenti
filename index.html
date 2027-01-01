@@ -780,7 +780,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver261";
+const APP_VER = "ver262";
 const APP_DATA = "01gen27";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
@@ -3672,11 +3672,14 @@ function esportaPDFPaghe(state, pairs, opz){
          dalle assenze giustificate (nel primo caso sfondo verdino, nel secondo sfondo azzurrino)»): per ogni giorno
          ordinarie + supplementari + assenze giustificate. La MAL 0h resta fuori, come nella sua cella (ver217). Verdino se il
          giorno ha ore lavorate (anche insieme a un permesso orario), azzurrino se ha solo assenze giustificate. */
+      /* ver262 (Christian, 01/01/2027: «nel report togli gli azzurrini e il totale finale sia quindi solo relativo ai verdini;
+         ed evidenziando l'arrotondamento di cui dici sopra, metti il totale definitivo»): la colonna ha solo le ore lavorate del
+         giorno (ordinarie + supplementari, verdino); i giorni con sole assenze giustificate restano vuoti, e un permesso orario
+         non si somma più. Sotto il TOTALE dei giorni: la riga dell'arrotondamento delle ore mensili e il TOTALE DEFINITIVO
+         (= ordinarie a cedolino + supplementari). */
       rows.forEach(function(x){
-        const lav = R2(x.o + x.s, 6);
-        const ass = R2(x.ret.reduce(function(a, c, j){ return a + (c === "MAL 0h" ? 0 : (x.retH[j] || 0)); }, 0), 6);
-        x.tot = R2(lav + ass, 6);
-        x.totTipo = lav > 0.004 ? "lav" : (ass > 0.004 ? "ass" : "");
+        x.tot = R2(x.o + x.s, 6);
+        x.totTipo = x.tot > 0.004 ? "lav" : "";
       });
       const vuoto = "";
       const body = rows.map(function(x){
@@ -3687,8 +3690,8 @@ function esportaPDFPaghe(state, pairs, opz){
       const sumCol = function(fn){ return R2(rows.reduce(function(a, x){ return a + fn(x); }, 0), 3); };   /* ver185: totali a tre decimali (si scrivono così) */
       const tO = R2(ORDc, 3), tS = sumCol(function(x){ return x.s; });   /* ver208: il totale delle ordinarie è quello del cedolino (giorni + arrotondamento) */
       const tR = sumCol(function(x){ return x.retH.reduce(function(a, v){ return a + (v || 0); }, 0); }), tN = sumCol(function(x){ return x.nrH; });
-      const tMal0 = sumCol(function(x){ return x.ret.reduce(function(a, c, j){ return a + (c === "MAL 0h" ? (x.retH[j] || 0) : 0); }, 0); });
-      const tG = R2(tO + tS + tR - tMal0, 3);   /* ver261: totale della colonna «Totale giorno» = ordinarie + supplementari + assenze giustificate (MAL 0h esclusa) */
+      const tG = sumCol(function(x){ return x.tot; });   /* ver262: somma dei soli giorni verdini (ore lavorate) */
+      const tDef = R2(tO + tS, 3);   /* ver262: TOTALE DEFINITIVO = ordinarie a cedolino (giorni + arrotondamento) + supplementari */
       /* ver188 (Christian, 20/11/2026): tre dipendenti per pagina A4 orizzontale; intestazione solo con nominativo e
          mese; niente legende, niente riquadro «DA INSERIRE A CEDOLINO», niente segni † e *. I numeri non cambiano. */
       /* ver194 (Christian, 20/11/2026: «Per intero ovunque»): con le ore scritte anche a parole UNA persona per pagina,
@@ -3744,7 +3747,9 @@ function esportaPDFPaghe(state, pairs, opz){
         startY: Y_T,
         head: [["Giorno", "Ordinarie", "Supplementari", "Assenze giustificate", "Non retribuite (ASS.ING / ASP 0h / SCIOP)", "Totale giorno"]],
         body: body,
-        foot: [["TOTALE", ft(tO), ft(tS), ft(tR), ft(tN), ft(tG)]],
+        foot: [["TOTALE", ft(tO), ft(tS), ft(tR), ft(tN), ft(tG)]]
+          .concat(arrTxt ? [[{ content: arrTxt, colSpan: 5, styles:{ halign:"right" } }, (scarto > 0 ? "+" : "-") + fh(Math.abs(scarto))]] : [])
+          .concat([[{ content: "TOTALE DEFINITIVO ore lavorate (ordinarie + supplementari)", colSpan: 5, styles:{ halign:"right" } }, ft(tDef)]]),
         styles:{ fontSize:fs, cellPadding:pad, valign:"middle", lineColor:[214,214,214], lineWidth:0.1, overflow:"linebreak" },
         headStyles:{ fillColor:[15,39,64], textColor:[255,255,255], fontSize:fs, fontStyle:"bold", halign:"center" },
         footStyles:{ fillColor:[234,240,250], textColor:[15,39,64], fontStyle:"bold", halign:"center" },
@@ -3771,10 +3776,14 @@ function esportaPDFPaghe(state, pairs, opz){
           if (data.section === "body" && data.column.index === 0 && rows[data.row.index] && rows[data.row.index].nota === "AN" && doc.roundedRect) data.cell.text = [rows[data.row.index].label];
           if (data.section === "body" && data.column.index === 2 && String(data.cell.raw || "") !== "") data.cell.styles.textColor = [176,42,42];
           if (data.section === "body" && data.column.index === 4 && String(data.cell.raw || "") !== "") data.cell.styles.textColor = [154,52,18];
-          if (data.section === "body" && data.column.index === 5 && String(data.cell.raw || "") !== ""){   /* ver261: verdino = ore lavorate, azzurrino = solo assenze giustificate */
-            const tt = rows[data.row.index] ? rows[data.row.index].totTipo : "";
-            data.cell.styles.fillColor = (tt === "ass") ? [224,242,254] : [220,252,231];
-            data.cell.styles.textColor = (tt === "ass") ? [12,74,110] : [20,83,45]; data.cell.styles.fontStyle = "bold";
+          if (data.section === "body" && data.column.index === 5 && String(data.cell.raw || "") !== ""){   /* ver261: verdino = ore lavorate (ver262: niente più azzurrino) */
+            data.cell.styles.fillColor = [220,252,231];
+            data.cell.styles.textColor = [20,83,45]; data.cell.styles.fontStyle = "bold";
+          }
+          if (data.section === "foot" && data.row.index > 0){   /* ver262: riga dell'arrotondamento (arancio) e TOTALE DEFINITIVO (verde) */
+            const def = (data.row.index === data.table.foot.length - 1);
+            data.cell.styles.fillColor = def ? [187,247,208] : [255,243,223];
+            data.cell.styles.textColor = def ? [20,83,45] : [154,52,18];
           }
         }
       }; };
