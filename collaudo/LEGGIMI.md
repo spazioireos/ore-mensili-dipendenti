@@ -299,7 +299,7 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   (cessazione inventata al 30/11/2026, più il caso «PROVA SMALTISCE»); trovato e corretto il saldo sommato a pezzi nella liquidazione; `ver259.cjs` V20 lo controlla senza
   dati veri. `vfa/ric.cjs` sul backup del 24/12: 0 differenze.
 
-## ver261 (01/01/2027, sul ramo di lavoro): colonna «Totale giorno» nei report paghe
+## ver261 (01/01/2027, su `main` dal 01/01/2027: «261 ok»): colonna «Totale giorno» nei report paghe
 
 - Banco: `bash collaudo/prepara-banco.sh ver260`, poi `node collaudo/ver261.cjs [cartella-png]` → **25/0**.
 - Sui dati veri (solo nello scratchpad): ottobre, novembre, dicembre 2026 stessi fogli della ver260; 82 tabelle su 82 identiche nelle cinque colonne di prima.
