@@ -299,6 +299,13 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   (cessazione inventata al 30/11/2026, più il caso «PROVA SMALTISCE»); trovato e corretto il saldo sommato a pezzi nella liquidazione; `ver259.cjs` V20 lo controlla senza
   dati veri. `vfa/ric.cjs` sul backup del 24/12: 0 differenze.
 
+## ver261 (01/01/2027, sul ramo di lavoro): colonna «Totale giorno» nei report paghe
+
+- Banco: `bash collaudo/prepara-banco.sh ver260`, poi `node collaudo/ver261.cjs [cartella-png]` → **25/0**.
+- Sui dati veri (solo nello scratchpad): ottobre, novembre, dicembre 2026 stessi fogli della ver260; 82 tabelle su 82 identiche nelle cinque colonne di prima.
+- Rieseguiti: `a01` 32/0 · `a02` 50/0 · `a06` 23/0. Falliscono di proposito (testo del PDF confrontato con versioni vecchie): `ver251` J04-J06, `ver234` N06/N06b, `ver221` V09,
+  `ver217` W05-W07, `ver216` V09. Li sostituisce il confronto cella per cella di `ver261` (T10).
+
 ## ver260 (30/12/2026, su `main`): etichette del residuo ferie e del TFR nel registro
 - `ver260.cjs` **14/0** (banco comune 8340, confronto con la ver259 in `comune/.banco/dip259` fatta con `git show 80a6531:index.html` + `localizza.py`): righe del registro
   calcolate dall'app (`regRighe`) per riga nuova, anno tolto, numero cambiato, TFR, due righe dello stesso anno, dipendente eliminato; senza residuo ferie né TFR righe

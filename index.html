@@ -780,8 +780,8 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver260";
-const APP_DATA = "30dic26";
+const APP_VER = "ver261";
+const APP_DATA = "01gen27";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
    integrata. Sempre con «if (window.GSI…)»: se la libreria non si carica l'app funziona come prima. */
@@ -3668,15 +3668,27 @@ function esportaPDFPaghe(state, pairs, opz){
       const TR = TS.trattNR;
       const nDist = distPassi(rows.map(function(x){ return x.nr ? q : 0; }), TR);
       rows.forEach(function(x, i){ x.nrH = nDist[i]; });
+      /* ver261 (Christian, 01/01/2027: «mettimi una colonna con il totale giorno dato da ordinario + supplementari oppure dato
+         dalle assenze giustificate (nel primo caso sfondo verdino, nel secondo sfondo azzurrino)»): per ogni giorno
+         ordinarie + supplementari + assenze giustificate. La MAL 0h resta fuori, come nella sua cella (ver217). Verdino se il
+         giorno ha ore lavorate (anche insieme a un permesso orario), azzurrino se ha solo assenze giustificate. */
+      rows.forEach(function(x){
+        const lav = R2(x.o + x.s, 6);
+        const ass = R2(x.ret.reduce(function(a, c, j){ return a + (c === "MAL 0h" ? 0 : (x.retH[j] || 0)); }, 0), 6);
+        x.tot = R2(lav + ass, 6);
+        x.totTipo = lav > 0.004 ? "lav" : (ass > 0.004 ? "ass" : "");
+      });
       const vuoto = "";
       const body = rows.map(function(x){
         const retT = x.ret.map(function(a, j){ return a === "MAL 0h" ? codP(a) : codP(a) + " " + fh(x.retH[j] || 0); }).join(" · ");   /* ver217 (Christian: «non le evidenzi nella singola cella»): la MAL 0h nella cella del giorno senza ore; totali e schema invariati */
         const nrT = x.nr ? (x.nr + " " + fh(x.nrH)) : vuoto;
-        return [ x.label + (x.nota ? "  " + x.nota : ""), x.o > 0.004 ? fh(x.o) : vuoto, x.s > 0.004 ? fh(x.s) : vuoto, retT, nrT ];
+        return [ x.label + (x.nota ? "  " + x.nota : ""), x.o > 0.004 ? fh(x.o) : vuoto, x.s > 0.004 ? fh(x.s) : vuoto, retT, nrT, x.tot > 0.004 ? fh(x.tot) : vuoto ];
       });
       const sumCol = function(fn){ return R2(rows.reduce(function(a, x){ return a + fn(x); }, 0), 3); };   /* ver185: totali a tre decimali (si scrivono così) */
       const tO = R2(ORDc, 3), tS = sumCol(function(x){ return x.s; });   /* ver208: il totale delle ordinarie è quello del cedolino (giorni + arrotondamento) */
       const tR = sumCol(function(x){ return x.retH.reduce(function(a, v){ return a + (v || 0); }, 0); }), tN = sumCol(function(x){ return x.nrH; });
+      const tMal0 = sumCol(function(x){ return x.ret.reduce(function(a, c, j){ return a + (c === "MAL 0h" ? (x.retH[j] || 0) : 0); }, 0); });
+      const tG = R2(tO + tS + tR - tMal0, 3);   /* ver261: totale della colonna «Totale giorno» = ordinarie + supplementari + assenze giustificate (MAL 0h esclusa) */
       /* ver188 (Christian, 20/11/2026): tre dipendenti per pagina A4 orizzontale; intestazione solo con nominativo e
          mese; niente legende, niente riquadro «DA INSERIRE A CEDOLINO», niente segni † e *. I numeri non cambiano. */
       /* ver194 (Christian, 20/11/2026: «Per intero ovunque»): con le ore scritte anche a parole UNA persona per pagina,
@@ -3726,17 +3738,17 @@ function esportaPDFPaghe(state, pairs, opz){
         ? "arrotondamento delle ore mensili: " + (scartoMin > 0 ? "+" : "-") + Math.abs(scartoMin) + " min"
         : "differenza fra i giorni e le ordinarie a cedolino: " + (scarto > 0 ? "+" : "-") + pdfHMx(Math.abs(scarto)));
       const Y_T = 22;
-      const colT = function(W){ const k = W / INTERA; return (W < 200) ? [18, 26, 26, 38, 30.5] : [28*k, 55*k, 55*k, 77*k, 66*k]; };
+      const colT = function(W){ return (W < 200) ? [16, 22.5, 22.5, 30, 24, 23.5] : [24, 48, 48, 64, 52, 45]; };   /* ver261: sei colonne, l'ultima «Totale giorno» */
       const colS = function(W){ return (W < 200) ? [94.5, 44] : [206, 75]; };   /* ver209: due colonne, senza «Note» */
       const optT = function(fs, pad, x, W){ const c = colT(W); return {
         startY: Y_T,
-        head: [["Giorno", "Ordinarie", "Supplementari", "Assenze giustificate", "Non retribuite (ASS.ING / ASP 0h / SCIOP)"]],
+        head: [["Giorno", "Ordinarie", "Supplementari", "Assenze giustificate", "Non retribuite (ASS.ING / ASP 0h / SCIOP)", "Totale giorno"]],
         body: body,
-        foot: [["TOTALE", ft(tO), ft(tS), ft(tR), ft(tN)]],
+        foot: [["TOTALE", ft(tO), ft(tS), ft(tR), ft(tN), ft(tG)]],
         styles:{ fontSize:fs, cellPadding:pad, valign:"middle", lineColor:[214,214,214], lineWidth:0.1, overflow:"linebreak" },
         headStyles:{ fillColor:[15,39,64], textColor:[255,255,255], fontSize:fs, fontStyle:"bold", halign:"center" },
         footStyles:{ fillColor:[234,240,250], textColor:[15,39,64], fontStyle:"bold", halign:"center" },
-        columnStyles:{ 0:{ halign:"left", cellWidth:c[0] }, 1:{ halign:"center", cellWidth:c[1] }, 2:{ halign:"center", cellWidth:c[2] }, 3:{ halign:"left", cellWidth:c[3] }, 4:{ halign:"left", cellWidth:c[4] } },
+        columnStyles:{ 0:{ halign:"left", cellWidth:c[0] }, 1:{ halign:"center", cellWidth:c[1] }, 2:{ halign:"center", cellWidth:c[2] }, 3:{ halign:"left", cellWidth:c[3] }, 4:{ halign:"left", cellWidth:c[4] }, 5:{ halign:"center", cellWidth:c[5] } },
         tableWidth: W,
         margin:{ left:x, right: 297 - x - W, top: Y_T, bottom: 6 },
         pageBreak: "avoid",
@@ -3759,6 +3771,11 @@ function esportaPDFPaghe(state, pairs, opz){
           if (data.section === "body" && data.column.index === 0 && rows[data.row.index] && rows[data.row.index].nota === "AN" && doc.roundedRect) data.cell.text = [rows[data.row.index].label];
           if (data.section === "body" && data.column.index === 2 && String(data.cell.raw || "") !== "") data.cell.styles.textColor = [176,42,42];
           if (data.section === "body" && data.column.index === 4 && String(data.cell.raw || "") !== "") data.cell.styles.textColor = [154,52,18];
+          if (data.section === "body" && data.column.index === 5 && String(data.cell.raw || "") !== ""){   /* ver261: verdino = ore lavorate, azzurrino = solo assenze giustificate */
+            const tt = rows[data.row.index] ? rows[data.row.index].totTipo : "";
+            data.cell.styles.fillColor = (tt === "ass") ? [224,242,254] : [220,252,231];
+            data.cell.styles.textColor = (tt === "ass") ? [12,74,110] : [20,83,45]; data.cell.styles.fontStyle = "bold";
+          }
         }
       }; };
       /* ver203: lo schema del cedolino (stessi numeri del TS e del box «Da inserire a cedolino»; maggiorazione del Costo orario) */
