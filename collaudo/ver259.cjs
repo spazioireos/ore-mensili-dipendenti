@@ -1,5 +1,5 @@
 /* Collaudo ver259 (30/12/2026, dati INVENTATI). Christian, col prospetto vero di dicembre 2025 («Situazione ratei di ferie e permessi - Quantita»
-   di Paghe Infinity): «io vedo un giunchiglia con 1 gg tra ferie e permessi e tu mi dici 0,55». Due errori della ver258 su quel formato:
+   di Paghe Infinity): «io vedo una dipendente con 1 gg tra ferie e permessi e tu mi dici 0,55». Due errori della ver258 su quel formato:
    le ex festività sono in GIORNI (lettera «G») e venivano lette come ore; il residuo si prendeva dall'ultimo numero della riga, che può essere
    «Già assogg.» o «Quant.», invece della colonna TOTALI → «Residuo». PDF: node collaudo/genera-prospetto-ferie.cjs (ferie-prova-infinity.pdf).
    Confronto con la ver258 (python3 collaudo/rigenera.py ver258). Uso: node collaudo/ver259.cjs */

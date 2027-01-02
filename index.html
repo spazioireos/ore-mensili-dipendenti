@@ -780,7 +780,7 @@ function isAdminEmail(email){
 const LS_KEY = "spazioireos_reportore_v1";
 const LS_PIN = "spazioireos_reportore_pin";
 const LS_ZOOM = "spazioireos_reportore_zoom";   // preferenza di sola visualizzazione (mai nei dati/backup)
-const APP_VER = "ver264";
+const APP_VER = "ver265";
 const APP_DATA = "02gen27";
 /* ver252 (Fase 1, P10; Christian: «Prosegui con la Fase 1»): libreria comune v1. Gli errori di pagina, del salvataggio e delle letture
    dal cloud finiscono nel registro del browser «spazioireos_errori» (ultimi 50, senza dati delle persone), letto dal «🩺» della pagina
@@ -6719,7 +6719,7 @@ function tfrNum(s){ const t = String(s||"").trim(); if (!/^-?[\d.]+(,\d+)?$/.tes
 function ferNumeri(t){ return String(t||"").split(/\s+/).filter(function(x){ return x.indexOf("/") < 0; }).map(function(x){ return tfrNum(x.replace(/[()]/g, "")); }).filter(function(v){ return v != null; }); }
 function ferieProspettoLeggi(pagine, dips){
   const righe = []; (pagine || []).forEach(function(p, pi){ (p || []).forEach(function(t, li){ righe.push({ t: String(t||""), pi: pi, pz: (p.pos || [])[li] || null }); }); });
-  /* ver259 (30/12/2026, Christian: «io vedo un giunchiglia con 1 gg tra ferie e permessi e tu mi dici 0,55»): prospetto «Situazione ratei di ferie
+  /* ver259 (30/12/2026, Christian: «io vedo una dipendente con 1 gg tra ferie e permessi e tu mi dici 0,55»): prospetto «Situazione ratei di ferie
      e permessi» (Paghe Infinity). Il residuo al 31/12 è la colonna TOTALI → «Residuo» (la seconda «Residuo» dell'intestazione), non l'ultimo numero
      della riga (che può essere «Già assogg.» o «Quant.»); una casella vuota in quella colonna vale 0. L'unità è la lettera dopo la voce: G = giorni,
      O = ore (le ex festività di Infinity sono in giorni). */
