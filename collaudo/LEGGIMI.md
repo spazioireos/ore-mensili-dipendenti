@@ -326,3 +326,9 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 - Ripetuta il 02/01/2027 sul backup nuovo (02/01, con il prospetto ferie ricaricato): `ric` 234 schede-mese 0 differenze · `report` 93 tabelle, 2850 giorni, tutto superato ·
   `ferie` 280 residui e 12 liquidazioni 0 differenze. La liquidazione controllata a mano (residuo al 31/12/2025 0,33 gg + 2 h, maturate 30, godute 22 FERIE + 1 EXF + 4 h EXF)
   dà 6,67 giornate come l'app. ⚠️ L'app arrotonda ai centesimi i due pezzi (residuo 0,997 → 1,00 e periodo 5,667 → 5,67) prima di sommarli: 6,67 invece di 6,664, circa 10 centesimi di euro.
+- V Formule App versione 3 (02/01/2027, sezioni 16 e 17): `vfa/v3.cjs [backup]` (banco 8300). Migrazione (`migrate`) ripetuta 3 volte sui dati
+  vecchi inventati e sul backup vero (solo conteggi), chiavi vecchie «GEN26», date corte, tettoAnnuo, note → voci una volta sola, segni di
+  migrazione, import con schema mancante / 99 / file rotto / contenuto rotto; numeri scritti come testo («7.», «4,», «6,5», « 4 ») in
+  `parseHour`, `cNum`, `tfrNum`, `foParseMin` e nel `_dipNum` di USOINT; codici distinti (MAL / MAL 0h / ASP 0h), celle non riconosciute,
+  mese vuoto ≠ mese con uno 0. Sulla ver264: 34/1. Il fallito (M10) è voluto come segnalazione: se in un archivio ci fossero insieme la chiave
+  vecchia «GEN26» e la nuova «2026-01», la vecchia sovrascrive la nuova (nel backup vero del 02/01 le chiavi vecchie sono 0).
