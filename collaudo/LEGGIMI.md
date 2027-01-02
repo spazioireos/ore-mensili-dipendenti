@@ -318,3 +318,6 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
 - `ver260.cjs` **14/0** (banco comune 8340, confronto con la ver259 in `comune/.banco/dip259` fatta con `git show 80a6531:index.html` + `localizza.py`): righe del registro
   calcolate dall'app (`regRighe`) per riga nuova, anno tolto, numero cambiato, TFR, due righe dello stesso anno, dipendente eliminato; senza residuo ferie né TFR righe
   identiche alla ver259; ANAGRAFICA identica; 390px; 0 errori.
+- Ripetuta il 02/01/2027 sul backup nuovo (02/01, con il prospetto ferie ricaricato): `ric` 234 schede-mese 0 differenze · `report` 93 tabelle, 2850 giorni, tutto superato ·
+  `ferie` 280 residui e 12 liquidazioni 0 differenze. La liquidazione controllata a mano (residuo al 31/12/2025 0,33 gg + 2 h, maturate 30, godute 22 FERIE + 1 EXF + 4 h EXF)
+  dà 6,67 giornate come l'app. ⚠️ L'app arrotonda ai centesimi i due pezzi (residuo 0,997 → 1,00 e periodo 5,667 → 5,67) prima di sommarli: 6,67 invece di 6,664, circa 10 centesimi di euro.
