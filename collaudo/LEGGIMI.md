@@ -299,7 +299,7 @@ Regressione sulla ver252 (banco 8300, dove la libreria non si carica: prova anch
   (cessazione inventata al 30/11/2026, più il caso «PROVA SMALTISCE»); trovato e corretto il saldo sommato a pezzi nella liquidazione; `ver259.cjs` V20 lo controlla senza
   dati veri. `vfa/ric.cjs` sul backup del 24/12: 0 differenze.
 
-## ver264 (02/01/2027, sul ramo di lavoro): permessi ex festività in giorni, ferie a 3 decimali, verifica del cambio di monte ore
+## ver264 (02/01/2027, su `main` dal 02/01/2027): permessi ex festività in giorni, ferie a 3 decimali, verifica del cambio di monte ore
 - Banco: `bash collaudo/prepara-banco.sh ver263`, poi `node collaudo/ver264.cjs [cartella-png]` → **16/0** (persona inventata a 18 h trasformata a 24 h dal 01/07/2026; lo stato
   si scrive in `out/ver264-stato.json`, che si può passare a `vfa/app.cjs` + `vfa/ric.cjs` + `vfa/report.cjs`: 0 differenze).
 - `ver256` V61/V65, `ver258` V11/V13/V16, `ver259` V05/V10/V11 falliscono di proposito: scrivono o aspettano i permessi ex festività in ore.
